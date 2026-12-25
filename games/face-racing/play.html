@@ -6,12 +6,14 @@
 <title>Face Racing — гонки наклонами головы · SoManyGames</title>
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css?v=bar1">
-<link rel="stylesheet" href="style.css?v=bar1">
+<link rel="stylesheet" href="style.css?v=wheel1">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
 <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
 <symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="13" rx="3"/><path d="m16 10 6-3v11l-6-3"/></symbol>
+<symbol id="phoneIcon" viewBox="0 0 24 24"><g transform="rotate(18 12 12)"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></g></symbol>
+<symbol id="wheelIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="m2 10 8 2m4 0 8-2M12 14v8"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
 <symbol id="stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
 <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-5 4v5m-4 1h8"/></symbol>
@@ -51,6 +53,7 @@
 </section>
 <div id="actions">
  <button id="start" data-game-start class="start"><svg><use href="#camera"/></svg><span>Старт с камерой</span></button>
+ <button id="phone" data-game-start hidden><svg><use href="#phoneIcon"/></svg>Телефоном</button>
  <button class="circle" id="retry" aria-label="Начать заново" title="Начать заново" hidden><svg><use href="#again"/></svg></button>
  <button id="demo" data-game-start><svg><use href="#play"/></svg>Демо</button>
 </div>
@@ -77,16 +80,17 @@
 <dialog id="how">
  <h2>Как играть</h2>
  <p>Поставь телефон или ноутбук перед собой. Сначала устройся поудобнее, затем держи голову ровно две секунды, пока шкала не заполнится.</p>
- <p>Наклоняй голову к левому или правому плечу. Чем сильнее наклон, тем дальше смещается машина. Можно ехать и между полосами.</p>
+ <p id="phoneHelp" hidden>Чтобы играть без камеры, выбери «Телефоном». Держи телефон ровно до конца калибровки, потом наклоняй его как руль.</p>
+ <p id="steeringHelp">Наклоняй голову к левому или правому плечу. Чем сильнее наклон, тем дальше смещается машина. Можно ехать и между полосами.</p>
  <p>Кнопка с ползунками вверху меняет чувствительность руля. Чем она выше, тем меньше нужен наклон.</p>
  <p>Скорость постепенно растёт. Езжай, пока есть жизни. За столкновение теряешь сердечко, за молнию получаешь 100 очков, за каждый метр — ещё одно.</p>
  <p>Круговая стрелка начинает новый заезд и заново настраивает руль.</p>
- <p>Демо ведёт машину само. Рекорды сохраняются только в заездах с камерой на этом устройстве.</p>
+ <p>Демо ведёт машину само. Рекорды сохраняются на этом устройстве только в самостоятельных заездах.</p>
  <button class="start" id="close">Понятно</button>
 </dialog>
 <script src="../../games.js?v=7"></script>
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=2"></script>
-<script src="scene.js?v=run1"></script>
-<script type="module" src="race.js?v=run1"></script>
+<script src="scene.js?v=wheel1"></script>
+<script type="module" src="race.js?v=wheel1"></script>
 </body></html>
