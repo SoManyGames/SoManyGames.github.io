@@ -1,6 +1,18 @@
 // Этот порядок используется в каталоге и для кнопки «Следующая игра».
 const games = [
   {
+    id: 'star-rush',
+    title: 'Star Rush',
+    aliases: ['Стар Раш', 'космос', 'корабль', 'спейс шутер', 'стрелялка', 'space shooter'],
+    url: './games/star-rush/',
+    cover: './assets/star-rush.webp',
+    description: 'Наклоняй голову, уклоняйся от выстрелов и разбивай флот пришельцев. Корабль стреляет сам!',
+    genre: 'Космический шутер',
+    players: '1 игрок',
+    controls: 'Наклоны головы',
+    badge: 'Новинка'
+  },
+  {
     id: 'face-racing',
     title: 'Face Racing',
     aliases: ['Фейс рейсинг', 'автомобили', 'машины'],

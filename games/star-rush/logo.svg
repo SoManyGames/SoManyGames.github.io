@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 510 247">
+  <title>Star Rush</title>
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".43" stop-color="#f8ffff"/><stop offset=".44" stop-color="#a8f4ff"/><stop offset="1" stop-color="#40b7ff"/>
+    </linearGradient>
+    <linearGradient id="fire" x2="0" y2="1">
+      <stop stop-color="#fffdaa"/><stop offset=".36" stop-color="#ffde47"/><stop offset=".38" stop-color="#ffba25"/><stop offset="1" stop-color="#ff5621"/>
+    </linearGradient>
+    <path id="s" d="M92 0H16L0 16V42L13 54H63V65H0V88H76L92 72V46L79 34H29V23H92Z"/>
+    <path id="r" fill-rule="evenodd" d="M0 0H78L94 16V45L78 60L98 88H64L46 62H30V88H0ZM30 23V40H62L65 37V26L62 23Z"/>
+    <g id="star">
+      <use xlink:href="#s"/>
+      <path d="M99 0H191V25H160V88H129V25H99Z"/>
+      <path fill-rule="evenodd" d="M177 88L211 0H259L293 88H261L256 73H214L209 88ZM222 51H248L238 22H232Z"/>
+      <use xlink:href="#r" x="300"/>
+    </g>
+    <g id="rush">
+      <use xlink:href="#r"/>
+      <path d="M104 0H134V60L139 65H161L166 60V0H196V72L180 88H120L104 72Z"/>
+      <use xlink:href="#s" x="204"/>
+      <path d="M304 0H334V31H366V0H396V88H366V56H334V88H304Z"/>
+    </g>
+    <g id="title">
+      <use xlink:href="#star" x="78" y="12"/>
+      <use xlink:href="#rush" x="78" y="116"/>
+    </g>
+    <path id="spark" d="M-21 0L-4-4L0-24L4-4L21 0L4 4L0 24L-4 4Z"/>
+  </defs>
+  <g transform="translate(0 13) skewX(-12)" stroke-linejoin="round">
+    <g stroke-width="15">
+      <use xlink:href="#title" stroke="#291362" transform="translate(0 15)"/>
+      <use xlink:href="#title" stroke="#9e62fa" transform="translate(0 10)"/>
+      <use xlink:href="#title" stroke="#391182" transform="translate(0 7)"/>
+      <use xlink:href="#title" stroke="#110945"/>
+    </g>
+    <use xlink:href="#star" x="78" y="16" fill="#0072dc"/>
+    <use xlink:href="#rush" x="78" y="120" fill="#c42044"/>
+    <use xlink:href="#star" x="78" y="12" fill="url(#ice)" stroke="white" stroke-width="2"/>
+    <use xlink:href="#rush" x="78" y="116" fill="url(#fire)" stroke="#ffef99" stroke-width="2"/>
+    <path fill="#66dfff" d="M18 45H65V54ZM4 63H65V72ZM28 81H65V90Z"/>
+    <path fill="#ffb421" d="M487 126H550L487 135ZM487 144H535L487 153ZM487 162H524L487 171Z"/>
+  </g>
+  <g fill="#fff">
+    <use xlink:href="#spark" transform="translate(110 25) scale(.95)"/>
+    <use xlink:href="#spark" transform="translate(393 131) scale(.87)"/>
+    <use xlink:href="#spark" transform="translate(32 193) scale(.65)"/>
+  </g>
+</svg>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Star Rush · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
+ <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-5 4v5m-4 1h8"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
+ <symbol id="heart" viewBox="0 0 13 11"><path fill="currentColor" stroke="none" d="M0 2H1V1H2V0H5V1H6V2H7V1H8V0H11V1H12V2H13V5H12V6H11V7H10V8H9V9H8V10H7V11H6V10H5V9H4V8H3V7H2V6H1V5H0Z"/></symbol>
+</defs></svg>
+<nav class="game-nav" data-game-nav="star-rush" aria-label="Меню игр">
+  <button id="tune" aria-label="Чувствительность" title="Чувствительность" aria-haspopup="dialog">
+   <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+  </button>
+  <button id="sound" aria-label="Звук"></button>
+  <button id="help" aria-label="Как играть" title="Как играть" aria-haspopup="dialog">?</button>
+</nav>
+<main id="stage" data-state="menu">
+ <canvas id="space" aria-label="Космическое сражение"></canvas>
+ <section id="intro">
+  <div class="art"></div>
+  <div class="launch">
+   <div class="record"><svg><use href="#cup"/></svg>Рекорд <b id="best">0</b></div>
+   <h1><img src="logo.svg" alt="Star Rush"></h1>
+   <p class="lead">Наклоняй голову влево и вправо.<br>Корабль стреляет сам!</p>
+   <div class="choices">
+    <button id="start" class="primary" data-game-start><svg><use href="#camera"/></svg>Старт с камерой</button>
+    <button id="demo" data-game-start><svg><use href="#play"/></svg>Демо</button>
+   </div>
+   <div class="note" role="status"><svg><use href="#lock"/></svg><span id="notice"></span></div>
+  </div>
+ </section>
+ <div id="hud">
+  <div class="stats">
+   <div id="hearts"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
+   <div><b id="score">0</b> <span id="combo"></span></div>
+  </div>
+  <div class="wave"><b id="wave"></b><small id="mode"></small></div>
+  <div class="controls">
+   <button id="pause" aria-label="Пауза" title="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+  </div>
+ </div>
+ <div id="power"></div>
+ <div id="banner" role="status"></div>
+ <div id="shade" hidden>
+  <section class="panel" role="status">
+   <div id="kicker"></div>
+   <h2 id="title"></h2>
+   <div id="holder"></div>
+   <p id="subtitle"></p>
+   <progress id="calibration" aria-label="Калибровка" value="0" max="1" hidden></progress>
+   <div class="actions">
+    <button class="primary" id="resume">Продолжить</button>
+    <button id="retry">Заново</button>
+    <button id="exit">К старту</button>
+   </div>
+  </section>
+ </div>
+ <video id="video" muted playsinline hidden></video>
+</main>
+<dialog id="settings" aria-labelledby="settingTitle">
+ <h2 id="settingTitle">Чувствительность</h2>
+ <label for="sensitivity">Наклон головы <b id="level"></b></label>
+ <input type="range" min="1" max="10" value="6" id="sensitivity" aria-describedby="hint">
+ <p id="hint"></p>
+ <button class="primary" id="apply">Готово</button>
+</dialog>
+<dialog id="how" aria-labelledby="helpTitle">
+ <h2 id="helpTitle">Как играть</h2>
+ <p>Поставь устройство перед собой и посмотри прямо в камеру. Держи голову ровно, пока шкала не заполнится.</p>
+ <p>Наклоняй голову к плечу. Чем сильнее наклон, тем дальше смещается корабль. Выпрямись, чтобы вернуться в центр.</p>
+ <p>Огонь автоматический. Уходи от красных выстрелов и таранов. Каждые пять сбитых врагов без потери жизни повышают множитель очков до ×5.</p>
+ <p>Лови голубой щит и жёлтый тройной огонь. Щит спасёт от одного удара. Каждую пятую волну прилетает босс. За победу вернётся одна потерянная жизнь.</p>
+ <p>Чувствительность меняется кнопкой с ползунками. В демо летит автопилот, рекорд не сохраняется.</p>
+ <button id="close" class="primary">Понятно</button>
+</dialog>
+<script src="../../games.js?v=8"></script>
+<script src="../nav.js?v=play1"></script>
+<script src="../arcade-audio.js?v=3"></script>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

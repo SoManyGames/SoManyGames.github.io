@@ -57,7 +57,11 @@ function arcadeAudio(button, track) {
     osc.connect(gain).connect(master);osc.start(t);osc.stop(t+len+.01);
   }
   function effect(name){
-    if(name==='great'||name==='win'){
+    if(name==='laser'){
+      sweep(950,230,.099,.075,0,'triangle');
+    }else if(name==='burst'){
+      sweep(188,38,.22,.115,0,'sawtooth');sweep(340,67,.1,.11);
+    }else if(name==='great'||name==='win'){
       sweep(330,830,.15,.25);sweep(870,1570,.21,.21,.065);
       sweep(1510,2120,.31,.14,.15);
       if(name==='win'){sweep(450,1960,.48,.21,.3,'triangle');sweep(1650,2570,.39,.13,.5)}

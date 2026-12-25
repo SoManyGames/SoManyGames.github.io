@@ -1,4 +1,4 @@
-import {advance,edge} from './endless.js?v=flow1';
+import {advance,edge} from './endless.js?v=tilt1';
 
 // Degrees of head roll for full lock.
 export const wheelAngles=[25,20,16,13,10,8,7,6,4.5,3];

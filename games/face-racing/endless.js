@@ -1,11 +1,8 @@
 import {distanceAt,speedAt,updateTraffic} from './traffic.js?v=flow1';
 export {speedAt,pilot} from './traffic.js?v=flow1';
 
-// Positions use lane widths. The outer lane centres are ±1 and the rails lie beyond them.
-export const edge=1.25;
-export function steering(roll,tiltPerLane){
- return Math.max(-edge,Math.min(edge,roll/tiltPerLane));
-}
+import {follow} from '../head-control.js?v=1';
+export {Calibration,edge,steering} from '../head-control.js?v=1';
 
 export function race(menu=false,random=Math.random){
  const game={time:0,traffic:[],bolts:[],distance:0,speed:0,x:0,turn:0,energy:0,closePasses:0,
@@ -23,9 +20,7 @@ export function points(g){
 
 export function drive(g,dt,target,carScale){
  const previousX=g.x;
- const dx=target-g.x;
- g.turn+=(Math.max(-1,Math.min(1,dx*3))-g.turn)*(1-Math.exp(-dt*13));
- g.x+=Math.max(-dt*5,Math.min(dt*5,dx*(1-Math.exp(-dt*16))));
+ follow(g,dt,target);
  return advance(g,dt,carScale,previousX);
 }
 
@@ -78,33 +73,4 @@ export function advance(g,dt,carScale,previousX){
  }
  updateTraffic(g);
  return event;
-}
-
-// Let the player settle before measuring. A long gap cannot count as a steady pose.
-const settleMs=2000,holdMs=2000;
-export class Calibration{
- constructor(){this.reset()}
- reset(){
-  this.first=null;this.last=null;this.samples=[];
- }
- measure(angle,now){
-  if(angle===null){this.reset();return {phase:'missing',progress:0}}
-  if(this.last!==null&&now-this.last>300)this.reset();
-  this.first??=now;
-  this.last=now;
-  const elapsed=now-this.first;
-  if(elapsed<settleMs)return {phase:'prepare',seconds:Math.ceil((settleMs-elapsed)/1000),progress:0};
-  if(Math.abs(angle)>4){
-   this.samples=[];
-   return {phase:'tilted',progress:0};
-  }
-  if(this.samples.some(s=>Math.abs(s.angle-angle)>2.2))this.samples=[];
-  this.samples.push({angle,now});
-  const held=now-this.samples[0].now;
-  if(held>=holdMs&&this.samples.length>=12){
-   const sorted=this.samples.map(s=>s.angle).sort((a,b)=>a-b);
-   return {phase:'ready',zero:sorted[sorted.length>>1],progress:1};
-  }
-  return {phase:'hold',seconds:Math.max(1,Math.ceil((holdMs-held)/1000)),progress:Math.min(1,held/holdMs)};
- }
 }

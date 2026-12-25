@@ -1,5 +1,6 @@
-import {Calibration,drive,edge,pilot,points,race,steering} from './endless.js?v=flow1';
-import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=flow1';
+import {Calibration,drive,edge,pilot,points,race} from './endless.js?v=tilt1';
+import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt1';
+import {faceScanner,laneAngles,smoothTilt} from '../head-control.js?v=1';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const params=new URLSearchParams(window.frameElement?parent.location.search:location.search);
@@ -8,9 +9,9 @@ const storage=wheelMode?'smg-face-racing-wheel':'smg-face-racing';
 const key=storage+'-best';
 const scene=makeScene($('road'),wheelMode),sound=arcadeAudio($('sound'));
 const calibration=new Calibration();
-const video=$('video'),camera=document.createElement('canvas'),feed=camera.getContext('2d',{alpha:false});
+const video=$('video'),camera=faceScanner(video);
 let state='menu',stream=null,model,loader,token=0,painted=false,demo=false,best=0;
-let lastFrame=0,lastSeen=0,lastVideo=-1,lastScan=0,lastTick=0,zero=0,steer=0;
+let lastFrame=0,lastSeen=0,lastTick=0,zero=0,steer=0;
 let countdown=0,shown=-1,noticeTimer,fromPause=false;
 if(wheelMode){
  const chip=document.querySelector('#intro .chip:last-child');
@@ -21,8 +22,6 @@ if(wheelMode){
 try{best=Number(localStorage.getItem(key))||0}catch{}
 const settings=$('settings'),sensitivity=$('sensitivity');
 const sensitivityKey=storage+'-sensitivity';
-// Absolute head roll, in degrees, to move from the middle to an outer lane.
-const laneAngles=[20,16,13,10,8,6,5,4,3,2];
 const angles=wheelMode?wheelAngles:laneAngles;
 try{
  const saved=Number(localStorage.getItem(sensitivityKey));
@@ -55,9 +54,8 @@ function message(kicker,title,text){
 function stopCamera(){
  token++;
  if(stream)stream.getTracks().forEach(t=>t.stop());
- video.srcObject=null;stream=null;lastVideo=-1;show('preview',false);
+ video.srcObject=null;stream=null;camera.reset();show('preview',false);
  $('preview').classList.remove('large');
- feed.clearRect(0,0,camera.width,camera.height);
 }
 function menu(error){
  saveRecord();
@@ -197,14 +195,6 @@ function simulate(dt){
  updateHUD();
  if(game.hearts===0)gameOver();
 }
-// Both measurements use the mirrored frame. The line between the outer eye corners
-// cancels head translation; the measured neutral roll also accommodates a tilted phone.
-function roll(p,w,h){
- if(!p||!p[263]||!p[33])return null;
- const a=p[33],b=p[263],dx=(b.x-a.x)*w,dy=(b.y-a.y)*h;
- if(dx<Math.min(w,h)*.093||[a,b].some(q=>q.x<.01||q.x>.99||q.y<.01||q.y>.99))return null;
- return Math.atan2(dy,dx)*180/Math.PI;
-}
 function angleInput(angle,now){
  const dt=clamp((now-lastSeen)/1000,.008,.15);
  if(angle!==null)lastSeen=now;
@@ -216,17 +206,12 @@ function angleInput(angle,now){
  if(state==='lost')begin(true);
  const degrees=angles[sensitivity.valueAsNumber-1];
  if(wheelMode){steer=wheelInput(angle-zero,degrees);return}
- const target=steering(angle-zero,degrees);
- steer+=(target-steer)*(1-Math.exp(-dt*20));
+ steer=smoothTilt(steer,angle-zero,degrees,dt);
 }
 function scan(now){
- if(!stream||video.readyState<2||video.currentTime===lastVideo||now-lastScan<32)return;
- lastVideo=video.currentTime;lastScan=now;
- const k=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
- const w=Math.round(video.videoWidth*k),h=Math.round(video.videoHeight*k);
- if(camera.width!==w||camera.height!==h){camera.width=w;camera.height=h}
- feed.setTransform(-1,0,0,1,w,0);feed.drawImage(video,0,0,w,h);
- angleInput(roll(model.detectForVideo(camera,now).faceLandmarks[0],w,h),now);
+ if(!stream)return;
+ const angle=camera.scan(model,now);
+ if(angle!==undefined)angleInput(angle,now);
 }
 function frame(now){
  requestAnimationFrame(frame);

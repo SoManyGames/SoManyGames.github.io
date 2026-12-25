@@ -1,6 +1,6 @@
 # SoManyGames
 
-[Каталог браузерных игр](https://somanygames.github.io/) · [Котолёт](./games/kotolyot/) · [Хаски, танцуй!](./games/husky/) · [На пальцах!](./games/fingers/) · [Face Racing](./games/face-racing/) · [Моргни!](./games/morgni/) · [Паутина](./games/pautina/)
+[Каталог браузерных игр](https://somanygames.github.io/) · [Star Rush](./games/star-rush/) · [Котолёт](./games/kotolyot/) · [Хаски, танцуй!](./games/husky/) · [На пальцах!](./games/fingers/) · [Face Racing](./games/face-racing/) · [Моргни!](./games/morgni/) · [Паутина](./games/pautina/)
 
 Статический сайт для GitHub Pages. Сборка не требуется.
 
@@ -19,6 +19,12 @@
 ```
 
 Для проверки запусти статический HTTP-сервер из корня проекта и открой сайт на `localhost`. На телефоне используй HTTPS.
+
+## Star Rush
+
+Корабль стреляет автоматически. Наклон головы задаёт положение по горизонтали. На каждой пятой волне появляется босс. В демо кораблём управляет автопилот без доступа к камере.
+
+Star Rush и Face Racing используют [общую калибровку и обработку наклона](./games/head-control.js). При первом запуске шутер берёт чувствительность из гонок. Изменения в шутере сохраняются отдельно.
 
 ## Котолёт
 
