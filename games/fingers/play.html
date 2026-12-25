@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="victory.css?v=8">
   <script defer src="../../games.js?v=7"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=8"></script>
+  <script type="module" src="game.js?v=9"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -120,7 +120,7 @@
             <div><dt>Рекорд уровня</dt><dd id="best"></dd></div>
           </dl>
           <button id="nextLevel" class="primary">
-            <span><small><span id="nextLabel"></span> через <b id="seconds">4</b> с</small> <span id="nextName"></span></span>
+            <span><small><span id="nextLabel"></span> через <b id="seconds"></b> с</small> <span id="nextName"></span></span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>
             <i id="countdown" aria-hidden="true"></i>
           </button>
@@ -145,7 +145,7 @@
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
     <p>Выбери один из 10 уровней. На каждом по 10 примеров. Начни со сложения или сразу попробуй корни и степени.</p>
-    <p>После победы следующий уровень начнётся сам через 4 секунды. Камера останется включённой. После десятого уровня начнётся новый круг.</p>
+    <p>После победы следующий уровень начнётся сам через 2,67 секунды. Камера останется включённой. После десятого уровня начнётся новый круг.</p>
     <p>Для старта с камерой покажи раскрытую ладонь. Даже у самых сложных примеров ответ от 1 до 5.</p>
     <p>Показывай от 1 до 5 пальцев одной руки. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
     <p>Для верного ответа полоска заполнится за 0,35 секунды. Для неверного — за 3 секунды. Успеешь сменить жест — сохранишь первую попытку.</p>

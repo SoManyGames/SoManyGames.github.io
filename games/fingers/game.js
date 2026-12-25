@@ -10,7 +10,7 @@ function text(id, value) {
   if (el.textContent !== String(value)) el.textContent = value;
 }
 const holdBar = $('hold').firstElementChild;
-const RESULT_MS = 4000;
+const RESULT_MS = 2667;
 let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
 
 const progressKey = 'smg-fingers-levels';
