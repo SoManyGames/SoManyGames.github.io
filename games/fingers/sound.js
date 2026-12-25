@@ -58,7 +58,12 @@ export function cue(event) {
     play('pop', .67, 1.22);
     if (event === 'first') play('sparkle', .47, 1.55, .07);
   }
-  if (event === 'finish') play('sparkle', .85, .96);
+  if (event === 'star1') play('pop', .65, .93);
+  if (event === 'star2') play('pop', .7, 1.2);
+  if (event === 'star3') {
+    play('pop', .75, 1.5);
+    play('sparkle', .8, 1, .04);
+  }
 }
 
 for (const id of ['musicBtn', 'fxBtn']) {

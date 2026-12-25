@@ -84,8 +84,13 @@ export const levels = [
   }
 ];
 
-export function questions(level = 0) {
-  // Use each gesture once per five questions. The starting palm counts as 5.
+export function nextLevelIndex(level) {
+  return (level + 1) % levels.length;
+}
+
+export function questions(level = 0, held = MAX_ANSWER) {
+  // Use each gesture once per five questions. Don't ask for the hand already
+  // on screen, whether it is the starting palm or the last level's answer.
   const pairs = numbers.map(answer => {
     const pair = levels[level].pair(answer);
     return Math.random() < .5 ? pair : pair.reverse();
@@ -94,7 +99,7 @@ export function questions(level = 0) {
   const remaining = [];
   while (tasks.length < TOTAL) {
     if (!remaining.length) remaining.push(...numbers);
-    const last = tasks.at(-1)?.answer ?? MAX_ANSWER;
+    const last = tasks.at(-1)?.answer ?? held;
     const answer = pick(remaining.filter(n => n !== last));
     remaining.splice(remaining.indexOf(answer), 1);
 

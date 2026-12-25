@@ -74,14 +74,6 @@ h2{font-size:clamp(23px,5.6vw,33px)}
 #play[data-mark=good] .score{color:var(--accent);animation:pop .2s ease-out}
 #play[data-mark=good] #answer,#pad button.good{background:#a2f6d5}
 #play[data-mark=bad] #answer,#pad button.bad{background:#ffc9c9}
-#result{padding:6% 7% 7%;background:radial-gradient(ellipse at 50% 0,#fff2bc,transparent 55%)}
-.trophy{width:84px;height:84px;display:inline-block;stroke-width:1.5;transform:rotate(-8deg);animation:pop .42s ease-out}
-#total{font-size:clamp(36px,10vw,62px);color:var(--purple);margin:14px 0 7px}
-#compare{color:#605378;font-size:15px}
-dl{margin:22px 0;border-block:2px dashed #ded4ef;padding:14px 0;display:grid;gap:9px}
-dl div{display:flex;justify-content:space-between;align-items:center;gap:10px}
-dd{font:800 17px var(--display)}
-#storage{display:block;margin-top:16px}
 dialog{padding:26px;width:min(460px,calc(100% - 32px));color:inherit;overflow:auto;max-height:88dvh;text-align:left}
 dialog::backdrop{background:#190f3ba0;backdrop-filter:blur(4px)}
 dialog p{margin:13px 0;font-size:15px}
@@ -114,9 +106,6 @@ dialog button{margin:20px auto 6px;width:100%}
   #progress{gap:3px}
   #cameraBox{height:clamp(180px,36dvh,64vw)}
   .privacy{margin:17px 0 12px;font-size:12px}
-  #result{padding:7% 5%}
-  dl{font-size:14px}
-  dd{font-size:15px}
 }
 @media(max-width:380px){
   main{width:calc(100% - 20px)}
@@ -137,9 +126,6 @@ dialog button{margin:20px auto 6px;width:100%}
   .equation{font-size:min(9vw,7.5dvh);margin:.27em 0}
   #feedback{margin-top:10px}
   .welcome{padding-bottom:20px}
-  .trophy{width:52px;height:52px}
-  #result{padding:18px}
-  dl{margin:12px 0;gap:5px}
 }
 @media(max-height:630px){
   header{margin-bottom:10px}
@@ -148,30 +134,23 @@ dialog button{margin:20px auto 6px;width:100%}
   .actions button{min-height:43px}
   #progress{margin-top:6px}
   #cameraBox{margin-top:7px}
-  #total{margin-top:6px}
 }
 @media(max-height:520px) and (orientation:landscape){
   main{width:min(93%,800px);margin-block:5px}
-  #home,#play,#result{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  #home,#play{display:grid;grid-template-columns:1fr 1fr;align-items:center}
   .cover{border:0;border-right:var(--line);height:100%;position:absolute;width:50%}
   #home{position:relative}
   .welcome{padding:16px;grid-column:2}
   h1{font-size:4vw;margin:0 0 10px}
-  .welcome p,#feedback,#compare{font-size:13px}
+  .welcome p,#feedback{font-size:13px}
   .actions{flex-direction:column;gap:10px}
   .actions button{font-size:14px;min-height:36px;width:100%}
-  #play,#result{gap:6px 16px}
+  #play{gap:6px 16px}
   #play:has(#hud[hidden]) #cameraBox{grid-column:1;grid-row:1/3}
   #cameraBox,#pad{margin:0;grid-column:2;grid-row:1/3}
   #cameraBox{height:48dvh}
   #pad{gap:10px 5px}
   #pad button{font-size:16px;border-radius:12px;min-height:44px}
-  .trophy{display:none}
-  #total{font-size:32px}
-  #result dl{grid-column:2;grid-row:1/3;font-size:13px;margin:0;padding:5px}
-  #result .actions{flex-direction:row;grid-column:1/3}
-  #result h2{font-size:21px}
-  #compare{grid-column:1/3}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -199,10 +178,6 @@ dialog button{margin:20px auto 6px;width:100%}
 #levelList .done b:after{content:"";position:absolute;bottom:-1px;right:-2px;width:7px;height:4px;border-left:3px solid #006548;border-bottom:3px solid #006548;transform:rotate(-45deg)}
 #levelList span{margin-left:auto;white-space:nowrap;color:#655681;font-size:14px;font-weight:800}
 #activeLevel{flex:1;text-align:center;padding-right:42px;font-size:clamp(13px,3.8vw,18px);font-weight:800}
-#nextLevel{width:100%;white-space:normal;padding:8px 10px}
-#result .actions{margin-top:14px}
-#result #choose{flex:1.2}
-#result .actions button{min-height:46px;font-size:16px}
 #hud{container-type:inline-size;min-width:0}
 #equation[data-size=medium]{font-size:min(10cqi,54px)}
 #equation[data-size=long]{font-size:min(7.5cqi,42px)}
@@ -215,10 +190,7 @@ dialog button{margin:20px auto 6px;width:100%}
   #levelList button{font-size:14px;padding:5px 8px;gap:7px}
   #levelList span{font-size:12px}
   #levelList b{width:28px;height:28px}
-  #result .actions{flex-direction:row;gap:8px}
-  #result .actions button{font-size:14px;gap:5px;white-space:normal}
   #activeLevel{padding:0 12px}
-  #nextLevel{font-size:15px;min-height:48px}
 }
 @media(max-height:740px){
   #levelList{gap:5px}
@@ -233,7 +205,5 @@ dialog button{margin:20px auto 6px;width:100%}
   .level-copy b{font-size:14px}
   .level-copy small{font-size:11px}
   #home .actions{gap:6px}
-  #home .actions button,#result .actions button,#nextLevel{min-height:34px;font-size:14px}
-  #nextLevel{grid-column:1/3}
-  #result .actions{margin-top:4px}
+  #home .actions button{min-height:34px;font-size:14px}
 }

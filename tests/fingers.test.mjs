@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Gesture, MAX_ANSWER, TOTAL, levels, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
+import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
 
 function solve(expression) {
   function term(token) {
@@ -51,6 +51,24 @@ test('Десять уровней с разными операциями и це
         assert.notEqual(answer, previous);
         previous = answer;
       }
+    }
+  }
+});
+
+test('После десятого уровня игра продолжается с первого без повтора удерживаемого жеста', () => {
+  for (let i = 0; i < levels.length; i++) {
+    const next = nextLevelIndex(i);
+    assert.equal(next, i === 9 ? 0 : i + 1);
+    for (let held = 1; held <= MAX_ANSWER; held++) {
+      const gesture = new Gesture();
+      for (let t = 0; t <= 400; t += 100) gesture.update(held, t, held);
+      gesture.resetCandidate();
+      const first = questions(next, gesture.blocked)[0].answer;
+      assert.notEqual(first, held);
+      for (let t = 4400; t <= 7800; t += 100) assert.equal(gesture.update(held, t, first), 0);
+      assert.equal(gesture.update(first, 7900, first), 0);
+      assert.equal(gesture.update(first, 8100, first), 200 / 350);
+      assert.equal(gesture.update(first, 8250, first), 1);
     }
   }
 });

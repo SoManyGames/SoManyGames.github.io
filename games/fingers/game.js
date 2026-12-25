@@ -1,6 +1,7 @@
-import { Gesture, MAX_ANSWER, TOTAL, levels, points, questions } from './round.js?v=7';
-import { startCamera, stopCamera } from './camera.js?v=7';
-import { cue, soundtrack } from './sound.js';
+import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
+import { startCamera, stopCamera } from './camera.js?v=8';
+import { cue, soundtrack } from './sound.js?v=8';
+import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => { $(id).hidden = !visible; };
@@ -9,6 +10,7 @@ function text(id, value) {
   if (el.textContent !== String(value)) el.textContent = value;
 }
 const holdBar = $('hold').firstElementChild;
+const RESULT_MS = 4000;
 let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
 
 const progressKey = 'smg-fingers-levels';
@@ -90,6 +92,7 @@ function screen(id) {
 
 function stop() {
   cancelAnimationFrame(frame);
+  clearCelebration();
   stopCamera();
   soundtrack(false);
   paused = null;
@@ -97,11 +100,25 @@ function stop() {
 
 function home(message = '') {
   stop();
-  selectLevel(phase === 'result' ? nextLevelIndex() ?? level : level);
+  selectLevel(phase === 'result' ? nextLevelIndex(level) : level);
   phase = 'home';
   screen('home');
   text('notice', message);
   show('notice', !!message);
+}
+
+function setupRound(waitingForPalm) {
+  holdBar.style.transform = 'scaleX(0)';
+  index = score = first = 0;
+  tasks = questions(level, waitingForPalm ? MAX_ANSWER : gesture.blocked);
+  screen('play');
+  delete $('play').dataset.mark;
+  show('cameraBox', mode === 'cam');
+  show('prepare', waitingForPalm);
+  show('hud', !waitingForPalm);
+  show('pad', mode === 'keys');
+  show('fallback', waitingForPalm);
+  if (!waitingForPalm) nextQuestion();
 }
 
 function start(input) {
@@ -109,22 +126,9 @@ function start(input) {
   mode = input;
   phase = 'loading';
   gesture = new Gesture();
-  holdBar.style.transform = 'scaleX(0)';
-  index = score = first = 0;
-  tasks = questions(level);
-  screen('play');
-  delete $('play').dataset.mark;
-  const camera = mode === 'cam';
-  show('cameraBox', camera);
-  show('prepare', camera);
-  show('hud', !camera);
-  show('pad', !camera);
-  show('fallback', camera);
+  setupRound(mode === 'cam');
   soundtrack(true);
-  if (!camera) {
-    nextQuestion();
-    return;
-  }
+  if (mode !== 'cam') return;
   text('cameraTitle', 'Включаю камеру…');
   text('feedback', 'Разреши доступ к камере в браузере');
   startCamera(() => {
@@ -135,6 +139,11 @@ function start(input) {
 }
 
 function readHands(count, now) {
+  if (phase === 'result') {
+    // Keep tracking the current pose without submitting it during the celebration.
+    if (count !== null) gesture.blocked = count;
+    return;
+  }
   if (paused !== null || (phase !== 'ready' && phase !== 'answer')) return;
   const ready = phase === 'ready';
   const value = count ?? 0;
@@ -218,26 +227,36 @@ function answer(value) {
   $('progress').children[index].className = 'solved';
 }
 
-function nextLevelIndex() {
-  if (level + 1 < levels.length) return level + 1;
-  const unfinished = records.findIndex(r => !r.done);
-  return unfinished < 0 ? null : unfinished;
+function continueGame(target) {
+  if (phase !== 'result' || paused !== null) return;
+  cancelAnimationFrame(frame);
+  clearCelebration();
+  selectLevel(target);
+  saveProgress(level);
+  setupRound(false);
+  cue('start');
+}
+
+function victoryFrame(t) {
+  if (paused === null) {
+    if (t >= advance) return continueGame(nextLevelIndex(level));
+    celebrate(RESULT_MS - (advance - t), RESULT_MS);
+  }
+  frame = requestAnimationFrame(victoryFrame);
 }
 
 function finish() {
-  stop();
   phase = 'result';
   screen('result');
-  cue('finish');
   const {last, best} = records[level][mode];
   const delta = score - last;
   const record = records[level][mode] = { last: score, best: Math.max(best, score) };
   const newlyPassed = !records[level].done;
   records[level].done = true;
   const allDone = records.every(r => r.done);
-  const next = nextLevelIndex();
-  show('nextLevel', next !== null);
-  if (next !== null) text('nextLevel', 'Уровень ' + (next + 1) + ' · ' + levels[next].name + ' →');
+  const next = nextLevelIndex(level);
+  text('nextName', 'Уровень ' + (next + 1) + ' · ' + levels[next].name);
+  text('nextLabel', next === 0 ? 'Новый круг' : 'Дальше');
   text('headline', newlyPassed && allDone ? 'Все уровни пройдены!' :
     score > best && best ? 'Новый рекорд!' : first === TOTAL ? 'Без ошибок!' : 'Уровень пройден!');
   text('total', score + ' очк' + (score % 100 >= 11 && score % 100 <= 14 ? 'ов' :
@@ -247,7 +266,10 @@ function finish() {
   text('first', first + ' из ' + TOTAL);
   text('best', record.best);
   text(mode + 'Best', record.best);
-  saveProgress(next ?? level);
+  saveProgress(next);
+  showVictory(RESULT_MS);
+  advance = performance.now() + RESULT_MS;
+  frame = requestAnimationFrame(victoryFrame);
 }
 
 function pause() {
@@ -259,7 +281,7 @@ function pause() {
     started += delay;
     advance += delay;
     paused = null;
-    if (phase !== 'home' && phase !== 'result') {
+    if (phase !== 'home') {
       gesture.resetCandidate();
       holdBar.style.transform = 'scaleX(0)';
       soundtrack(true);
@@ -273,13 +295,8 @@ $('backBtn').onclick = () => home();
 $('selectLevel').onclick = openLevels;
 $('closeLevels').onclick = () => $('levels').close();
 $('choose').onclick = () => { home(); openLevels(); };
-$('nextLevel').onclick = () => {
-  const next = nextLevelIndex();
-  if (next === null) return;
-  selectLevel(next);
-  start(mode);
-};
-$('retry').onclick = () => start(mode);
+$('nextLevel').onclick = () => continueGame(nextLevelIndex(level));
+$('retry').onclick = () => continueGame(level);
 $('help').onclick = () => { $('rules').showModal(); pause(); };
 $('close').onclick = () => $('rules').close();
 $('rules').onclose = pause;
@@ -290,7 +307,7 @@ document.addEventListener('keydown', event => {
   if (mode === 'keys' && value >= 1 && value <= MAX_ANSWER) answer(value);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && mode === 'cam' && !$('play').hidden) home('Камера выключена при сворачивании.');
+  if (document.hidden && mode === 'cam' && phase !== 'home') home('Камера выключена при сворачивании.');
   else pause();
 });
 window.addEventListener('pagehide', () => home());
