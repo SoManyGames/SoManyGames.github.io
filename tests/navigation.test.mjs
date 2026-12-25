@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const root = new URL('../', import.meta.url);
+const read = file => readFileSync(new URL(file, root), 'utf8');
+const games = runInNewContext(read('games.js') + '\ngames');
+const catalogVersion = read('index.html').match(/src="\.\/(games\.js[^"]*)"/)?.[1];
+
+test('Все игры из каталога используют общую панель и одинаковые версии её ресурсов', () => {
+  assert.ok(catalogVersion);
+  const versions = new Set();
+  const ids = new Set();
+  for (const { id, title, url } of games) {
+    assert.ok(title && id && !ids.has(id), 'Проверь название и уникальность id игры ' + id);
+    ids.add(id);
+    assert.equal(url, './games/' + id + '/');
+    const page = read(url + 'index.html');
+    const menus = [...page.matchAll(/<nav\b[^>]*data-game-nav="([^"]*)"[^>]*>/g)];
+    assert.deepEqual(menus.map(m => m[1]), [id], id);
+    assert.match(menus[0][0], /class="game-nav"/);
+    const css = page.match(/href="\.\.\/(nav\.css[^"]*)"/);
+    const script = page.match(/src="\.\.\/(nav\.js[^"]*)"/);
+    const catalog = page.indexOf('src="../../' + catalogVersion + '"');
+    assert.ok(css && script && catalog >= 0 && catalog < script.index, id);
+    assert.doesNotMatch(page, /id="fullscreen"/, id);
+    versions.add(css[1] + ' ' + script[1]);
+  }
+  assert.equal(versions.size, 1, [...versions].join(', '));
+  for (const directory of readdirSync(new URL('games/', root), { withFileTypes: true })) {
+    if (!directory.isDirectory()) continue;
+    const pages = readdirSync(new URL('games/' + directory.name + '/', root));
+    if (pages.includes('index.html')) assert.ok(ids.has(directory.name), directory.name + ' отсутствует в каталоге');
+  }
+});

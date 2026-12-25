@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id);
 const scene = new SpaceScene($('sky'));
 const audio = arcadeAudio($('sound'));
-const nav = document.querySelector('.game-nav');
 const pressed = new Set();
 let flight = new Flight();
 let screen = 'home', mode = 'voice', input = null, center = 0;
@@ -37,7 +36,6 @@ function switchScreen(next) {
   $('setup').hidden = !setup;
   $('monitor').hidden = next !== 'tuning';
   $('retry').hidden = true;
-  $('sound').hidden = nav.hidden = !(dialog || next === 'home');
   $('meter').hidden = !(flying || next === 'tuning');
   $('inputIcon').setAttribute('href', mode === 'voice' ? '#mic' : '#hand');
   $('hint').hidden = true;

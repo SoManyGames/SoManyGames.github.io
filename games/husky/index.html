@@ -8,8 +8,8 @@
   <meta name="description" content="Посели танцующего 3D-хаски на своём столе. Погладь его, подними двумя пальцами или смени танец.">
   <link rel="icon" href="../../assets/logo.svg">
   <link rel="stylesheet" href="../../assets/fonts.css">
-  <link rel="stylesheet" href="../nav.css">
-  <link rel="stylesheet" href="./game.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="./game.css?v=bar1">
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -29,12 +29,11 @@
       <div id="cursor" hidden></div>
       <div id="spot" hidden></div>
     </div>
-    <header>
-      <nav class="game-nav" data-game-nav="husky" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
-      <button id="leave" class="circle" aria-label="Назад" title="Назад"><svg><use href="#back"/></svg></button>
-      <button id="sound" class="circle" aria-label="Звук"></button>
-      <button id="help" class="circle" title="Как играть" aria-label="Как играть">?</button>
-    </header>
+    <nav class="game-nav" data-game-nav="husky" aria-label="Меню игр">
+      <button id="sound" aria-label="Звук"></button>
+      <button id="help" title="Как играть" aria-label="Как играть">?</button>
+    </nav>
+    <button id="leave" class="circle" aria-label="Назад" title="Назад"><svg><use href="#back"/></svg></button>
     <section id="intro">
       <h1>Хаски,<br><em>танцуй!</em>
         <svg class="swash" viewBox="0 0 280 34" preserveAspectRatio="none" aria-hidden="true"><path d="M3 29Q88 5 272 5Q231 11 179 28"/></svg>
@@ -68,9 +67,9 @@
       <button class="lime" id="close">Понятно</button>
     </dialog>
   </main>
-  <script src="../../games.js?v=5"></script>
-  <script src="../nav.js"></script>
+  <script src="../../games.js?v=6"></script>
+  <script src="../nav.js?v=bar1"></script>
   <script src="../arcade-audio.js?v=2"></script>
-  <script type="module" src="./game.js"></script>
+  <script type="module" src="./game.js?v=bar1"></script>
 </body>
 </html>

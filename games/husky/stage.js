@@ -1,6 +1,6 @@
 // Stage dimensions are also the screen-space reference for the 3D camera.
 export function drawStage(canvas, home) {
-  const w = innerWidth, h = innerHeight;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
   const portrait = w <= 1.1*h;
   const scale = Math.min(2, devicePixelRatio);
   canvas.width = Math.round(w * scale);

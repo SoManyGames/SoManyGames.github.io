@@ -43,8 +43,9 @@ function fire(to,t){
  held=obj;setScore(total+1);
  if(live)navigator.vibrate?.(23);
 }
-function setup(){
- w=innerWidth;h=innerHeight;u=Math.min(w,h);
+function setup(resizing=false){
+ const stage=el('stage');
+ w=stage.clientWidth;h=stage.clientHeight;u=Math.min(w,h);
  let dpr=Math.min(devicePixelRatio||1,2,Math.max(1,2100/Math.max(w,h)));
  for(let c of [wall,fx]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.getContext('2d').setTransform(dpr,0,0,dpr,0,0)}
  const tall=w<h*.9;
@@ -52,7 +53,8 @@ function setup(){
  pivot={x:w*(tall?.655:.689),y:h*(tall?.661:.734)};
  arm.style.width=armSize+'px';arm.style.left=pivot.x-.49*armSize+'px';arm.style.top=pivot.y-.53*armSize+'px';
  hand={...pivot};pointer=null;
- const intro=auto;clear();
+ const intro=auto,score=total;clear();
+ if(resizing&&!intro)setScore(score);
  if(!live){
   targets=room(wall.getContext('2d'),w,h);aim={...targets[0]};
   if(intro){auto=true;fire(aim,performance.now()+90)}
@@ -60,7 +62,8 @@ function setup(){
 }
 function demoMove(e){
  if(live)return;
- pointer={x:e.clientX,y:e.clientY};lastMove=performance.now();
+ const bounds=el('stage').getBoundingClientRect();
+ pointer={x:e.clientX-bounds.left,y:e.clientY-bounds.top};lastMove=performance.now();
 }
 el('stage').onpointermove=demoMove;
 el('stage').onpointerdown=e=>{
@@ -77,8 +80,6 @@ window.addEventListener('keydown',e=>{
  }
 });
 el('clear').onclick=()=>{clear();tell('',0)};
-el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tell('Полноэкранный режим недоступен.')}};
-if(!document.fullscreenEnabled)el('full').hidden=true,el('full').style.display='none';
 function stopStream(){
  if(stream)stream.getTracks().forEach(t=>t.stop());
  stream=null;feed.srcObject=null;camId='';
@@ -206,6 +207,6 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 let resizeT;
-window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(setup,75)});
+window.addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>setup(true),75)});
 setup();document.fonts.ready.then(()=>{if(!live)targets=room(wall.getContext('2d'),w,h)});
 requestAnimationFrame(frame);

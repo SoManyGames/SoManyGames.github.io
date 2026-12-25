@@ -1,11 +1,11 @@
 'use strict';
-function makeScene(canvas,length){
+function makeScene(canvas){
  const api={carScale:1};
  api.ready=(async()=>{
   try{
    if(!canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}))return fallback();
-   const {makeDrive}=await import('./drive3d.js?v=tilt2');
-   const drive=makeDrive(canvas,length);
+   const {makeDrive}=await import('./drive3d.js?v=run1');
+   const drive=makeDrive(canvas);
    Object.assign(api,drive);
    canvas.dataset.renderer='webgl2';
   }catch{
@@ -148,11 +148,6 @@ function makeFlatScene(canvas){
    }
   }
   c.fillStyle=sunset;c.fillRect(0,274,W,176);
-  const left=lengthM-distance;
-  if(left<160)for(let y=0;y<3;y++){
-   const a=project(left+y*1.1),b=project(left+(y+1)*1.1);
-   for(let j=0;j<18;j++)band(a,b,(j-9)/9,(j-8)/9,(y+j)%2?'#16122d':'#fff');
-  }
  }
  function shadow(x,y,w){
   c.beginPath();c.ellipse(x,y-6,w*.58,w*.103,0,0,Math.PI*2);c.fillStyle='#0a041d95';c.fill();

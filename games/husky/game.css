@@ -3,6 +3,7 @@
 body{margin:0;background:#170938;color:white;overflow:hidden}
 [hidden],.icons{display:none!important}
 #game,#club,#scene,#touch,#feed,#decor{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+#game,#feed{top:var(--game-bar);height:var(--game-height)}
 #game{isolation:isolate;user-select:none;-webkit-user-select:none}
 #feed{object-fit:cover}
 #scene,#club{pointer-events:none}
@@ -10,20 +11,16 @@ body{margin:0;background:#170938;color:white;overflow:hidden}
 #touch:active{cursor:grabbing}
 #club{background:#1b093f}
 :is([data-mode=camera],[data-mode=xr]) #club,[data-mode=xr] #scene{display:none}
-#game:not([data-mode=home]) :is(#intro,nav),[data-mode=home] #leave{display:none}
-header,#controls,#intro{position:absolute}
-header{display:flex;align-items:center;gap:10px;inset:max(18px,env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right)) auto max(var(--gutter),env(safe-area-inset-left));pointer-events:none}
-header>*{pointer-events:auto}
-#sound{margin-left:auto}
+#game:not([data-mode=home]) #intro,[data-mode=home] #leave{display:none}
+#leave,#controls,#intro{position:absolute}
+#leave{top:15px;left:max(var(--gutter),env(safe-area-inset-left))}
 svg{display:block;width:1.32em;height:1.32em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-button,.game-nav a{color:white;font:800 16px/1.1 Manrope,Arial,sans-serif;background:#24174cda;box-shadow:0 4px 0 #120a2b;border:2px solid #fff5;border-radius:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 24px;touch-action:manipulation;transition:background .16s,translate .16s}
-button:hover,.game-nav a:hover,.game-nav a:active{background:#553396;transform:none}
-button:active,.game-nav a:active{translate:0 3px;box-shadow:none}
+button{color:white;font:800 16px/1.1 Manrope,Arial,sans-serif;background:#24174cda;box-shadow:0 4px 0 #120a2b;border:2px solid #fff5;border-radius:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 24px;touch-action:manipulation;transition:background .16s,translate .16s}
+button:hover{background:#553396;transform:none}
+button:active{translate:0 3px;box-shadow:none}
 button:focus-visible{outline:3px solid #ff7db8;outline-offset:3px}
 button:disabled{opacity:.6;cursor:wait}
 .circle{width:46px;height:46px;min-height:0;border-radius:50%;padding:0;font-size:18px}
-.game-nav a{min-height:44px;font-size:14px;gap:8px;padding:0 16px;border-radius:16px}
-#help{font:800 21px Unbounded,Arial,sans-serif}
 .lime,#hands[aria-pressed=true]{color:var(--ink);background:var(--lime);border-color:#efffa8;box-shadow:0 4px 0 #89ac20,0 7px 0 #160d32}
 .lime:hover{background:#e8ff8e}
 .lime:active{box-shadow:0 2px #89ac20}
@@ -62,7 +59,7 @@ dialog button{width:100%}
 }
 @media(max-aspect-ratio: 11/10) {
   #intro{inset:0;transform:none;text-align:center;width:100%;display:flex;align-items:center;flex-direction:column;justify-content:flex-end;padding:0 12px max(2.6dvh,env(safe-area-inset-bottom))}
-  h1{position:absolute;top:calc(max(18px,env(safe-area-inset-top)) + 6.5dvh);font-size:min(13.3vw,6.9dvh);margin:0}
+  h1{position:absolute;top:4dvh;font-size:min(13.3vw,6.9dvh);margin:0}
   .swash{bottom:-21%;height:12%}
   #intro p{font-size:clamp(14px,2.04dvh,21px);margin-bottom:1em}
   .actions{gap:10px;width:min(100%,520px);justify-content:center}
@@ -71,19 +68,18 @@ dialog button{width:100%}
   small{margin-top:2.25dvh;font-size:clamp(11px,1.5dvh,14px)}
 }
 @media(max-width:520px),(max-height:540px) {
-  header{gap:7px;top:max(12px,env(safe-area-inset-top))}
-  .circle{width:40px;height:40px;font-size:16px}.game-nav{gap:6px}.game-nav a{font-size:12px;min-height:39px;padding:0 10px;gap:5px;border-radius:14px}
+  .circle{width:40px;height:40px;font-size:16px}
   .tools{gap:10px}.tools button.lime{min-height:48px;padding:0 17px;font-size:15px}
   #controls{gap:10px;bottom:max(18px,env(safe-area-inset-bottom))}#tip,#notice{font-size:13px}
 }
 @media(max-width:370px){
-  header{left:8px;right:8px;gap:5px}.game-nav a{padding:0 7px}.actions button{font-size:13px;padding:0 7px}
+  .actions button{font-size:13px;padding:0 7px}
 }
 @media(max-height:670px) and (max-aspect-ratio:11/10){
-  h1{top:11.5dvh}#intro p{font-size:13px;line-height:1.3;margin-bottom:.8em}small{margin-top:13px}
+  #intro p{font-size:13px;line-height:1.3;margin-bottom:.8em}small{margin-top:13px}
 }
 @media(max-height:540px) and (min-aspect-ratio:11/10){
-  #intro{top:56%;left:max(5%,env(safe-area-inset-left))}
+  #intro{top:50%;left:max(5%,env(safe-area-inset-left))}
   h1{font-size:min(7vw,11.3vh)}
   #intro p{font-size:13px;margin:0 0 11px;line-height:1.27}
   .actions button{min-height:40px;font-size:12px;border-radius:14px;padding:0 10px}

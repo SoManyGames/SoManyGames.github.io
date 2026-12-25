@@ -1,8 +1,8 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import { makeHusky } from './husky.js';
-import { drawStage } from './stage.js';
+import { drawStage } from './stage.js?v=bar1';
 import { makeTable } from './table.js';
-import { makeCamera } from './camera.js';
+import { makeCamera } from './camera.js?v=bar1';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), touch = $('touch'), tip = $('tip');
@@ -41,7 +41,7 @@ function notice(text) {
 }
 
 function layout() {
-  const w = innerWidth, h = innerHeight;
+  const w = game.clientWidth, h = game.clientHeight;
   if (!renderer.xr.isPresenting) {
     renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     renderer.setSize(w,h,false);
@@ -242,9 +242,9 @@ function move(point, span = 1) {
   if (mode === 'xr') table.move(root,x,y);
   else {
     const size = extent*zoom;
-    const edge = Math.min(size*.28, innerWidth*.4);
-    const bottom = $('controls').hidden ? innerHeight-20 : $('controls').offsetTop-8;
-    feet = {x:clamp(x,edge,innerWidth-edge), y:clamp(y,Math.min(size,innerHeight*.63),bottom)};
+    const edge = Math.min(size*.28, screen.right*.4);
+    const bottom = $('controls').hidden ? screen.top-20 : $('controls').offsetTop-8;
+    feet = {x:clamp(x,edge,screen.right-edge), y:clamp(y,Math.min(size,screen.top*.63),bottom)};
   }
   pose.look = clamp(dx/100,-1,1);
 }
@@ -284,7 +284,10 @@ function handInput(point) {
   lastHand = point;
 }
 
-function pointer(e) { return {x:e.clientX,y:e.clientY}; }
+function pointer(e) {
+  const bounds = game.getBoundingClientRect();
+  return {x:e.clientX-bounds.left,y:e.clientY-bounds.top};
+}
 touch.onpointerdown = e => {
   if (e.button !== 0 || pointers.size >= 2) return;
   const p = pointer(e);
@@ -362,7 +365,7 @@ function frame(ms,xrFrame) {
       pose.tilt = clamp(Math.atan2(height,distance),0,.87);
     }
     else {
-      root.position.set(feet.x,innerHeight-feet.y,0);
+      root.position.set(feet.x,screen.top-feet.y,0);
       root.scale.setScalar(extent*zoom/3.92);
     }
     dog.animate(beat,style,pose);
@@ -381,7 +384,7 @@ $('fallback').onclick = async () => {
   if (token === request) startCamera(false);
 };
 $('leave').onclick = () => home();
-$('place').onclick = () => place(innerWidth*.5,innerHeight*.61);
+$('place').onclick = () => place(screen.right*.5,screen.top*.61);
 $('reset').onclick = resetPosition;
 $('dance').onclick = () => {
   style = (style+1)%3;

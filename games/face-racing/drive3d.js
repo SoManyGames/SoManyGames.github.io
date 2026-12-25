@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.min.js';
-import {enamel,texture,batch} from './geometry.js?v=coast1';
+import {enamel,texture} from './geometry.js?v=coast1';
 import {fleet} from './cars.js?v=coast1';
 import {coastline,blocks} from './coast.js?v=coast1';
 
@@ -17,19 +17,13 @@ function pickup(){
  const sprite=new T.Sprite(new T.SpriteMaterial({map:icon,transparent:true,depthWrite:false}));
  sprite.scale.setScalar(2.42);return sprite;
 }
-function finishLine(material){
- const b=batch();
- for(let i=0;i<24;i++)for(let j=0;j<3;j++)
-  b.box((i-11.5)*.5,.008,(j-1)*.5,.5,.009,.5,(i+j)%2?0x19142f:0xfaf1ee);
- return b.mesh(material);
-}
 
-export function makeDrive(canvas,length){
+export function makeDrive(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.2,280);
  scene.fog=new T.FogExp2(0xffc3ab,.0148);
  const material=enamel(),scroll=coastline(scene),moveBlocks=blocks(scene,material);
- const cars=fleet(material),player=cars[0],finish=finishLine(material);
+ const cars=fleet(material),player=cars[0];
  const bolt=pickup(),traffic=[],tokens=[];
  const used=new Uint8Array(cars.length);
  // Each car type recurs every six rows, or sooner on rows with two cars.
@@ -40,14 +34,14 @@ export function makeDrive(canvas,length){
  for(let i=0;i<6;i++){
   const token=bolt.clone();token.material=bolt.material.clone();tokens.push(token);
  }
- scene.add(player,finish,...tokens);
+ scene.add(player,...tokens);
  let aspect=1,scale=1,slow=0,last=0,short=false;
  const carScale=.75;
  let showroom,follow,approach;
  function frameView(menu){
   showroom=menu;
   const narrow=T.MathUtils.clamp((1.31-aspect)/.84,0,1);
-  const overlay=document.documentElement.classList.contains('expanded')&&aspect<1;
+  const overlay=aspect<1;
   camera.fov=menu?44:50.5;
   camera.updateProjectionMatrix();
   const modelScale=menu?1:carScale;
@@ -87,7 +81,7 @@ export function makeDrive(canvas,length){
   if(menu!==showroom)frameView(menu);
   if(menu){
    const narrow=T.MathUtils.clamp((1.16-aspect)/.67,0,1);
-   const overlay=document.documentElement.classList.contains('expanded')&&aspect<1;
+   const overlay=aspect<1;
    const compact=short&&aspect>1;
    camera.position.set(-2.24*(1-.88*narrow)+.14*Math.sin(now*.00036),
     3.67+2.26*narrow,7.86+5.51*narrow+(compact?1:0));
@@ -99,7 +93,6 @@ export function makeDrive(canvas,length){
   player.position.set(x,.004,0);
   player.rotation.set(0,-game.turn*.159,game.turn*.029);
   player.visible=game.grace<=0||Math.floor(game.grace*10)%2===0;
-  finish.position.z=pos-length;finish.visible=finish.position.z> -110;
   used.fill(0);
   for(const set of traffic)if(set)for(const car of set)car.visible=false;
   let count=0;
@@ -110,7 +103,7 @@ export function makeDrive(canvas,length){
    if(z< -116||z>10)continue;
    for(const lane of r.cars){
     if(r.crashed===lane)continue;
-    const type=1+(i-lane+6)%6,car=traffic[type][used[type]++];
+    const type=1+(r.id-lane+6)%6,car=traffic[type][used[type]++];
     if(!car)continue;
     car.position.set(lane*3.6,0,z);car.visible=true;
    }

@@ -2,7 +2,7 @@
 :root{--ink:#22183e;--paper:#fffdf6;--lime:#d5fa58;--purple:#6b40ed;--line:3px solid var(--ink);--display:Unbounded,Arial,sans-serif}
 body{margin:0;color:var(--ink);font:700 16px/1.45 Manrope,Arial,sans-serif;min-height:100vh;min-height:100dvh;display:grid;place-items:center;overflow-x:hidden;background:radial-gradient(ellipse at center,#faf7ff8c 20%,transparent 80%),linear-gradient(90deg,#8c74f025 1px,transparent 1px) center/32px 32px,linear-gradient(#8c74f025 1px,transparent 1px) center/32px 32px,#e6e1ff}
 [hidden]{display:none!important}
-main{width:min(590px,calc(100% - 32px));position:relative;margin:calc(18px + env(safe-area-inset-top)) 0 calc(21px + env(safe-area-inset-bottom))}
+main{width:min(590px,calc(100% - 32px));position:relative;margin:18px 0 calc(21px + env(safe-area-inset-bottom))}
 svg{display:block;width:1.38em;height:1.38em;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .icons{position:absolute;width:0;height:0}
 .doodles{pointer-events:none}
@@ -12,10 +12,10 @@ svg{display:block;width:1.38em;height:1.38em;fill:none;stroke:currentColor;strok
 .doodles :nth-child(3){width:85px;height:85px;left:111%;bottom:19%;transform:rotate(23deg)}
 .doodles :nth-child(4){width:48px;height:48px;right:106%;bottom:13%;transform:rotate(-9deg)}
 h1,h2,p,dl,dd{margin:0}
-header,.options,.actions,button,.privacy,#records,#records span,.stats,.score,.equation,.hand{display:flex;align-items:center;justify-content:center}
-header,.stats{justify-content:space-between}
+header,.actions,button,.privacy,#records,#records span,.stats,.score,.equation,.hand{display:flex;align-items:center;justify-content:center}
+.stats{justify-content:space-between}
+header:has(#records[hidden]){justify-content:flex-start}
 header{margin-bottom:18px}
-.options{gap:10px}
 button,#records{background:var(--paper);color:inherit;gap:10px;min-height:56px;padding:0 20px;font:800 17px/1.2 Manrope,Arial,sans-serif;border:var(--line);border-radius:18px;box-shadow:0 4px var(--ink);touch-action:manipulation}
 button{position:relative;cursor:pointer;transition:transform .12s,background .16s,box-shadow .12s}
 button:focus-visible{outline:4px solid #ff743b;outline-offset:3px}
@@ -24,8 +24,7 @@ button.primary{background:var(--lime)}
 .round,#records{height:44px;min-height:0;border-width:2.5px;box-shadow:0 3px var(--ink)}
 .round{width:44px;border-radius:50%;font:800 20px var(--display);padding:0}
 .round svg{width:22px;height:22px}
-.round[aria-pressed=false]{background:#e2dbf4}
-.round[aria-pressed=false]:after{content:'';position:absolute;width:68%;height:3px;border-radius:4px;background:var(--ink);transform:rotate(-45deg);box-shadow:0 2px #e2dbf4}
+.game-actions button[aria-pressed=false]:not(#fullscreen):after{content:"";position:absolute;width:24px;height:2px;border-radius:4px;background:white;transform:rotate(-45deg);box-shadow:0 2px #08080b}
 #records{padding:0 14px;gap:11px;font:700 15px var(--display);border-radius:25px}
 #records>svg{width:24px;height:24px}
 #records span{gap:6px}
@@ -107,7 +106,6 @@ dialog button{margin:20px auto 6px;width:100%}
   #records span+span{padding-left:7px}
   #records span{gap:4px}
   #records>svg{width:19px;height:19px}
-  .options{gap:7px}
   .stats{font-size:15px}
   #pad{gap:12px 6px}
   #pad button{border-radius:13px;min-height:46px}
@@ -123,7 +121,6 @@ dialog button{margin:20px auto 6px;width:100%}
 @media(max-width:380px){
   main{width:calc(100% - 20px)}
   #records{padding:0 6px;gap:5px;font-size:11px}
-  .options{gap:5px}
   .round{width:36px;height:36px}
   #records>svg{display:none}
 }
@@ -133,7 +130,7 @@ dialog button{margin:20px auto 6px;width:100%}
   #cameraBox{height:36dvh}
 }
 @media(max-height:740px){
-  main{margin-block:calc(10px + env(safe-area-inset-top)) calc(13px + env(safe-area-inset-bottom))}
+  main{margin-block:10px calc(13px + env(safe-area-inset-bottom))}
   .cover{height:clamp(165px,min(53vw,100dvh - 425px),290px)}
   .privacy{margin:14px 0 9px}
   #play{padding:14px}
@@ -149,7 +146,6 @@ dialog button{margin:20px auto 6px;width:100%}
   .cover{height:clamp(160px,min(53vw,100dvh - 350px),270px)}
   header{margin-bottom:10px}
   .privacy{display:none}
-  .game-nav{margin-top:17px}
   .actions{margin-top:12px}
   .actions button{min-height:43px}
   #progress{margin-top:6px}
@@ -157,7 +153,7 @@ dialog button{margin:20px auto 6px;width:100%}
   #total{margin-top:6px}
 }
 @media(max-height:520px) and (orientation:landscape){
-  main{width:min(93%,800px)}
+  main{width:min(93%,800px);margin-block:5px}
   #home,#play,#result{display:grid;grid-template-columns:1fr 1fr;align-items:center}
   .cover{border:0;border-right:var(--line);height:100%;position:absolute;width:50%}
   #home{position:relative}

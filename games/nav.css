@@ -1,11 +1,109 @@
-.game-nav{display:flex;align-items:center;justify-content:center;gap:10px;font:800 14px/1.2 Manrope,Arial,sans-serif}
-.game-nav a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:2px solid currentColor;border-radius:15px;background:var(--paper,#fff);color:var(--ink,#211838);box-shadow:0 3px var(--ink,#211838);text-decoration:none;white-space:nowrap;touch-action:manipulation;transition:transform .15s,background .15s}
-.game-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
-.game-nav a:first-child:before{content:"";width:6px;height:6px;border-radius:1.5px;background:currentColor;box-shadow:8px 0,0 8px,8px 8px;margin:0 8px 8px 0}
-.game-nav a:focus-visible{outline:3px solid #ff7b32;outline-offset:3px}
-@media(hover:hover){.game-nav a:hover{transform:translateY(-2px);background:var(--lime,#e2fb79)}}
-.game-nav a:active{transform:translateY(2px)}
-@media(max-width:370px),(max-height:700px){
-  .game-nav{gap:8px;font-size:13px}
-  .game-nav a{min-height:38px;padding:0 11px;gap:7px}
+:root {
+  --game-bar: calc(44px + env(safe-area-inset-top, 0px));
+  --game-height: calc(100vh - var(--game-bar));
+}
+@supports (height: 100dvh) {
+  :root { --game-height: calc(100dvh - var(--game-bar)); }
+}
+body { box-sizing: border-box; padding-top: var(--game-bar); }
+html.expanded { min-height: 100%; background: #08080b; }
+html.expanded body { min-height: calc(var(--game-height) + var(--game-bar)); }
+
+.game-nav {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: var(--game-bar);
+  padding: env(safe-area-inset-top, 0px) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font: 800 15px/1.2 Manrope, Arial, sans-serif;
+  color: #fff;
+  background: #08080b;
+  user-select: none;
+  pointer-events: auto;
+}
+.game-nav :is(button, a) {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 40px;
+  min-height: 0;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: 9px;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: none;
+  translate: none;
+  transition: background .15s, color .15s;
+}
+.game-nav .game-brand {
+  justify-self: start;
+  margin-left: 8px;
+  gap: 5px;
+  font-size: 19px;
+  letter-spacing: -.055em;
+}
+.game-brand b { color: #d4ff58; font-weight: inherit; }
+.game-title {
+  max-width: 32vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-weight: 800;
+}
+.game-actions { display: flex; align-items: center; justify-self: end; gap: 2px; }
+.game-nav .game-next { padding: 0 10px; font-size: 13px; font-weight: 700; }
+.game-nav svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.game-nav .game-next svg { width: 17px; fill: currentColor; }
+.game-nav #fullscreen svg { width: 22px; height: 22px; }
+.game-nav #help { font: 800 20px/1 Manrope, Arial, sans-serif; }
+.game-nav :is(button, a):focus-visible { outline: 2px solid #d4ff58; outline-offset: -2px; }
+@media (hover: hover) {
+  .game-actions :is(a, button):hover { background: #ffffff24; }
+  .game-nav .game-brand:hover { color: #d4ff58; }
+}
+.game-actions :is(a, button):active { background: #ffffff38; }
+@media (max-width: 879px) {
+  .game-next span { display: none; }
+  .game-nav .game-next { padding: 0; }
+}
+@media (max-width: 599px) {
+  .game-nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+    font-size: 14px;
+  }
+  .game-nav .game-brand { margin: 0; }
+  .game-brand span { display: none; }
+  .game-title { max-width: none; padding-inline: 3px; }
+  .game-actions { gap: 0; }
+}
+@media (max-width: 385px) {
+  .game-nav :is(button, a) { min-width: 34px; }
+  .game-nav { font-size: 12px; }
+  .game-brand img { width: 30px; }
 }

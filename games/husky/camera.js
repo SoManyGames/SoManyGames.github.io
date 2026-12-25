@@ -48,8 +48,8 @@ export function makeCamera(video, onFinger, onFailure) {
   function anchor(x,y) {
     patches = [];
     if (!surface) return;
-    surface.sample(video, innerWidth, innerHeight, false);
-    const step = Math.min(innerWidth,innerHeight)*.09;
+    surface.sample(video, video.clientWidth, video.clientHeight, false);
+    const step = Math.min(video.clientWidth,video.clientHeight)*.09;
     for (const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) {
       const patch = surface.patch(x+step*dx,y+step*dy);
       if (patch) patches.push(patch);
@@ -62,7 +62,7 @@ export function makeCamera(video, onFinger, onFailure) {
     if (detecting) {
       try {
         const points = tracker.detectForVideo(video,time).landmarks[0];
-        const hand = points && fingerPosition(points,video.videoWidth,video.videoHeight,innerWidth,innerHeight,pinching);
+        const hand = points && fingerPosition(points,video.videoWidth,video.videoHeight,video.clientWidth,video.clientHeight,pinching);
         pinching = hand?.pinch;
         onFinger(hand);
       } catch {
@@ -71,7 +71,7 @@ export function makeCamera(video, onFinger, onFailure) {
       }
     }
     if (!follow || !patches.length) return;
-    surface.sample(video, innerWidth, innerHeight, false);
+    surface.sample(video, video.clientWidth, video.clientHeight, false);
     for (const patch of patches) surface.move(patch);
     const median = key => patches.map(p => p[key]).sort((a,b) => a-b)[Math.floor(patches.length/2)];
     return { x:median('dx'), y:median('dy') };

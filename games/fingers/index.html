@@ -9,10 +9,10 @@
   <title>На пальцах! · SoManyGames</title>
   <link rel="icon" href="../../assets/logo.svg">
   <link rel="stylesheet" href="../../assets/fonts.css">
-  <link rel="stylesheet" href="../nav.css">
-  <link rel="stylesheet" href="game.css?v=4">
-  <script defer src="../../games.js?v=4"></script>
-  <script defer src="../nav.js"></script>
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=bar1">
+  <script defer src="../../games.js?v=6"></script>
+  <script defer src="../nav.js?v=bar1"></script>
   <script type="module" src="game.js?v=5"></script>
 </head>
 <body>
@@ -27,6 +27,11 @@
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path fill="#ffcd3f" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></symbol>
   </defs></svg>
+  <nav class="game-nav" data-game-nav="fingers" aria-label="Меню игр">
+    <button id="musicBtn" aria-label="Музыка" title="Музыка" aria-pressed="true"><svg><use href="#music"/></svg></button>
+    <button id="fxBtn" aria-label="Звуки" title="Звуки" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
+    <button id="help" aria-label="Как играть" title="Как играть">?</button>
+  </nav>
   <main>
     <div class="doodles" aria-hidden="true">
       <svg viewBox="0 0 90 90"><path fill="#ff81ac" d="M32 6h26v26h26v26H58v26H32V58H6V32h26Z"/></svg>
@@ -41,11 +46,6 @@
         <span><svg aria-label="Без камеры"><use href="#keys"/></svg><b id="keysBest">0</b></span>
       </div>
       <button id="backBtn" class="round" title="К выбору режима" aria-label="К выбору режима" hidden><svg><use href="#back"/></svg></button>
-      <div class="options">
-        <button id="musicBtn" class="round" aria-label="Музыка" title="Музыка" aria-pressed="true"><svg><use href="#music"/></svg></button>
-        <button id="fxBtn" class="round" aria-label="Звуки" title="Звуки" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
-        <button id="help" class="round" aria-label="Как играть" title="Как играть">?</button>
-      </div>
     </header>
     <div class="panel">
       <section id="home">
@@ -101,7 +101,6 @@
       </section>
     </div>
     <div class="privacy"><svg><use href="#lock"/></svg>Видео остаётся на устройстве</div>
-    <nav class="game-nav" data-game-nav="fingers" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
   </main>
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
