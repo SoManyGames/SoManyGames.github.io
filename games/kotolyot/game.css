@@ -38,12 +38,17 @@ button svg,#meter svg{width:1.28em;height:1.28em;fill:currentColor;flex:none}
 #home{background:linear-gradient(transparent 58%,#1608373d 64%,#140740aa 78%,#10093cda)}
 h1{position:absolute;top:14%;width:100%;text-align:center;transform:rotate(-5deg);font:900 14cqw/1.2 var(--display);letter-spacing:.003em;color:#fff4cd;-webkit-text-stroke:1.9cqw #371268;paint-order:stroke fill;filter:drop-shadow(0 .9cqw 0 #361165) drop-shadow(0 1.1cqw 1.1cqw #10043e6e);text-shadow:0 .5cqw #ffaf36,0 .9cqw #fa642a}
 .launch,#setup,.sheet{display:flex;flex-direction:column;align-items:center;text-align:center}
-.launch{position:absolute;bottom:calc(var(--bottom) + 3cqh);width:100%;gap:1.2cqh}
+.launch{position:absolute;bottom:calc(var(--bottom) + 5cqh);width:100%;gap:1.2cqh}
 p{font-size:4.15cqw;line-height:1.35;text-wrap:balance;text-shadow:0 .35cqw .5cqw #180643}
 .launch p{margin-bottom:1cqh;text-shadow:0 .32cqw .45cqw #260e64,0 0 2cqw #160c59}
 .gold{width:80%;background:linear-gradient(#fff695,#ffdb3d 52%,#ffb511);border:.6cqw solid #4f1b6a;border-radius:12cqw;box-shadow:inset 0 .72cqw .28cqw #fffdd1,inset 0 -.6cqw .5cqw #ff9a10,0 .8cqw #e36a1c,0 1.37cqw #491669,0 2cqw 2cqw #1d084a5e;min-height:12.5cqw;padding:2.9cqw 3cqw;font:bold 4.35cqw/1.1 var(--display);color:#44175e;letter-spacing:0;text-shadow:0 .3cqw #fff392;margin-bottom:.8cqh}
 .gold svg{width:6.2cqw;height:6.2cqw}
 .minor{min-height:9.5cqw;padding:1.5cqw 3cqw;text-shadow:0 1px 3px #190950}
+#rules{width:min(92vw,420px);max-height:calc(var(--game-height) - 24px);top:var(--game-bar);color:white;background:#2c1768;border:2px solid #a692ff;border-radius:22px;padding:22px;text-align:center}
+#rules::backdrop{background:#0d053e85;backdrop-filter:blur(5px)}
+#rules h2{font-size:22px}
+#rules p{margin:12px 0;font-size:15px;text-align:left}
+#rules button{width:100%;font-size:16px;min-height:44px;margin:6px 0}
 #setup{position:absolute;bottom:var(--bottom);left:5%;width:90%;padding:3.4cqw 4cqw 1cqw;gap:1.55cqw;background:linear-gradient(#301a79f5,#211152fa);border:1px solid #aea4ff88;border-radius:6cqw;box-shadow:0 2cqw 5cqw #11043466}
 h2{font:850 6.7cqw/1.15 var(--display);letter-spacing:-.01em;color:#fff5d9}
 #setup h2{font-size:5.7cqw}

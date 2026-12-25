@@ -86,8 +86,8 @@ class BlinkTracker{
 }
 let savedShot=null;
 function calibrate(){
- setMode('selfie');cameraGame=true;tracker=new BlinkTracker();lastSeen=0;savedShot=null;
- controls('','Назад',icon('lock')+'Селфи останется на устройстве');
+ setMode('selfie');tracker=new BlinkTracker();lastSeen=0;savedShot=null;
+ controls('','Назад','');
  $('meter').hidden=false;meter(0);$('status').textContent='Настраиваю камеру';
  message('Посмотри в камеру');
 }
@@ -121,7 +121,7 @@ function analyze(t){
    savedShot=snapshotAt(pts);
    $('flash').animate([{opacity:.85},{opacity:0}],{duration:245});
   }
-  if(ev==='ready'){round(savedShot,true);savedShot=null;return}
+  if(ev==='ready'){round(savedShot);savedShot=null;return}
   const phase=tracker.phase;
   $('status').textContent=phase==='open'?'1 / 2   Смотри прямо':'2 / 2   Проверка моргания';
   message(phase==='open'?'Держи глаза открытыми для селфи':phase==='reopen'?'Теперь открой глаза':t-tracker.phaseStart>4600?'Убери блики и медленно моргни':'Один раз медленно моргни');

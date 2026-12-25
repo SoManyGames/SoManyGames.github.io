@@ -5,12 +5,10 @@
 <link rel="stylesheet" href="../../assets/fonts.css"><link rel="stylesheet" href="../nav.css?v=bar1"><link rel="stylesheet" href="game.css?v=bar1"></head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
-<symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2v-10q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="currentColor"/></symbol>
 <symbol id="eye" viewBox="0 0 24 24"><path d="M2 9Q12 21 22 9M6 13l-2 4m8-1v4m6-7 2 4"/></symbol>
 <symbol id="again" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6"/></symbol>
 <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4q0 1 1 1h14q1 0 1-1v-4"/></symbol>
-<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
 <symbol id="star" viewBox="0 0 64 64"><path d="M32 3Q36 28 61 32Q36 36 32 61Q28 36 3 32Q29 28 32 3Z"/></symbol>
 </defs></svg>
 <nav class="game-nav" data-game-nav="morgni" aria-label="Меню игр">
@@ -28,16 +26,16 @@
 <div id="hud" hidden><div class="chip" id="part"></div><div class="chip" id="count"></div></div>
 <div id="result" hidden><div class="score"></div></div>
 <div id="hint" hidden role="status"></div><div id="toast" role="status" hidden><span></span><b></b></div><div id="flash"></div></div>
-<div class="row"><button id="go" data-game-start><svg><use href="#camera"/></svg>Играть с камерой</button><div id="readout" hidden><svg><use href="#eye"/></svg><span id="status"></span><span id="meter"><i></i></span></div><button id="extra" data-game-start><svg><use href="#play"/></svg>Демо</button></div>
-<div class="foot" id="footer"><svg><use href="#lock"/></svg>Фото остаётся на устройстве</div>
+<div class="row"><button id="go" data-game-start><svg aria-hidden="true"><use href="#play"/></svg>Старт</button><div id="readout" hidden><svg><use href="#eye"/></svg><span id="status"></span><span id="meter"><i></i></span></div><button id="extra" hidden></button></div>
+<div class="foot" id="footer" hidden></div>
 </main>
 <dialog id="info"><h2>Как играть</h2>
 <ol><li>Включи камеру. Смотри прямо в объектив, игра сама сделает селфи. По подсказке медленно моргни один раз для настройки.</li>
 <li>Лови два глаза, нос и рот. Когда деталь окажется в пунктирной рамке, моргни обоими глазами. Если пропустишь, деталь упадёт снова.</li>
-<li>В очках повернись так, чтобы свет не отражался в линзах. Если нужно, повтори настройку. Демо показывает готовый пример без камеры.</li></ol>
+<li>В очках повернись так, чтобы свет не отражался в линзах. Если нужно, повтори настройку.</li></ol>
 <p>Чем ближе к рамке, тем выше точность. Самые смешные промахи можно сохранить.</p>
 <details><summary>Приватность и материалы</summary><p>Камера распознаёт моргания во время игры. Кадры обрабатываются локально. Камера выключается после раунда или при выходе в меню.</p>
-Портрет для демо — <a href="https://www.pexels.com/photo/3959954/" target="_blank" rel="noopener noreferrer">Pexels, фото №3959954</a>. Шрифты Unbounded и Manrope. MediaPipe Face Landmarker.<pre>MediaPipe Tasks Vision • Google LLC • Apache 2.0
+Портрет на обложке — <a href="https://www.pexels.com/photo/3959954/" target="_blank" rel="noopener noreferrer">Pexels, фото №3959954</a>. Шрифты Unbounded и Manrope. MediaPipe Face Landmarker.<pre>MediaPipe Tasks Vision • Google LLC • Apache 2.0
 
                                  Apache License
                            Version 2.0, January 2004
@@ -243,6 +241,6 @@
 </pre></details>
 <button id="okay">Понятно</button></dialog>
 <img id="sample" hidden alt="" src="demo.jpg"><video muted playsinline id="webcam"></video>
-<script src="../../games.js?v=8"></script><script src="../nav.js?v=play1"></script>
-<script src="../arcade-audio.js?v=3"></script><script src="eyes.js?v=2"></script><script src="game.js?v=4"></script>
+<script src="../../games.js?v=9"></script><script src="../nav.js?v=play1"></script>
+<script src="../arcade-audio.js?v=3"></script><script src="eyes.js?v=3"></script><script src="game.js?v=5"></script>
 </body></html>

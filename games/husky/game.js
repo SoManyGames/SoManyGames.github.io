@@ -128,13 +128,13 @@ async function startCamera(useXR) {
       await table.stop();
       if (!current()) return;
       if (e.name === 'NotAllowedError' || e.name === 'SecurityError') {
-        home('Доступ к AR закрыт. Разреши доступ или выбери режим без камеры.');
+        home('Доступ к AR закрыт. Разреши доступ или выбери «Играть без камеры» в меню «?».');
         return;
       }
     }
   }
   if (!navigator.mediaDevices?.getUserMedia) {
-    home('Камера недоступна. Открой сайт по HTTPS или играй без камеры.');
+    home('Камера недоступна. Открой сайт по HTTPS или выбери «Играть без камеры» в меню «?».');
     return;
   }
   try {
@@ -142,8 +142,8 @@ async function startCamera(useXR) {
     if (current()) changeMode('camera');
   } catch (e) {
     if (current()) home(e.name === 'NotAllowedError' ?
-      'Разреши доступ к камере в браузере или играй без неё.' :
-      'Не удалось запустить камеру. Проверь подключение или играй без неё.');
+      'Разреши доступ к камере в браузере или выбери «Играть без камеры» в меню «?».' :
+      'Не удалось запустить камеру. Проверь подключение или выбери «Играть без камеры» в меню «?».');
   }
 }
 
@@ -374,10 +374,13 @@ function frame(ms,xrFrame) {
   if (placed && (mode !== 'xr' || xrFrame)) box = bounds();
 }
 
-$('help').onclick = () => document.querySelector('dialog').showModal();
+$('help').onclick = () => {
+  $('manual').hidden = mode !== 'home';
+  document.querySelector('dialog').showModal();
+};
 $('close').onclick = () => document.querySelector('dialog').close();
 $('start').onclick = () => { audio.activate(); startCamera(xrSupported); };
-$('demo').onclick = () => { notice(''); audio.activate(); changeMode('demo'); };
+$('manual').onclick = () => { document.querySelector('dialog').close(); notice(''); audio.activate(); changeMode('demo'); };
 $('fallback').onclick = async () => {
   const token = ++request;
   await table.stop();
@@ -417,7 +420,7 @@ try {
   scene.add(table.marker);
   changeMode('home');
   renderer.setAnimationLoop(frame);
-  $('start').disabled = $('demo').disabled = false;
+  $('start').disabled = $('manual').disabled = false;
   navigator.xr?.isSessionSupported('immersive-ar').then(supported => xrSupported = supported).catch(() => {});
   window.addEventListener('resize',layout);
   window.addEventListener('pagehide',() => home());

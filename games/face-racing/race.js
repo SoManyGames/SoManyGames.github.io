@@ -1,4 +1,4 @@
-import {Calibration,drive,edge,pilot,points,race} from './endless.js?v=tilt1';
+import {Calibration,drive,edge,points,race} from './endless.js?v=tilt1';
 import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt1';
 import {faceScanner,laneAngles,smoothTilt} from '../head-control.js?v=1';
 const $=id=>document.getElementById(id);
@@ -10,7 +10,7 @@ const key=storage+'-best';
 const scene=makeScene($('road'),wheelMode),sound=arcadeAudio($('sound'));
 const calibration=new Calibration();
 const video=$('video'),camera=faceScanner(video);
-let state='menu',stream=null,model,loader,token=0,painted=false,demo=false,best=0;
+let state='menu',stream=null,model,loader,token=0,painted=false,best=0;
 let lastFrame=0,lastSeen=0,lastTick=0,zero=0,steer=0;
 let countdown=0,shown=-1,noticeTimer,fromPause=false;
 if(wheelMode){
@@ -61,12 +61,12 @@ function menu(error){
  saveRecord();
  resetEffects();
  stopCamera();sound.run(false);sound.pause(false);
- state='menu';demo=false;game=race(true);steer=0;
+ state='menu';game=race(true);steer=0;
  show('intro',true);show('hud',false);show('shade',false);show('actions',true);
- show('driving',false);show('count',false);show('bonus',false);show('demo',true);
- button('start','camera','Старт с камерой');button('demo','play','Демо');
+ show('driving',false);show('count',false);show('bonus',false);show('backToStart',false);
+ button('start','play','Старт');
  say('best','Рекорд '+best.toLocaleString('ru-RU'));
- label(error||'Камера работает только на устройстве');
+ label(error||'');
  painted=false;
 }
 function resetEffects(){
@@ -79,7 +79,7 @@ function resetButtons(){
  show('restart',false);
  show('actions',false);show('driving',true);show('intro',false);
  $('pause').disabled=true;show('hud',false);show('count',false);show('bonus',false);
- label('Видео остаётся на устройстве');
+ label('');
  $('cursor').style.left='50%';
 }
 function align(resume){
@@ -101,9 +101,9 @@ function showAlignment(result){
 }
 async function startCamera(){
  if(!navigator.mediaDevices?.getUserMedia)return menu('Для камеры нужен браузер с HTTPS');
- stopCamera();sound.activate();sound.pause(false);demo=false;game=race();const current=++token;
+ stopCamera();sound.activate();sound.pause(false);game=race();const current=++token;
  resetButtons();state='loading';say('guide','Подключение камеры');
- message('Face Racing','Разреши камеру','Видео обрабатывается на устройстве');
+ message('Face Racing','Разреши камеру','Смотри прямо в объектив');
  try{
   const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
   if(!loader)loader=import('../morgni/face-v1.js').then(m=>m.engine()).catch(()=>{loader=null;return null});
@@ -118,36 +118,32 @@ async function startCamera(){
   align(false);
  }catch(e){
   if(current!==token)return;
-  menu(e.name==='NotAllowedError'?'Нет доступа к камере. Попробуй демо.':e.message==='model'?'Не загрузилась модель. Попробуй ещё раз.':'Камера недоступна. Попробуй демо.');
+  menu(e.name==='NotAllowedError'?'Разреши доступ к камере в браузере.':e.message==='model'?'Не загрузилась модель. Попробуй ещё раз.':'Камера недоступна. Проверь подключение.');
  }
 }
 function begin(resume){
  state='count';countdown=resume?2.4:3;shown=-1;
  show('calibration',false);show('retry',false);show('restart',true);
- $('preview').classList.remove('large');show('shade',false);show('hud',true);show('auto',demo);
+ $('preview').classList.remove('large');show('shade',false);show('hud',true);
  show('actions',false);show('driving',true);show('intro',false);show('count',true);
  $('pause').disabled=false;
- say('guide',demo?'Автопилот':wheelMode?'Поворот руля':'Наклон головы');
- label(demo?'Демо без камеры · Рекорд не сохраняется':wheelMode?'Выпрями голову, чтобы ехать прямо':'Выпрямись, чтобы вернуться в центр');
+ say('guide',wheelMode?'Поворот руля':'Наклон головы');
+ label(wheelMode?'Выпрями голову, чтобы ехать прямо':'Выпрямись, чтобы вернуться в центр');
  button('pause','stop','');$('pause').setAttribute('aria-label','Пауза');
  sound.pause(false);updateHUD();painted=false;
-}
-function autopilot(){
- stopCamera();sound.activate();game=race();demo=true;steer=0;begin(false);
 }
 function restart(){
  if(!['play','count','pause','lost'].includes(state))return;
  saveRecord();resetEffects();sound.run(false);sound.pause(false);
  game=race();steer=0;
- if(demo)begin(false);
- else align(false);
+ align(false);
 }
 function pause(){
  if(!['play','count','lost'].includes(state))return;
  state='pause';show('count',false);show('bonus',false);show('driving',false);show('actions',true);
  show('retry',true);
  message('Face Racing','Пауза','Пройдено '+distanceLabel());
- sound.pause(true);button('start','play','Продолжить');button('demo','back','К старту');
+ sound.pause(true);button('start','play','Продолжить');show('backToStart',true);
  label('Заезд приостановлен');
 }
 function distanceLabel(){
@@ -155,7 +151,7 @@ function distanceLabel(){
  return d<1000?d+' м':(d/1000).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' км';
 }
 function saveRecord(){
- if(demo||state==='menu'||points(game)<=best)return false;
+ if(state==='menu'||points(game)<=best)return false;
  best=points(game);
  try{localStorage.setItem(key,best)}catch{}
  return true;
@@ -166,7 +162,7 @@ function gameOver(){
  show('actions',true);show('driving',false);show('hud',false);show('count',false);show('bonus',false);
  message(record?'Новый рекорд!':'Face Racing','Заезд окончен',
   Math.floor(game.distance).toLocaleString('ru-RU')+' м  ·  Молнии × '+game.energy+'  ·  Впритирку × '+game.closePasses+'  ·  Очки '+points(game));
- button('start','again','Ещё заезд');button('demo','back','К старту');
+ button('start','again','Ещё заезд');show('backToStart',true);
  label('Личный рекорд — '+best.toLocaleString('ru-RU'));
 }
 function updateHUD(){
@@ -185,8 +181,7 @@ function flash(text,isHit){
  noticeTimer=setTimeout(()=>show('bonus',false),640);
 }
 function simulate(dt){
- if(demo)steer=pilot(game);
- const move=wheelMode&&!demo?driveWheel:drive;
+ const move=wheelMode?driveWheel:drive;
  const event=move(game,dt,steer,scene.carScale);
  sound.rev(game.speed);
  if(event==='crash'){sound.effect('crash');flash('−1 ♥',true)}
@@ -233,16 +228,14 @@ function frame(now){
   return;
  }
  if(!['play','count','align','lost'].includes(state))return;
- if(!demo){
-  try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
-  if(now-lastSeen>300){
-   if(state==='align'){showAlignment(calibration.measure(null,now));return}
-   if(state!=='lost'){
-    state='lost';sound.pause(true);show('count',false);
-    message('Заезд на паузе','Лицо вне кадра','Вернись в кадр, чтобы продолжить');
-   }
-   return;
+ try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
+ if(now-lastSeen>300){
+  if(state==='align'){showAlignment(calibration.measure(null,now));return}
+  if(state!=='lost'){
+   state='lost';sound.pause(true);show('count',false);
+   message('Заезд на паузе','Лицо вне кадра','Вернись в кадр, чтобы продолжить');
   }
+  return;
  }
  if(state==='count'){
   countdown-=dt;const n=Math.ceil(countdown);
@@ -257,10 +250,10 @@ function frame(now){
  scene.draw(game,now,false);
 }
 $('start').onclick=()=>{
- if(state==='pause'){sound.activate();sound.pause(false);if(demo)begin(true);else align(true)}
+ if(state==='pause'){sound.activate();sound.pause(false);align(true)}
  else startCamera();
 };
-$('demo').onclick=()=>state==='menu'?autopilot():menu();
+$('backToStart').onclick=()=>menu();
 $('exit').onclick=()=>menu();$('pause').onclick=pause;
 $('restart').onclick=$('retry').onclick=restart;
 $('help').onclick=()=>{pause();$('how').showModal()};
@@ -283,9 +276,9 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',()=>menu());
 let assetsReady=false;
-menu();$('start').disabled=$('demo').disabled=true;
+menu();$('start').disabled=true;
 scene.ready.then(()=>{
- assetsReady=true;$('start').disabled=$('demo').disabled=false;
+ assetsReady=true;$('start').disabled=false;
  const resize=()=>{
   scene.resize();
   scene.draw(game,performance.now(),state==='menu');

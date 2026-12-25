@@ -1,5 +1,5 @@
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
-import { startCamera, stopCamera } from './camera.js?v=8';
+import { startCamera, stopCamera } from './camera.js?v=9';
 import { cue, soundtrack } from './sound.js?v=8';
 import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';
 
@@ -290,14 +290,15 @@ function pause() {
 }
 
 $('start').onclick = () => start('cam');
-$('manual').onclick = $('fallback').onclick = () => start('keys');
+$('manual').onclick = () => { $('rules').close(); start('keys'); };
+$('fallback').onclick = () => start('keys');
 $('backBtn').onclick = () => home();
 $('selectLevel').onclick = openLevels;
 $('closeLevels').onclick = () => $('levels').close();
 $('choose').onclick = () => { home(); openLevels(); };
 $('nextLevel').onclick = () => continueGame(nextLevelIndex(level));
 $('retry').onclick = () => continueGame(level);
-$('help').onclick = () => { $('rules').showModal(); pause(); };
+$('help').onclick = () => { $('manual').hidden = phase !== 'home'; $('rules').showModal(); pause(); };
 $('close').onclick = () => $('rules').close();
 $('rules').onclose = pause;
 document.addEventListener('keydown', event => {

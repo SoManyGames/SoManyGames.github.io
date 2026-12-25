@@ -6,7 +6,7 @@
   <title>Котолёт — игра с голосовым управлением · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=2">
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true">
@@ -14,6 +14,7 @@
     <symbol id="hand" viewBox="0 0 24 24"><path d="M7.6 12V5a1.7 1.7 0 0 1 3.4 0v5h1.7a2 2 0 0 1 2 1.2h1.5a2 2 0 0 1 1.9 1.2c5 0 2.5 9.1-1 9.1H10c-2.8 0-5.8-5.4-7-7.5-1.1-1.9 1.3-3.5 2.8-2L8 14M4 7a5.4 5.4 0 1 1 10.6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
   <nav class="game-nav" data-game-nav="kotolyot" aria-label="Меню игр">
+    <button id="help" title="Как играть" aria-label="Как играть" aria-haspopup="dialog">?</button>
     <button id="sound" aria-label="Звук"></button>
   </nav>
   <main id="stage" data-screen="home">
@@ -34,10 +35,16 @@
       <h1>Котолёт</h1>
       <div class="launch">
         <p>Тяни «м-м-м» и лети сквозь кольца.<br>Чем выше нота, тем выше полёт!</p>
-        <button id="voice" data-game-start class="gold"><svg aria-hidden="true"><use href="#mic"/></svg>Играть голосом</button>
-        <button id="touch" data-game-start class="minor"><svg aria-hidden="true"><use href="#hand"/></svg>Без микрофона</button>
+        <button id="voice" data-game-start class="gold"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="currentColor" stroke="none"/></svg>Старт</button>
       </div>
     </section>
+    <dialog id="rules" aria-labelledby="rulesTitle">
+      <h2 id="rulesTitle">Как играть</h2>
+      <p>Тяни «м-м-м». Меняй высоту ноты, чтобы вести ракету через кольца. На вдохе ракета сохраняет высоту.</p>
+      <p>Без микрофона веди пальцем или мышью вверх и вниз. Можно играть стрелками.</p>
+      <button id="touch" data-game-start class="minor">Играть без микрофона</button>
+      <button id="close" class="gold">Понятно</button>
+    </dialog>
     <section id="setup" hidden>
       <h2 id="setupTitle"></h2>
       <p id="setupText" role="status"></p>
@@ -73,12 +80,12 @@
     </section>
     <noscript>Чтобы играть, включи JavaScript в браузере.</noscript>
   </main>
-  <script src="../../games.js?v=8"></script>
+  <script src="../../games.js?v=9"></script>
   <script src="../nav.js?v=play1"></script>
   <script src="../arcade-audio.js?v=3"></script>
   <script src="flight.js"></script>
   <script src="voice.js?v=2"></script>
   <script src="render.js"></script>
-  <script src="game.js?v=bar1"></script>
+  <script src="game.js?v=2"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import {Calibration,edge,faceScanner,follow,laneAngles,smoothTilt} from '../head-control.js?v=1';
-import {battle,pilot,step} from './battle.js?v=1';
+import {battle,step} from './battle.js?v=1';
 import {scene} from './view.js?v=1';
 
 const $=id=>document.getElementById(id);
@@ -12,7 +12,7 @@ const stage=$('stage'),video=$('video'),camera=faceScanner(video);
 const view=scene($('space')),sound=arcadeAudio($('sound'));
 const calibration=new Calibration(),sensitivity=$('sensitivity');
 const dialogs=[$('settings'),$('how')];
-let game=battle(),state='menu',demo=false,best=0;
+let game=battle(),state='menu',best=0;
 let stream,model,loader,session=0,lastSeen=0,zero=0,steer=0;
 let lastFrame=0,frameId,count=0,number=0;
 
@@ -39,7 +39,7 @@ function stopCamera(){
  camera.reset();
 }
 function saveRecord(){
- if(demo||game.score<=best)return false;
+ if(game.score<=best)return false;
  best=game.score;save('best',best);
  return true;
 }
@@ -47,7 +47,6 @@ function hud(){
  say('score',fmt(game.score));
  say('combo',game.multiplier>1?'×'+game.multiplier:'');
  say('wave',(game.pattern===4?'Босс ':'Волна ')+game.wave);
- say('mode',demo?'Демо':'');
  const power=[];
  if(game.shield)power.push('Щит');
  if(game.triple)power.push('Тройной огонь '+Math.ceil(game.triple)+' с');
@@ -91,10 +90,9 @@ function screen(next,title='',subtitle='',kicker='Star Rush'){
 
 function menu(error){
  saveRecord();stopCamera();sound.pause(true);
- game=battle();view.reset();demo=false;
+ game=battle();view.reset();
  screen('menu');say('best',fmt(best));
- say('notice',error||'Видео остаётся на устройстве');
- $('notice').parentNode.classList.toggle('error',!!error);
+ say('notice',error||'');
 }
 function align(){
  calibration.reset();lastSeen=0;steer=0;
@@ -105,13 +103,12 @@ function begin(resume=false){
  count=resume?2:3;number=0;
  hud();screen('count');sound.pause(false);
 }
-async function start(withoutCamera){
- stopCamera();demo=withoutCamera;game=battle();view.reset();steer=0;hud();
+async function start(){
+ stopCamera();game=battle();view.reset();steer=0;hud();
  sound.activate();sound.pause(false);
- if(demo)return begin();
- if(!navigator.mediaDevices?.getUserMedia)return menu('Камера недоступна. Попробуй демо.');
+ if(!navigator.mediaDevices?.getUserMedia)return menu('Камера недоступна. Проверь подключение.');
  const current=session;
- screen('loading','Разреши камеру','Видео обрабатывается на устройстве');
+ screen('loading','Разреши камеру','Смотри прямо в объектив');
  try{
   const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
   loader??=import('../morgni/face-v1.js').then(m=>m.engine()).catch(()=>{loader=null;return null});
@@ -128,7 +125,7 @@ async function start(withoutCamera){
   if(!model)return menu('Не загрузилась модель. Попробуй ещё раз.');
   align();
  }catch(error){
-  if(current===session)menu(error.name==='NotAllowedError'?'Нет доступа к камере. Попробуй демо.':'Камера недоступна. Попробуй демо.');
+  if(current===session)menu(error.name==='NotAllowedError'?'Разреши доступ к камере в браузере.':'Камера недоступна. Проверь подключение.');
  }
 }
 
@@ -170,17 +167,16 @@ function pause(){
 }
 function resume(){
  sound.activate();
- if(demo)begin(true);
- else align();
+ align();
 }
 function finish(){
  const record=saveRecord();
  stopCamera();sound.effect('miss');
  screen('end','Полёт завершён','Волна '+game.wave+' · Очки '+fmt(game.score),
-  demo?'Демо':record?'Новый рекорд!':'Рекорд '+fmt(best));
+  record?'Новый рекорд!':'Рекорд '+fmt(best));
 }
 function play(dt){
- step(game,dt,demo?pilot(game):steer);
+ step(game,dt,steer);
  for(const event of game.events){
   if(!['laser','clear'].includes(event.kind))view.burst(event);
   switch(event.kind){
@@ -202,12 +198,10 @@ function frame(now){
  frameId=requestAnimationFrame(frame);
  const dt=Math.min(.068,(now-lastFrame)/1000);lastFrame=now;
  if(document.hidden||dialogs.some(d=>d.open)||!['align','count','play','lost'].includes(state))return;
- if(!demo){
-  try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
-  if(state==='lost'||state==='align')return;
- }
+ try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
+ if(state==='lost'||state==='align')return;
  if(state==='count'){
-  if(!demo)follow(game,dt,steer);
+  follow(game,dt,steer);
   count-=dt;
   const n=Math.ceil(count);
   if(number!==n){
@@ -220,14 +214,13 @@ function frame(now){
  view.draw(game);
 }
 
-$('start').onclick=()=>start(false);
-$('demo').onclick=()=>start(true);
+$('start').onclick=start;
 $('exit').onclick=()=>menu();
 $('pause').onclick=pause;
 $('resume').onclick=resume;
 $('retry').onclick=()=>{
  saveRecord();
- if(demo||!stream)return start(demo);
+ if(!stream)return start();
  game=battle();view.reset();hud();align();
 };
 function openDialog(dialog){

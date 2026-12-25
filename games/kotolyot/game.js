@@ -31,6 +31,7 @@ function switchScreen(next) {
   const flying = next === 'flying' || next === 'ready';
   const dialog = next === 'paused' || next === 'over' || next === 'error';
   $('home').hidden = next !== 'home';
+  $('help').hidden = next !== 'home';
   $('hud').hidden = !flying;
   $('dialog').hidden = !dialog;
   $('setup').hidden = !setup;
@@ -108,7 +109,7 @@ async function start(control, resume = false, tune = false) {
   }
   if (tune) center = 0;
   $('setupTitle').textContent = 'Включаем микрофон';
-  $('setupText').textContent = 'Разреши доступ в браузере. Звук остаётся на устройстве.';
+  $('setupText').textContent = 'Разреши доступ в браузере.';
   switchScreen('connecting');
   const mic = input = new VoiceInput(center, () => {
     if (input !== mic) return;
@@ -249,7 +250,9 @@ $('device').onchange = () => {
   start('voice', resumeFlight, true);
 };
 $('retry').onclick = () => start('voice', resumeFlight, true);
-$('touch').onclick = () => start('touch');
+$('help').onclick = () => $('rules').showModal();
+$('close').onclick = () => $('rules').close();
+$('touch').onclick = () => { $('rules').close(); start('touch'); };
 $('pause').onclick = pause;
 $('cancel').onclick = () => {
   if (!resumeFlight) return home();

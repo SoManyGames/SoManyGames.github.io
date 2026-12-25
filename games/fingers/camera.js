@@ -63,7 +63,7 @@ function drawHand(result) {
 export async function startCamera(ready, onCount, fail) {
   const token = ++session;
   if (!navigator.mediaDevices?.getUserMedia) {
-    fail('Камера недоступна. Открой игру по HTTPS или выбери режим без камеры.');
+    fail('Камера недоступна. Открой игру по HTTPS или выбери «Играть без камеры» в меню «?».');
     return;
   }
   try {
@@ -96,7 +96,7 @@ export async function startCamera(ready, onCount, fail) {
           const result = detector.detectForVideo(feed, t);
           onCount(drawHand(result), t);
         } catch {
-          fail('Не удалось распознать руки. Попробуй снова или играй без камеры.');
+          fail('Не удалось распознать руки. Попробуй снова или выбери «Играть без камеры» в меню «?».');
           return;
         }
       }
@@ -106,10 +106,10 @@ export async function startCamera(ready, onCount, fail) {
   } catch (error) {
     if (session !== token) return;
     const reasons = {
-      NotAllowedError: 'Нет доступа к камере. Разреши доступ в браузере или играй без камеры.',
-      NotFoundError: 'Камера не найдена. Попробуй режим без камеры.',
+      NotAllowedError: 'Нет доступа к камере. Разреши доступ в браузере или выбери «Играть без камеры» в меню «?».',
+      NotFoundError: 'Камера не найдена. Открой «?» и выбери «Играть без камеры».',
       NotReadableError: 'Камера занята. Закрой другие приложения с камерой.'
     };
-    fail(reasons[error.name] || 'Не удалось запустить камеру. Попробуй снова или играй без камеры.');
+    fail(reasons[error.name] || 'Не удалось запустить камеру. Попробуй снова или выбери «Играть без камеры» в меню «?».');
   }
 }

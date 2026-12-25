@@ -11,6 +11,17 @@ const catalogVersion = home.match(/src="\.\/(games\.js[^"]*)"/)?.[1];
 const playerScript = home.match(/src="\.\/games\/(player\.js[^"]*)"/)?.[1];
 const playerStyle = home.match(/href="\.\/games\/(player\.css[^"]*)"/)?.[1];
 
+test('На стартовом экране каждой игры одна кнопка запуска с подписью «Старт»', () => {
+  for (const { id, url, badge } of games) {
+    const page = read(url + 'play.html');
+    const screen = page.replace(/<dialog\b[^>]*>[\s\S]*?<\/dialog>/g, '');
+    const buttons = [...screen.matchAll(/<button\b[^>]*\bdata-game-start\b[^>]*>([\s\S]*?)<\/button>/g)];
+    assert.deepEqual(buttons.map(m => m[1].replace(/<[^>]+>/g, '').trim()), ['Старт'], id);
+    assert.doesNotMatch(page, /демо|(?:видео|фото|селфи|звук) оста(?:н)?[её]тся на устройстве/i, id);
+    assert.notEqual(badge, 'Демо', id);
+  }
+});
+
 test('Все игры из каталога используют общую панель и одинаковые версии её ресурсов', () => {
   assert.ok(catalogVersion && playerScript && playerStyle);
   const versions = new Set();

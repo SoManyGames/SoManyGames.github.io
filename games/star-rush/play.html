@@ -6,14 +6,12 @@
   <title>Star Rush · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
- <symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor"/></symbol>
  <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0zM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-5 4v5m-4 1h8"/></symbol>
- <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
  <symbol id="heart" viewBox="0 0 13 11"><path fill="currentColor" stroke="none" d="M0 2H1V1H2V0H5V1H6V2H7V1H8V0H11V1H12V2H13V5H12V6H11V7H10V8H9V9H8V10H7V11H6V10H5V9H4V8H3V7H2V6H1V5H0Z"/></symbol>
 </defs></svg>
 <nav class="game-nav" data-game-nav="star-rush" aria-label="Меню игр">
@@ -32,10 +30,9 @@
    <h1><img src="logo.svg" alt="Star Rush"></h1>
    <p class="lead">Наклоняй голову влево и вправо.<br>Корабль стреляет сам!</p>
    <div class="choices">
-    <button id="start" class="primary" data-game-start><svg><use href="#camera"/></svg>Старт с камерой</button>
-    <button id="demo" data-game-start><svg><use href="#play"/></svg>Демо</button>
+    <button id="start" class="primary" data-game-start><svg aria-hidden="true"><use href="#play"/></svg>Старт</button>
    </div>
-   <div class="note" role="status"><svg><use href="#lock"/></svg><span id="notice"></span></div>
+   <div id="notice" role="status"></div>
   </div>
  </section>
  <div id="hud">
@@ -43,7 +40,7 @@
    <div id="hearts"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
    <div><b id="score">0</b> <span id="combo"></span></div>
   </div>
-  <div class="wave"><b id="wave"></b><small id="mode"></small></div>
+  <div class="wave"><b id="wave"></b></div>
   <div class="controls">
    <button id="pause" aria-label="Пауза" title="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
   </div>
@@ -79,12 +76,12 @@
  <p>Наклоняй голову к плечу. Чем сильнее наклон, тем дальше смещается корабль. Выпрямись, чтобы вернуться в центр.</p>
  <p>Огонь автоматический. Уходи от красных выстрелов и таранов. Каждые пять сбитых врагов без потери жизни повышают множитель очков до ×5.</p>
  <p>Лови голубой щит и жёлтый тройной огонь. Щит спасёт от одного удара. Каждую пятую волну прилетает босс. За победу вернётся одна потерянная жизнь.</p>
- <p>Чувствительность меняется кнопкой с ползунками. В демо летит автопилот, рекорд не сохраняется.</p>
+ <p>Чувствительность меняется кнопкой с ползунками.</p>
  <button id="close" class="primary">Понятно</button>
 </dialog>
-<script src="../../games.js?v=8"></script>
+<script src="../../games.js?v=9"></script>
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>

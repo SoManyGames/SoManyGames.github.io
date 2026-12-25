@@ -12,7 +12,7 @@ svg{display:block;width:1.38em;height:1.38em;fill:none;stroke:currentColor;strok
 .doodles :nth-child(3){width:85px;height:85px;left:111%;bottom:19%;transform:rotate(23deg)}
 .doodles :nth-child(4){width:48px;height:48px;right:106%;bottom:13%;transform:rotate(-9deg)}
 h1,h2,p,dl,dd{margin:0}
-header,.actions,button,.privacy,#records,#records span,.stats,.score,.equation,.hand{display:flex;align-items:center;justify-content:center}
+header,.actions,button,#records,#records span,.stats,.score,.equation,.hand{display:flex;align-items:center;justify-content:center}
 .stats{justify-content:space-between}
 header:has(#records[hidden]){justify-content:flex-start}
 header{margin-bottom:18px}
@@ -40,8 +40,6 @@ h2{font-size:clamp(23px,5.6vw,33px)}
 .actions{gap:12px;margin-top:24px}
 .actions button{flex:1;padding:0 8px;white-space:nowrap}
 .actions .primary{flex:1.32}
-.privacy{gap:5px;font-size:13px;color:#63557b;margin:21px 0 14px}
-.privacy svg{width:16px;height:16px}
 #notice{background:#ffe5d9;color:#762b22;padding:10px;border-radius:12px;margin-top:20px;font-size:14px}
 #play{padding:5%;--accent:var(--purple)}
 .stats{font-weight:800;font-size:17px}
@@ -105,7 +103,6 @@ dialog button{margin:20px auto 6px;width:100%}
   .equation{font-size:10vw}
   #progress{gap:3px}
   #cameraBox{height:clamp(180px,36dvh,64vw)}
-  .privacy{margin:17px 0 12px;font-size:12px}
 }
 @media(max-width:380px){
   main{width:calc(100% - 20px)}
@@ -120,7 +117,6 @@ dialog button{margin:20px auto 6px;width:100%}
 }
 @media(max-height:740px){
   main{margin-block:10px calc(13px + env(safe-area-inset-bottom))}
-  .privacy{margin:14px 0 9px}
   #play{padding:14px}
   #cameraBox{height:34dvh}
   .equation{font-size:min(9vw,7.5dvh);margin:.27em 0}
@@ -129,7 +125,6 @@ dialog button{margin:20px auto 6px;width:100%}
 }
 @media(max-height:630px){
   header{margin-bottom:10px}
-  .privacy{display:none}
   .actions{margin-top:12px}
   .actions button{min-height:43px}
   #progress{margin-top:6px}
@@ -163,6 +158,7 @@ dialog button{margin:20px auto 6px;width:100%}
 .level-copy small{color:#5d3ec9;font-size:13px;font-weight:800}
 .level-copy b{font-size:19px;letter-spacing:-.02em}
 #selectLevel + .actions{margin-top:16px}
+#home #start{font-size:clamp(17px,4.4vw,20px)}
 #levels{width:min(510px,calc(100% - 24px));padding:20px 22px 24px;max-height:min(90dvh,100dvh - 60px)}
 .level-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .level-heading h2{font-size:clamp(19px,5.4vw,27px)}

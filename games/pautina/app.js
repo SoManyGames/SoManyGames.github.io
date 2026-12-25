@@ -86,14 +86,14 @@ function stopStream(){
 }
 function stop(message=''){
  stopStream();live=false;document.body.classList.remove('live');
- el('mode').textContent='ДЕМО';trigger.reset();tracked=false;auto=true;
+ trigger.reset();tracked=false;auto=true;
  setup();help(demoTitle,demoBody);tell(message,6500);
 }
 let token=0;
 el('exit').onclick=()=>{token++;stop()};
 function setBusy(on){
  busy=on;el('start').disabled=on;el('flip').disabled=on;
- el('start').querySelector('span').textContent=on?'Запуск…':'Включить камеру';
+ el('start').querySelector('span').textContent=on?'Запуск…':'Старт';
 }
 async function start(flip=false){
  if(busy)return;
@@ -123,12 +123,12 @@ async function start(flip=false){
   track.onended=()=>{if(stream===active){token++;stop('Камера отключена.')}};
   feed.style.transform=front?'scaleX(-1)':'none';feed.srcObject=stream;
   await feed.play();
-  tell('Загружаю распознавание жестов…\nВидео остаётся на устройстве.',0);
+  tell('Загружаю распознавание жестов…',0);
   if(!tracker)tracker=await makeTracker();
   if(mark!==token||document.hidden){if(mark===token)stop();return}
   live=true;document.body.classList.add('live');
   videoTime=-1;lastTrack=-1e6;lastSurface=-1e6;
-  el('mode').textContent='КАМЕРА';setup();tell('');
+  setup();tell('');
  }catch(e){
    console.error(e);
    if(mark===token)stop(e.name==='NotAllowedError'?'Нет доступа к камере. Разреши его в настройках и попробуй снова.':

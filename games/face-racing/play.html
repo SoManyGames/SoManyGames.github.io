@@ -6,12 +6,11 @@
 <title>Face Racing — гонки наклонами головы · SoManyGames</title>
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css?v=bar1">
-<link rel="stylesheet" href="style.css?v=flow1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
 <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
-<symbol id="camera" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="13" rx="3"/><path d="m16 10 6-3v11l-6-3"/></symbol>
 <symbol id="wheelIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path d="m2 10 8 2m4 0 8-2M12 14v8"/></symbol>
 <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
 <symbol id="stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
@@ -19,7 +18,6 @@
 <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 2 4 14h7l-1 8 10-13h-7z"/></symbol>
 <symbol id="infinite" viewBox="0 0 24 24"><path d="M12 12C9 8 8 7 6 7a5 5 0 0 0 0 10c4 0 8-10 12-10a5 5 0 0 1 0 10c-2 0-3-1-6-5Z"/></symbol>
 <symbol id="again" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></symbol>
-<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
 <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21 3 12C-2 5 6 0 12 6c6-6 14-1 9 6z"/></symbol>
 </defs></svg>
 <nav class="game-nav" data-game-nav="face-racing" aria-label="Меню игр">
@@ -40,7 +38,6 @@
  <div class="top"><div class="chip"><span id="hearts"></span><span id="points">0</span></div><div class="chip" id="meters"></div></div>
  <div id="bonus" hidden></div>
  <div class="speed"><b id="speed"></b> км/ч</div>
- <div id="auto" hidden>ДЕМО</div>
 </div>
 <div id="shade" hidden>
  <div id="panel" role="status"><div id="kicker"></div><h2 id="title"></h2><p id="subtitle"></p>
@@ -51,9 +48,9 @@
 <div id="count" hidden></div>
 </section>
 <div id="actions">
- <button id="start" data-game-start class="start"><svg><use href="#camera"/></svg><span>Старт с камерой</span></button>
+ <button id="start" data-game-start class="start"><svg aria-hidden="true"><use href="#play"/></svg>Старт</button>
  <button class="circle" id="retry" aria-label="Начать заново" title="Начать заново" hidden><svg><use href="#again"/></svg></button>
- <button id="demo" data-game-start><svg><use href="#play"/></svg>Демо</button>
+ <button id="backToStart" hidden><svg><use href="#back"/></svg>К старту</button>
 </div>
 <div id="driving" hidden>
  <button class="circle" id="pause" aria-label="Пауза"><svg><use href="#stop"/></svg></button>
@@ -61,7 +58,7 @@
  <div id="gauge"><div class="track"><i></i><i></i><i></i><b id="cursor"></b></div><span id="guide">Наклон головы</span></div>
  <button id="exit" class="circle" aria-label="К старту гонки"><svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
 </div>
-<footer><svg><use href="#lock"/></svg><span id="notice">Камера работает только на устройстве</span></footer>
+<footer id="notice" role="status"></footer>
 </main>
 <dialog id="settings" aria-labelledby="tuneTitle">
  <h2 id="tuneTitle">Чувствительность руля</h2>
@@ -83,12 +80,11 @@
  <p>Следи за жёлтыми поворотниками. Они мигают перед перестроением. Обгони машину впритирку на скорости выше 100 км/ч и получи 150 очков.</p>
  <p>Скорость постепенно растёт. Езжай, пока есть жизни. За столкновение теряешь сердечко, за молнию получаешь 100 очков, за каждый метр — ещё одно.</p>
  <p>Круговая стрелка начинает новый заезд и заново настраивает руль.</p>
- <p>Демо ведёт машину само. Рекорды сохраняются только в заездах с камерой на этом устройстве.</p>
  <button class="start" id="close">Понятно</button>
 </dialog>
-<script src="../../games.js?v=8"></script>
+<script src="../../games.js?v=9"></script>
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
 <script src="scene.js?v=flow1"></script>
-<script type="module" src="race.js?v=tilt1"></script>
+<script type="module" src="race.js?v=2"></script>
 </body></html>
