@@ -1,33 +1,43 @@
-import {Calibration,edge,faceScanner,follow,laneAngles,smoothTilt} from '../head-control.js?v=1';
-import {battle,step} from './battle.js?v=1';
-import {scene} from './view.js?v=1';
+import {Calibration,edge,faceScanner,laneAngles,smoothTilt} from '../head-control.js?v=1';
+import {battle,moveShip,speedTilt,step} from './battle.js?v=2';
+import {scene} from './view.js?v=2';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).hidden=!visible;
 function say(id,value){
  if($(id).textContent!==String(value))$(id).textContent=value;
 }
+const speedMode=window.frameElement?.dataset.variant==='v2';
+const storage=speedMode?'smg-star-rush-v2-':'smg-star-rush-';
+if(speedMode){
+ document.querySelector('.game-title').textContent=window.frameElement.title;
+ $('lead').innerHTML='Наклоняй голову влево и вправо.<br>Сильнее наклон — выше скорость.';
+ say('steeringHelp','Наклони голову к левому или правому плечу. Пока держишь наклон, корабль движется в эту сторону. Чем больше наклон, тем выше скорость. Выпрями голову, чтобы лететь прямо с текущей позиции.');
+}
 const fmt=n=>n.toLocaleString('ru-RU');
 const stage=$('stage'),video=$('video'),camera=faceScanner(video);
 const view=scene($('space')),sound=arcadeAudio($('sound'));
 const calibration=new Calibration(),sensitivity=$('sensitivity');
 const dialogs=[$('settings'),$('how')];
-let game=battle(),state='menu',best=0;
+let game=battle(speedMode),state='menu',best=0;
 let stream,model,loader,session=0,lastSeen=0,zero=0,steer=0;
 let lastFrame=0,frameId,count=0,number=0;
 
 function save(key,value){
- try{localStorage.setItem('smg-star-rush-'+key,value)}catch{}
+ try{localStorage.setItem(storage+key,value)}catch{}
 }
 try{
- best=Number(localStorage.getItem('smg-star-rush-best'))||0;
- const level=localStorage.getItem('smg-star-rush-sensitivity')||localStorage.getItem('smg-face-racing-sensitivity');
+ best=Number(localStorage.getItem(storage+'best'))||0;
+ const level=localStorage.getItem(storage+'sensitivity')||(!speedMode&&localStorage.getItem('smg-face-racing-sensitivity'));
  if(level>=1&&level<=10)sensitivity.value=level;
 }catch{}
+function fullSpeedAngle(){
+ return 24-sensitivity.valueAsNumber*2;
+}
 function tune(){
  const level=sensitivity.valueAsNumber,degrees=laneAngles[level-1]*edge;
  say('level',level+' / 10');
- say('hint','Чтобы долететь из центра до края, наклони голову на '+degrees.toLocaleString('ru-RU')+'°.');
+ say('hint',speedMode?'Для максимальной скорости наклони голову на '+fullSpeedAngle()+'°.':'Чтобы долететь из центра до края, наклони голову на '+degrees.toLocaleString('ru-RU')+'°.');
 }
 sensitivity.oninput=()=>{tune();save('sensitivity',sensitivity.value)};
 tune();
@@ -90,7 +100,7 @@ function screen(next,title='',subtitle='',kicker='Star Rush'){
 
 function menu(error){
  saveRecord();stopCamera();sound.pause(true);
- game=battle();view.reset();
+ game=battle(speedMode);view.reset();
  screen('menu');say('best',fmt(best));
  say('notice',error||'');
 }
@@ -104,7 +114,7 @@ function begin(resume=false){
  hud();screen('count');sound.pause(false);
 }
 async function start(){
- stopCamera();game=battle();view.reset();steer=0;hud();
+ stopCamera();game=battle(speedMode);view.reset();steer=0;hud();
  sound.activate();sound.pause(false);
  if(!navigator.mediaDevices?.getUserMedia)return menu('Камера недоступна. Проверь подключение.');
  const current=session;
@@ -146,8 +156,9 @@ function scan(now){
    }
   }else if(angle!==null){
    if(state==='lost')begin(true);
-   steer=smoothTilt(steer,angle-zero,laneAngles[sensitivity.valueAsNumber-1],dt);
-  }
+   steer=speedMode?speedTilt(steer,angle-zero,fullSpeedAngle(),dt)
+    :smoothTilt(steer,angle-zero,laneAngles[sensitivity.valueAsNumber-1],dt);
+  }else if(speedMode)steer=0;
  }
  if(!lastSeen||now-lastSeen>300){
   if(state==='align'){
@@ -201,7 +212,7 @@ function frame(now){
  try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
  if(state==='lost'||state==='align')return;
  if(state==='count'){
-  follow(game,dt,steer);
+  moveShip(game,dt,steer);
   count-=dt;
   const n=Math.ceil(count);
   if(number!==n){
@@ -209,8 +220,7 @@ function frame(now){
    sound.effect(n?'tap':'go');
    if(n<=0)screen('play');
   }
- }
- if(state==='play')play(dt);
+ }else if(state==='play')play(dt);
  view.draw(game);
 }
 
@@ -221,7 +231,7 @@ $('resume').onclick=resume;
 $('retry').onclick=()=>{
  saveRecord();
  if(!stream)return start();
- game=battle();view.reset();hud();align();
+ game=battle(speedMode);view.reset();hud();align();
 };
 function openDialog(dialog){
  sound.pause(true);

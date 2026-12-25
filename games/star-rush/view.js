@@ -1,5 +1,5 @@
 import {edge} from '../head-control.js?v=1';
-import {shipY} from './battle.js?v=1';
+import {shipY} from './battle.js?v=2';
 import {sprites} from './sprites.js?v=1';
 
 const colors={bug:'#7dff5a',wing:'#ff3094',tank:'#ac69ff',boss:'#ff3285',

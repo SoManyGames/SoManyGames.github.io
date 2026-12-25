@@ -10,6 +10,14 @@
   base.href = location.href;
   document.head.prepend(base);
   const routes = new Map(games.map(game => [new URL(game.url, site).pathname, game]));
+  // A variant has its own entry URL but shares the parent game's play.html and menu.
+  const variant = document.currentScript.dataset.variant;
+  if (variant) {
+    const parent = routes.get(new URL('../', base.href).pathname);
+    if (parent) routes.set(new URL('./', base.href).pathname, {
+      ...parent, variant, title: parent.title + ' ' + variant.toUpperCase()
+    });
+  }
   const route = () => routes.get(location.pathname.replace(/index\.html$/, ''));
   const current = () => document.fullscreenElement || document.webkitFullscreenElement;
   const loading = document.createElement('a');
@@ -60,7 +68,7 @@
 
   function render() {
     const game = route();
-    if (game?.id === frame?.dataset.game) return;
+    if (game?.id === frame?.dataset.game && game?.variant === frame?.dataset.variant) return;
 
     // Удаление прежнего фрейма вызывает pagehide и освобождает его камеру и звук.
     onScreenChange = null;
@@ -81,6 +89,7 @@
     frame.title = game.title;
     frame.allow = 'camera; microphone; autoplay; xr-spatial-tracking';
     const source = new URL('play.html' + script.search, new URL(game.url, site));
+    if (game.variant) frame.dataset.variant = game.variant;
     if (build) source.searchParams.set('build', build);
     frame.src = source.href;
     // Пока загружаются модули игры, кнопки ещё не обрабатывают нажатия.

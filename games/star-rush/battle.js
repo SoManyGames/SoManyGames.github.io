@@ -5,8 +5,25 @@ export const shipY=.88;
 const clamp=x=>Math.max(-edge,Math.min(edge,x));
 const {sin,cos,abs}=Math;
 
-export function battle(){
- const g={time:0,wave:0,score:0,streak:0,multiplier:1,hearts:3,shield:false,triple:0,
+// V2 measures steering as a fraction of top speed. A full tilt crosses the field in one second.
+const deadZone=1.5;
+export function speedTilt(previous,angle,fullAngle,dt){
+ if(abs(angle)<=deadZone)return 0;
+ const target=Math.sign(angle)*Math.min(1,(abs(angle)-deadZone)/(fullAngle-deadZone));
+ if(previous*target<0)previous=0;
+ return previous+(target-previous)*(1-Math.exp(-dt*20));
+}
+
+export function moveShip(g,dt,steer){
+ if(!g.speedMode)return follow(g,dt,clamp(steer));
+ const x=clamp(g.x+steer*2*edge*dt);
+ const bank=x===g.x?0:steer;
+ g.turn+=(bank-g.turn)*(1-Math.exp(-dt*13));
+ g.x=x;
+}
+
+export function battle(speedMode=false){
+ const g={speedMode,time:0,wave:0,score:0,streak:0,multiplier:1,hearts:3,shield:false,triple:0,
   x:0,turn:0,grace:0,cooldown:0,shots:[],bolts:[],drops:[],events:[]};
  deploy(g);
  return g;
@@ -137,7 +154,7 @@ function destroy(g,e){
 function tick(g,dt,target){
  g.time+=dt;
  g.age+=dt;
- follow(g,dt,clamp(target));
+ moveShip(g,dt,target);
  g.grace=Math.max(0,g.grace-dt);
  g.triple=Math.max(0,g.triple-dt);
  g.cooldown-=dt;

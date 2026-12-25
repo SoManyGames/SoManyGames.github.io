@@ -22,6 +22,14 @@ test('На стартовом экране каждой игры одна кно
   }
 });
 
+test('Star Rush V2 открывается по отдельной ссылке с тем же каталогом и плеером', () => {
+  const page = read('games/star-rush/v2/index.html');
+  assert.ok(page.includes('href="../../' + playerStyle + '"'));
+  const registry = page.indexOf('src="../../../' + catalogVersion + '"');
+  assert.ok(registry >= 0 && registry < page.indexOf('src="../../' + playerScript + '" data-variant="v2"'));
+  assert.equal(games.find(game => game.id === 'star-rush').url, './games/star-rush/');
+});
+
 test('Все игры из каталога используют общую панель и одинаковые версии её ресурсов', () => {
   assert.ok(catalogVersion && playerScript && playerStyle);
   const versions = new Set();

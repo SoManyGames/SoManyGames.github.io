@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {edge,laneAngles,roll,smoothTilt} from '../games/head-control.js';
-import {battle,pilot,shipY,step} from '../games/star-rush/battle.js';
+import {battle,pilot,shipY,speedTilt,step} from '../games/star-rush/battle.js';
 
 test('Наклон в зеркальном кадре ведёт корабль к нужному краю, прямая голова возвращает в центр',()=>{
  const g=battle();
@@ -17,6 +17,44 @@ test('Наклон в зеркальном кадре ведёт корабль 
    assert.ok(Math.abs(g.x)<=edge);
   }
   assert.ok(Math.abs(g.x-x)<.002);
+ }
+});
+
+test('V2 — наклон задаёт скорость, ровная голова удерживает текущую позицию',()=>{
+ for(const sign of [-1,1]){
+  const g=battle(true);
+  let speed=0;
+  const tilt=angle=>{
+   speed=speedTilt(speed,angle,12,1/30);
+   step(g,1/30,speed);
+  };
+  for(let i=0;i<12;i++)tilt(sign*4);
+  const x=g.x;
+  assert.ok(x*sign>0);
+  for(let i=0;i<12;i++)tilt(sign*4);
+  assert.ok(g.x*sign>2*Math.abs(x));
+  const held=g.x;
+  for(const angle of [0,-.8,1.2,-1.5,0])tilt(angle);
+  assert.equal(g.x,held);
+  for(let i=0;i<12;i++)tilt(-sign*9);
+  assert.ok((held-g.x)*sign>2*Math.abs(x));
+  assert.ok(g.x*sign<0);
+ }
+});
+
+test('V2 — скорость ограничена, у края можно сразу сменить направление при любой частоте кадров',()=>{
+ assert.ok(speedTilt(0,5,8,.03)>speedTilt(0,5,12,.03));
+ assert.equal(speedTilt(0,12,12,.03),speedTilt(0,35,12,.03));
+ for(const fps of [15,30,60,120]){
+  const g=battle(true);
+  for(let i=0;i<fps;i++)step(g,1/fps,.25);
+  assert.ok(Math.abs(g.x-edge/2)<1e-10);
+  step(g,.5,1);
+  assert.equal(g.x,edge);
+  step(g,.01,speedTilt(1,-5,12,.03));
+  assert.ok(g.x<edge);
+  step(g,1,-1);
+  assert.equal(g.x,-edge);
  }
 });
 
