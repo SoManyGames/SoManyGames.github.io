@@ -1,5 +1,5 @@
-import {Calibration,drive,edge,pilot,race,steering} from './endless.js?v=wheel1';
-import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=head2';
+import {Calibration,drive,edge,pilot,points,race,steering} from './endless.js?v=flow1';
+import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=flow1';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const params=new URLSearchParams(window.frameElement?parent.location.search:location.search);
@@ -152,14 +152,13 @@ function pause(){
  sound.pause(true);button('start','play','Продолжить');button('demo','back','К старту');
  label('Заезд приостановлен');
 }
-function points(){return Math.floor(game.distance)+100*game.energy}
 function distanceLabel(){
  const d=Math.floor(game.distance);
  return d<1000?d+' м':(d/1000).toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' км';
 }
 function saveRecord(){
- if(demo||state==='menu'||points()<=best)return false;
- best=points();
+ if(demo||state==='menu'||points(game)<=best)return false;
+ best=points(game);
  try{localStorage.setItem(key,best)}catch{}
  return true;
 }
@@ -168,12 +167,12 @@ function gameOver(){
  state='end';stopCamera();sound.run(false);sound.effect('miss');
  show('actions',true);show('driving',false);show('hud',false);show('count',false);show('bonus',false);
  message(record?'Новый рекорд!':'Face Racing','Заезд окончен',
-  Math.floor(game.distance).toLocaleString('ru-RU')+' м  ·  Молнии × '+game.energy+'  ·  Очки '+points());
+  Math.floor(game.distance).toLocaleString('ru-RU')+' м  ·  Молнии × '+game.energy+'  ·  Впритирку × '+game.closePasses+'  ·  Очки '+points(game));
  button('start','again','Ещё заезд');button('demo','back','К старту');
  label('Личный рекорд — '+best.toLocaleString('ru-RU'));
 }
 function updateHUD(){
- say('points',points());say('meters',distanceLabel());
+ say('points',points(game));say('meters',distanceLabel());
  say('speed',Math.round(game.speed));
  if(+$('hearts').dataset.left!==game.hearts){
   $('hearts').dataset.left=game.hearts;
@@ -194,6 +193,7 @@ function simulate(dt){
  sound.rev(game.speed);
  if(event==='crash'){sound.effect('crash');flash('−1 ♥',true)}
  if(event==='bonus'){sound.effect('bonus');flash('+100',false)}
+ if(event==='close'){sound.effect('bonus');flash('Впритирку! +150',false)}
  updateHUD();
  if(game.hearts===0)gameOver();
 }

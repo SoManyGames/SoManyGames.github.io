@@ -54,15 +54,14 @@ test('Одинаковые повороты при 15, 30, 60 и 120 кадра�
 });
 
 test('Быстрый манёвр успевает сменить полосу, столкновения и молнии работают',()=>{
- const g=race();
+ const g=race(false,()=>.5),other=race(false,()=>.5);
  hold(g,lock,.35);
  assert.ok(g.x>.9&&g.x<1.1);
- g.distance=87;
- assert.equal(driveWheel(g,.04,0,.75),'bonus');
+ const until=g.traffic[0].pass+.3;
+ while(g.time<until)driveWheel(g,.04,0,.75);
+ while(other.time<until)driveWheel(other,.04,0,.75);
  assert.equal(g.energy,1);
- assert.equal(g.speed,speedAt(87));
- const other=race();
- other.distance=87;
- assert.equal(driveWheel(other,.04,0,.75),'crash');
+ assert.equal(g.hearts,3);
+ assert.equal(g.speed,speedAt(g.distance));
  assert.equal(other.hearts,2);
 });

@@ -4,7 +4,7 @@ function makeScene(canvas,wheelMode){
  api.ready=(async()=>{
   try{
    if(!canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}))return fallback();
-   const {makeDrive}=await import('./drive3d.js?v=wheel1');
+   const {makeDrive}=await import('./drive3d.js?v=flow1');
    const drive=makeDrive(canvas,wheelMode);
    Object.assign(api,drive);
    canvas.dataset.renderer='webgl2';
@@ -182,18 +182,29 @@ function makeFlatScene(canvas){
   bend=menu?.38:Math.sin(dist*.012+.5)*.93;pan=s.x;
   panorama();
   road(dist);
-  for(let j=s.rows.length-1;j>=0;j--){
-   const row=s.rows[j],z=(row.at-dist)*.79;
-   if(z>(menu?205:54)||z< -5)continue;
-   const p=project(z);
-   c.globalAlpha=Math.min(1,menu?(205-z)/70:(54-z)/3);
-   for(const lane of row.cars){
-    if(row.crashed===lane)continue;
-    vehicle(traffic[row.paint],p.x+lane*p.w*2/3,p.y,148*p.k*spread);
-   }
-   if(!row.taken){
-    const x=p.x+row.energy*p.w*2/3,y=p.y-(18+6*Math.sin(now*.006+row.at))*p.k;
-    const size=p.k*Math.sqrt(spread);
+  // Cars can overtake one another. Draw from far to near regardless of spawn order.
+  const visible=[...s.traffic,...s.bolts].filter(item=>!item.crashed&&!item.taken&&
+   item.at-dist<(menu?260:69)&&item.at-dist> -6).sort((a,b)=>b.at-a.at);
+  for(const item of visible){
+   const z=(item.at-dist)*.79,p=project(z),x=p.x+item.x*p.w*2/3;
+   c.globalAlpha=Math.min(1,menu?(205-z)/70:(55-z)/3);
+   if(item.type){
+    const w=148*p.k*spread;
+    vehicle(traffic[(item.type-1)%traffic.length],x,p.y,w,(item.turn||0)*.09);
+    if(item.signal){
+     c.save();
+     c.translate(x+item.signal*w*.28,p.y-w*.33);
+     c.scale(item.signal,1);
+     c.lineCap=c.lineJoin='round';
+     const r=Math.max(9,w*.09);
+     c.beginPath();c.moveTo(-r*.45,-r*.7);c.lineTo(r*.45,0);c.lineTo(-r*.45,r*.7);
+     c.shadowBlur=r*1.6;c.shadowColor='#ff8400';
+     c.lineWidth=r*.94;c.strokeStyle='#ff8700';c.stroke();
+     c.lineWidth=r*.55;c.strokeStyle='#ffffb4';c.stroke();
+     c.restore();
+    }
+   }else{
+    const y=p.y-(18+6*Math.sin(now*.006+item.at))*p.k,size=p.k*Math.sqrt(spread);
     shadow(x,p.y,70*size);
     c.drawImage(token,x-66*size,y-133*size,132*size,151*size);
    }

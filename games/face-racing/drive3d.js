@@ -18,6 +18,23 @@ function pickup(){
  sprite.scale.setScalar(2.42);return sprite;
 }
 
+// Bright outboard amber lamp with a directional core, legible at the top of the road.
+function indicator(side){
+ const map=texture(128,128,g=>{
+  const glow=g.createRadialGradient(64,64,5,64,64,64);
+  glow.addColorStop(0,'#ffec70');glow.addColorStop(.34,'#ff9900e8');
+  glow.addColorStop(.58,'#ff630080');glow.addColorStop(1,'#ff710000');
+  g.fillStyle=glow;g.fillRect(0,0,128,128);
+  g.translate(64,64);g.scale(side,1);
+  g.beginPath();g.moveTo(-11,-17);g.lineTo(10,0);g.lineTo(-11,17);
+  g.lineJoin=g.lineCap='round';
+  g.lineWidth=19;g.strokeStyle='#d95d00';g.stroke();
+  g.lineWidth=11;g.strokeStyle='#ffffb4';g.stroke();
+ });
+ map.colorSpace=T.SRGBColorSpace;
+ return new T.SpriteMaterial({map,transparent:true,depthWrite:false,fog:false});
+}
+
 export function makeDrive(canvas,wheelMode){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.2,280);
@@ -26,15 +43,10 @@ export function makeDrive(canvas,wheelMode){
  const cars=fleet(material,wheelMode),player=cars[0];
  const bolt=pickup(),traffic=[],tokens=[];
  const used=new Uint8Array(cars.length);
- // Each car type recurs every six rows, or sooner on rows with two cars.
- for(let i=1;i<cars.length;i++){
-  traffic[i]=Array.from({length:3},()=>cars[i].clone());
-  scene.add(...traffic[i]);
- }
- for(let i=0;i<6;i++){
-  const token=bolt.clone();token.material=bolt.material.clone();tokens.push(token);
- }
- scene.add(player,...tokens);
+ const lamps={'-1':indicator(-1),1:indicator(1)};
+ // Grow each model pool only when that many cars are visible at once.
+ for(let i=1;i<cars.length;i++)traffic[i]=[];
+ scene.add(player);
  let aspect=1,scale=1,slow=0,last=0,short=false;
  const carScale=.75;
  let showroom,follow,approach;
@@ -96,24 +108,40 @@ export function makeDrive(canvas,wheelMode){
   player.visible=game.grace<=0||Math.floor(game.grace*10)%2===0;
   used.fill(0);
   for(const set of traffic)if(set)for(const car of set)car.visible=false;
-  let count=0;
-  for(let i=0;i<game.rows.length;i++){
-   const r=game.rows[i];
+  for(const other of game.traffic){
+   if(other.crashed)continue;
    // Traffic travels in our direction. The two bumpers meet at the physics threshold.
-   const z=menu?(pos-r.at)*.52:(pos-r.at+3.5)*approach-3.35;
-   if(z< -116||z>10)continue;
-   for(const lane of r.cars){
-    if(r.crashed===lane)continue;
-    const type=1+(r.id-lane+6)%6,car=traffic[type][used[type]++];
-    if(!car)continue;
-    car.position.set(lane*3.6,0,z);car.visible=true;
+   const d=other.at-pos;
+   if(!menu&&(d>72||d< -12))continue;
+   const z=menu?-d*.52:d>3.5?-(d-3.5)*approach-3.35:-d*3.35/3.5;
+   const type=other.type,index=used[type]++;
+   let car=traffic[type][index];
+   if(!car){
+    car=cars[type].clone();
+    car.scale.multiplyScalar(menu?1:carScale);
+    car.blinker=new T.Sprite(lamps[1]);
+    car.add(car.blinker);traffic[type].push(car);scene.add(car);
    }
-   if(!r.taken&&z<1.6&&count<tokens.length){
-    const t=tokens[count++];t.visible=true;
-    t.position.set(3.6*r.energy,1.12+.106*Math.sin(now*.005+r.at),z+(menu?0:1.32));
-    t.scale.setScalar(menu?2.42:1.97);
-    t.material.opacity=T.MathUtils.clamp((z+110)/44,0,1);
+   car.position.set(other.x*3.6,0,z);car.visible=true;
+   car.rotation.y=-(other.turn||0)*.20;
+   const lamp=car.blinker;
+   lamp.visible=!!other.signal;
+   if(lamp.visible){
+    lamp.material=lamps[other.signal];
+    lamp.position.set(.9*other.signal,type===2?1.18:1,2.44);
+    lamp.scale.setScalar(1.38+Math.max(0,d)*.031);
    }
+  }
+  let count=0;
+  for(const item of game.bolts){
+   const d=item.at-pos;
+   if(item.taken||d< -1.6||d>(menu?116:72))continue;
+   if(count===tokens.length){
+    const t=bolt.clone();tokens.push(t);scene.add(t);
+   }
+   const t=tokens[count++];t.visible=true;
+   t.position.set(3.6*item.x,1.12+.106*Math.sin(now*.005+item.at),-d*(menu?.52:approach));
+   t.scale.setScalar(menu?2.42:1.97);
   }
   for(;count<tokens.length;count++)tokens[count].visible=false;
   canvas.parentNode.style.setProperty('--impact',String(game.flash));

@@ -1,76 +1,83 @@
+import {distanceAt,speedAt,updateTraffic} from './traffic.js?v=flow1';
+export {speedAt,pilot} from './traffic.js?v=flow1';
+
 // Positions use lane widths. The outer lane centres are ±1 and the rails lie beyond them.
 export const edge=1.25;
 export function steering(roll,tiltPerLane){
  return Math.max(-edge,Math.min(edge,roll/tiltPerLane));
 }
 
-export function speedAt(metres){
- // Keep accelerating, leaving about one second to react even on a long run.
- return 99+141*metres/(metres+1400);
-}
-
-function row(id,at,energy,cars){
- return {id,at,energy,cars,paint:id%4,done:false,taken:false};
-}
-
-export function race(menu=false){
- const game={rows:[],distance:0,speed:0,x:0,turn:0,energy:0,hearts:3,grace:0,flash:0,
-  nextAt:91,nextId:0,target:0,passedAt:0,passedLane:0};
- if(menu)game.rows.push(row(0,17,0,[1]),row(1,32,1,[-1]),row(2,56,-1,[0,1]),row(3,95,0,[-1]));
- else extendRoad(game);
+export function race(menu=false,random=Math.random){
+ const game={time:0,traffic:[],bolts:[],distance:0,speed:0,x:0,turn:0,energy:0,closePasses:0,
+  hearts:3,grace:0,flash:0,random,route:[{exit:0,lane:0,x:0}],nextPass:2.5+random()*.42};
+ if(menu){
+  game.traffic=[{at:17,x:1,type:6},{at:32,x:-1,type:3},{at:56,x:0,type:5},{at:68,x:1,type:2}];
+  game.bolts=[{at:17,x:0},{at:32,x:1},{at:56,x:-1}];
+ }else updateTraffic(game);
  return game;
 }
 
-function extendRoad(g){
- // Keep passed cars until they have left the view, with stable IDs for their models.
- while(g.rows.length&&g.rows[0].at<g.distance-46)g.rows.shift();
- while(g.nextAt<=g.distance+320){
-  const n=g.nextId++;
-  // Every pickup can be reached from the previous one with a single lane change.
-  g.target=n===0?1:g.target!==0?0:Math.random()<.5?-1:1;
-  const blocked=[-1,0,1].filter(lane=>lane!==g.target);
-  const cars=n>3&&n%3===1?blocked:[n===0?0:blocked[Math.floor(Math.random()*2)]];
-  g.rows.push(row(n,g.nextAt,g.target,cars));
-  g.nextAt+=Math.max(58,78-n*.93);
- }
-}
-
-export function pilot(g){
- const next=g.rows.find(r=>!r.done);
- const t=Math.max(0,Math.min(1,(g.distance-g.passedAt)/(next.at-g.passedAt)));
- return g.passedLane+(next.energy-g.passedLane)*t*t*(3-2*t);
+export function points(g){
+ return Math.floor(g.distance)+100*g.energy+150*g.closePasses;
 }
 
 export function drive(g,dt,target,carScale){
+ const previousX=g.x;
  const dx=target-g.x;
  g.turn+=(Math.max(-1,Math.min(1,dx*3))-g.turn)*(1-Math.exp(-dt*13));
  g.x+=Math.max(-dt*5,Math.min(dt*5,dx*(1-Math.exp(-dt*16))));
- return advance(g,dt,carScale);
+ return advance(g,dt,carScale,previousX);
+}
+
+// Minimum lateral distance during the part of the frame where the cars overlap.
+function clearance(start,end,dx0,dx1,halfLength){
+ if(end>halfLength||start< -halfLength)return Infinity;
+ const span=start-end;
+ if(span<=0)return Math.abs(dx1);
+ const a=dx0+(dx1-dx0)*Math.max(0,(start-halfLength)/span);
+ const b=dx0+(dx1-dx0)*Math.min(1,(start+halfLength)/span);
+ return a*b<=0?0:Math.min(Math.abs(a),Math.abs(b));
 }
 
 // Both steering models share the road, scoring and collision rules.
-export function advance(g,dt,carScale){
+export function advance(g,dt,carScale,previousX){
+ const before=g.distance,width=.61*carScale;
+ g.time+=dt;
+ g.distance=distanceAt(g.time);
  g.speed=speedAt(g.distance);
- g.distance+=dt*g.speed/3.6;
  g.grace=Math.max(0,g.grace-dt);
  g.flash=Math.max(0,g.flash-3*dt);
- extendRoad(g);
- for(const r of g.rows){
-  if(r.done)continue;
-  if(r.at-g.distance>3.5)break;
-  r.done=true;
-  g.passedAt=r.at;
-  g.passedLane=r.energy;
-  const hit=r.cars.find(lane=>Math.abs(lane-g.x)<.61*carScale);
-  if(hit!==undefined&&g.grace<=0){
-   r.crashed=hit;g.hearts--;g.grace=1.25;g.flash=.92;
-   return 'crash';
+ let event;
+ for(const car of g.traffic){
+  if(car.passed||car.crashed)continue;
+  const start=car.at-before,end=car.at+car.velocity*dt-g.distance;
+  if(end>3.5)continue;
+  // All lane changes have ended well before bumper contact.
+  const dx0=previousX-car.lane,dx1=g.x-car.lane;
+  if(g.grace>0)car.ineligible=true;
+  if(clearance(start,end,dx0,dx1,3.5)<width&&g.grace<=0){
+   car.crashed=true;g.hearts--;g.grace=1.25;g.flash=.92;
+   event='crash';
+   continue;
   }
-  if(Math.abs(r.energy-g.x)<.48){
-   g.energy++;r.taken=true;
-   return 'bonus';
+  if(g.speed>100&&clearance(start,end,dx0,dx1,1.65)<width+.29)car.close=true;
+  if(end< -3.5){
+   car.passed=true;
+   if(car.close&&!car.ineligible&&g.grace<=0){
+    g.closePasses++;
+    event='close';
+   }
   }
  }
+ for(const bolt of g.bolts){
+  if(bolt.taken||bolt.at>g.distance||bolt.at<before)continue;
+  if(Math.abs(bolt.x-g.x)<.48&&event!=='crash'){
+   g.energy++;bolt.taken=true;
+   event??='bonus';
+  }
+ }
+ updateTraffic(g);
+ return event;
 }
 
 // Let the player settle before measuring. A long gap cannot count as a steady pose.
