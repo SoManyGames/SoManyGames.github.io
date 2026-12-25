@@ -6,17 +6,25 @@ import { runInNewContext } from 'node:vm';
 const root = new URL('../', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8');
 const games = runInNewContext(read('games.js') + '\ngames');
-const catalogVersion = read('index.html').match(/src="\.\/(games\.js[^"]*)"/)?.[1];
+const home = read('index.html');
+const catalogVersion = home.match(/src="\.\/(games\.js[^"]*)"/)?.[1];
+const playerScript = home.match(/src="\.\/games\/(player\.js[^"]*)"/)?.[1];
+const playerStyle = home.match(/href="\.\/games\/(player\.css[^"]*)"/)?.[1];
 
 test('Все игры из каталога используют общую панель и одинаковые версии её ресурсов', () => {
-  assert.ok(catalogVersion);
+  assert.ok(catalogVersion && playerScript && playerStyle);
   const versions = new Set();
   const ids = new Set();
   for (const { id, title, url } of games) {
     assert.ok(title && id && !ids.has(id), 'Проверь название и уникальность id игры ' + id);
     ids.add(id);
     assert.equal(url, './games/' + id + '/');
-    const page = read(url + 'index.html');
+    const shell = read(url + 'index.html');
+    const registry = shell.indexOf('src="../../' + catalogVersion + '"');
+    assert.ok(registry >= 0 && registry < shell.indexOf('src="../' + playerScript + '"'), id);
+    assert.ok(shell.includes('href="../' + playerStyle + '"'), id);
+    const page = read(url + 'play.html');
+    assert.match(page, /<button\b[^>]*\bdata-game-start\b/, id);
     const menus = [...page.matchAll(/<nav\b[^>]*data-game-nav="([^"]*)"[^>]*>/g)];
     assert.deepEqual(menus.map(m => m[1]), [id], id);
     assert.match(menus[0][0], /class="game-nav"/);

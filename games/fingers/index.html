@@ -8,111 +8,11 @@
   <meta property="og:image" content="https://somanygames.github.io/assets/fingers.webp">
   <title>На пальцах! · SoManyGames</title>
   <link rel="icon" href="../../assets/logo.svg">
-  <link rel="stylesheet" href="../../assets/fonts.css">
-  <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=bar1">
+  <link rel="stylesheet" href="../player.css?v=play1">
   <script defer src="../../games.js?v=7"></script>
-  <script defer src="../nav.js?v=bar1"></script>
-  <script type="module" src="game.js?v=6"></script>
+  <script defer src="../player.js?v=play1"></script>
 </head>
 <body>
-  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
-    <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2v-10q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
-    <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12.5h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 16h6"/></symbol>
-    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3H2v3q0 5 6 5m10-8h4v3q0 5-6 5m-4 4v4m-5 2h10" /><path fill="#ffc33e" d="M6 2h12v5c0 11-12 11-12 0Z"/></symbol>
-    <symbol id="music" viewBox="0 0 24 24"><path d="M9 16V5l12-2v11M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3.2" ry="2.8" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3.2" ry="2.8" fill="currentColor"/></symbol>
-    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></symbol>
-    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
-    <symbol id="replay" viewBox="0 0 24 24"><path d="M4 9a8.6 8.6 0 1 1 .6 7M4 3v6h6"/></symbol>
-    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
-    <symbol id="star" viewBox="0 0 24 24"><path fill="#ffcd3f" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></symbol>
-  </defs></svg>
-  <nav class="game-nav" data-game-nav="fingers" aria-label="Меню игр">
-    <button id="musicBtn" aria-label="Музыка" title="Музыка" aria-pressed="true"><svg><use href="#music"/></svg></button>
-    <button id="fxBtn" aria-label="Звуки" title="Звуки" aria-pressed="true"><svg><use href="#speaker"/></svg></button>
-    <button id="help" aria-label="Как играть" title="Как играть">?</button>
-  </nav>
-  <main>
-    <div class="doodles" aria-hidden="true">
-      <svg viewBox="0 0 90 90"><path fill="#ff81ac" d="M32 6h26v26h26v26H58v26H32V58H6V32h26Z"/></svg>
-      <svg viewBox="0 0 90 90"><path fill="#ffcb46" d="M45 3Q47 42 86 45Q48 48 45 87Q42 48 4 45Q42 42 45 3Z"/></svg>
-      <svg viewBox="0 0 90 90"><path fill="#54e7d1" d="M7 19h76v19H7zm0 34h76v19H7z"/></svg>
-      <svg viewBox="0 0 90 90"><path fill="#fffdf5" d="M45 3Q47 42 86 45Q48 48 45 87Q42 48 4 45Q42 42 45 3Z"/></svg>
-    </div>
-    <header>
-      <div id="records" title="Личные рекорды с камерой и без неё">
-        <svg><use href="#cup"/></svg>
-        <span><svg aria-label="С камерой"><use href="#camera"/></svg><b id="camBest">0</b></span>
-        <span><svg aria-label="Без камеры"><use href="#keys"/></svg><b id="keysBest">0</b></span>
-      </div>
-      <button id="backBtn" class="round" title="К выбору режима" aria-label="К выбору режима" hidden><svg><use href="#back"/></svg></button>
-    </header>
-    <div class="panel">
-      <section id="home">
-        <img class="cover" src="../../assets/fingers.webp" width="1536" height="1024" alt="">
-        <div class="welcome">
-          <h1>На пальцах!</h1>
-          <p>Реши 10 примеров в пределах пяти. Покажи ответ пальцами одной руки.</p>
-          <div class="actions">
-            <button id="start" class="primary"><svg><use href="#camera"/></svg>Играть с камерой</button>
-            <button id="manual"><svg><use href="#keys"/></svg>Без камеры</button>
-          </div>
-          <div id="notice" role="status" hidden></div>
-        </div>
-      </section>
-      <section id="play" hidden aria-label="Раунд">
-        <div id="hud">
-          <div class="stats">
-            <span>Пример <b id="number"></b> / 10</span>
-            <span class="score"><svg><use href="#star"/></svg><b id="score">0</b></span>
-          </div>
-          <div id="progress"></div>
-          <div class="equation" aria-live="polite">
-            <span id="problem"></span><span id="answer">?</span>
-          </div>
-        </div>
-        <div id="cameraBox" hidden>
-          <video id="feed" autoplay playsinline muted></video>
-          <canvas id="marks" aria-hidden="true"></canvas>
-          <div id="prepare">
-            <div class="hand" aria-hidden="true"><svg viewBox="0 0 56 60"><path d="M14 34V14a4 4 0 0 1 8 0v13V7a4 4 0 0 1 8 0v19V10a4 4 0 0 1 8 0v18V17a4 4 0 0 1 8 0v18c0 28-25 23-31 16L4 36c-4-6 1-10 6-6l8 9"/></svg></div>
-            <h2 id="cameraTitle">Включаю камеру…</h2>
-          </div>
-          <div id="hold" aria-hidden="true"><i></i></div>
-        </div>
-        <div id="feedback" role="status"></div>
-        <div id="pad" aria-label="Выбери ответ"></div>
-        <button id="fallback" hidden><svg><use href="#keys"/></svg>Играть без камеры</button>
-      </section>
-      <section id="result" hidden aria-live="polite">
-        <svg class="trophy"><use href="#cup"/></svg>
-        <h2 id="headline"></h2>
-        <div id="total"></div>
-        <p id="compare"></p>
-        <dl>
-          <div><dt>С первой попытки</dt><dd id="first"></dd></div>
-          <div><dt>Личный рекорд</dt><dd id="best"></dd></div>
-        </dl>
-        <div class="actions">
-          <button id="retry" class="primary"><svg><use href="#replay"/></svg>Ещё раз</button>
-          <button id="choose">Сменить режим</button>
-        </div>
-        <small id="storage" hidden>Рекорд сохранится только до закрытия страницы.</small>
-      </section>
-    </div>
-    <div class="privacy"><svg><use href="#lock"/></svg>Видео остаётся на устройстве</div>
-  </main>
-  <dialog id="rules" aria-labelledby="rulesTitle">
-    <h2 id="rulesTitle">Как играть</h2>
-    <p>Для старта покажи раскрытую ладонь. Реши 10 примеров на сложение и вычитание в пределах пяти.</p>
-    <p>Показывай от 1 до 5 пальцев одной руки. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
-    <p>Для верного ответа полоска заполнится за 0,35 секунды. Для неверного — за 3 секунды. Успеешь сменить жест — сохранишь первую попытку.</p>
-    <p>Зелёный ответ открывает следующий пример. Если ответ красный, смени жест и попробуй ещё раз.</p>
-    <p>Без камеры нажимай кнопки на экране или клавиши от 1 до 5.</p>
-    <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
-    <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>
-    <p>Рекорды с камерой и без неё хранятся в этом браузере отдельно.</p>
-    <button id="close" class="primary">Понятно</button>
-  </dialog>
+  <a href="../../#games">В меню SoManyGames</a>
 </body>
 </html>
