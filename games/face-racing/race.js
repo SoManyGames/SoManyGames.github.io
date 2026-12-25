@@ -8,6 +8,25 @@ let state='menu',stream=null,model,loader,token=0,painted=false,demo=false,best=
 let lastFrame=0,lastSeen=0,lastVideo=-1,lastScan=0,lastTick=0,zero=0,steer=0;
 let samples=[],countdown=0,shown=-1,noticeTimer,fromPause=false;
 try{best=Number(localStorage.getItem(key))||0}catch{}
+const settings=$('settings'),sensitivity=$('sensitivity');
+const sensitivityKey='smg-face-racing-sensitivity';
+// Absolute head roll, in degrees, to move from the middle to an outer lane.
+const laneAngles=[20,16,13,10,8,6,5,4,3,2];
+try{
+ const saved=Number(localStorage.getItem(sensitivityKey));
+ if(Number.isInteger(saved)&&saved>=1&&saved<=laneAngles.length)sensitivity.value=saved;
+}catch{}
+function updateSensitivity(){
+ const level=sensitivity.valueAsNumber,angle=laneAngles[level-1];
+ say('level',level+' / '+laneAngles.length);
+ say('turnHint','Наклон на '+angle+'° перемещает машину из центра на соседнюю полосу.');
+ sensitivity.setAttribute('aria-valuetext',level+' из '+laneAngles.length+', наклон '+angle+'°');
+}
+sensitivity.oninput=()=>{
+ updateSensitivity();
+ try{localStorage.setItem(sensitivityKey,sensitivity.value)}catch{}
+};
+updateSensitivity();
 function row(at,energy,cars,paint){
  return {at,energy,cars,paint,done:false,taken:false};
 }
@@ -150,7 +169,7 @@ function simulate(dt){
  g.x+=clamp(dx*(1-Math.exp(-dt*12)),-dt*4.65,dt*4.65);
  for(const r of g.rows){
   if(r.done||r.at-g.distance>3.5)continue;
-  const hit=r.cars.find(l=>Math.abs(l-g.x)<.61);
+  const hit=r.cars.find(l=>Math.abs(l-g.x)<.61*scene.carScale);
   if(hit!==undefined&&g.grace<=0){
    r.crashed=hit;g.hearts--;g.grace=1.25;g.flash=.92;sound.effect('crash');flash('−1 ♥',true);
   }else if(Math.abs(r.energy-g.x)<.48){
@@ -186,9 +205,11 @@ function angleInput(angle,now){
   return;
  }
  if(state==='lost'){begin(true)}
- const delta=angle-zero;
- const target=Math.sign(delta)*clamp((Math.abs(delta)-2)/11,0,1);
- steer+=(target-steer)*(1-Math.exp(-dt*16));
+ const delta=angle-zero,fullTilt=laneAngles[sensitivity.valueAsNumber-1];
+ // Shrink the neutral zone with the requested tilt. Level 3 keeps the old 2°–13° range.
+ const dead=Math.min(2,fullTilt*2/13);
+ const target=Math.sign(delta)*clamp((Math.abs(delta)-dead)/(fullTilt-dead),0,1);
+ steer+=(target-steer)*(1-Math.exp(-dt*23));
 }
 function scan(now){
  if(!stream||video.readyState<2||video.currentTime===lastVideo||now-lastScan<32)return;
@@ -203,6 +224,15 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=clamp((now-lastFrame)/1000,0,.068);lastFrame=now;
  if(document.hidden||!assetsReady||$('how').open)return;
+ if(settings.open){
+  if(stream&&!$('trial').hidden){
+   try{scan(now)}catch{settings.close();menu('Распознавание остановилось. Попробуй ещё раз.');return}
+   const seen=now-lastSeen<=300;
+   $('trialCursor').style.left=(50+(seen?steer:0)*49)+'%';
+   say('trialText',seen?'Наклони голову и проверь отклик':'Помести лицо в центр камеры');
+  }
+  return;
+ }
  if(state==='menu'){
   if(!painted||(!matchMedia('(prefers-reduced-motion: reduce)').matches&&now-lastTick>50)){
    game.distance=1.2*Math.sin(now/1700);scene.draw(game,now,true);lastTick=now;painted=true;
@@ -240,6 +270,18 @@ $('demo').onclick=()=>state==='menu'?autopilot():menu();
 $('exit').onclick=()=>menu();$('pause').onclick=pause;
 $('help').onclick=()=>{pause();$('how').showModal()};
 $('close').onclick=()=>$('how').close();
+$('tune').onclick=()=>{
+ const driving=state==='play'||state==='count';
+ if(driving)sound.pause(true);
+ show('trial',!!stream&&(driving||state==='pause'));
+ say('applyTune',driving?'Продолжить заезд':'Готово');
+ settings.showModal();
+};
+$('applyTune').onclick=()=>settings.close();
+settings.addEventListener('close',()=>{
+ if(state==='align')samples=[];
+ if(state==='play'||state==='count')begin(true);
+});
 // Keep the game and its controls together. On mobile browsers without the
 // Fullscreen API the same button expands the game to the available viewport.
 const root=document.documentElement;
@@ -270,7 +312,7 @@ for(const name of ['fullscreenchange','webkitfullscreenchange']){
  document.addEventListener(name,()=>setExpanded(!!fullscreenElement()));
 }
 document.addEventListener('keydown',e=>{
- if(e.key!=='Escape'||$('how').open)return;
+ if(e.key!=='Escape'||$('how').open||settings.open)return;
  if(root.classList.contains('expanded'))toggleScreen();
  else pause();
 });

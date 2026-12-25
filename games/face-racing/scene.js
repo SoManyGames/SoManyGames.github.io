@@ -1,12 +1,12 @@
 'use strict';
 function makeScene(canvas,length){
- const api={};
+ const api={carScale:1};
  api.ready=(async()=>{
   try{
    if(!canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}))return fallback();
-   const {makeDrive}=await import('./drive3d.js?v=coast1');
+   const {makeDrive}=await import('./drive3d.js?v=tilt2');
    const drive=makeDrive(canvas,length);
-   api.draw=drive.draw;api.resize=drive.resize;
+   Object.assign(api,drive);
    canvas.dataset.renderer='webgl2';
   }catch{
    return fallback();
@@ -189,9 +189,9 @@ function makeFlatScene(canvas){
   road(dist);
   for(let j=s.rows.length-1;j>=0;j--){
    const row=s.rows[j],z=(row.at-dist)*.79;
-   if(z>205||z< -5)continue;
+   if(z>(menu?205:54)||z< -5)continue;
    const p=project(z);
-   c.globalAlpha=Math.min(1,(205-z)/70);
+   c.globalAlpha=Math.min(1,menu?(205-z)/70:(54-z)/3);
    for(const lane of row.cars){
     if(row.crashed===lane)continue;
     vehicle(traffic[row.paint],p.x+lane*p.w*2/3,p.y,148*p.k*spread);

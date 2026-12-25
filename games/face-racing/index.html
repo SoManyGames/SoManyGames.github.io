@@ -10,7 +10,7 @@
 <link rel="icon" href="../../assets/logo.svg">
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css">
-<link rel="stylesheet" href="style.css?v=wide1">
+<link rel="stylesheet" href="style.css?v=tilt2">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -29,6 +29,9 @@
 <main>
 <header>
 <h1>FACE <i>RACING</i></h1>
+<button id="tune" class="circle" aria-label="Чувствительность руля" title="Чувствительность руля" aria-haspopup="dialog">
+ <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+</button>
 <button id="sound" class="circle" aria-label="Звук"></button>
 <button id="help" class="circle" aria-label="Как играть">?</button>
 <button id="fullscreen" class="circle" title="На весь экран" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button>
@@ -64,10 +67,23 @@
 <footer><svg><use href="#lock"/></svg><span id="notice">Камера работает только на устройстве</span></footer>
 <nav class="game-nav" data-game-nav="face-racing" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
 </main>
+<dialog id="settings" aria-labelledby="tuneTitle">
+ <h2 id="tuneTitle">Чувствительность руля</h2>
+ <div class="setting-row"><label for="sensitivity">Чувствительность</label><output id="level" for="sensitivity"></output></div>
+ <input type="range" min="1" max="10" step="1" value="8" id="sensitivity" aria-describedby="turnHint" autofocus>
+ <div class="setting-row limits"><span>Ниже</span><span>Выше</span></div>
+ <p id="turnHint"></p>
+ <div id="trial" hidden>
+  <div class="track"><i></i><i></i><i></i><b id="trialCursor"></b></div>
+  <p id="trialText">Наклони голову и проверь отклик</p>
+ </div>
+ <button class="start" id="applyTune">Готово</button>
+</dialog>
 <dialog id="how">
  <h2>Как играть</h2>
  <p>Поставь телефон или ноутбук перед собой. Во время настройки смотри прямо и держи голову ровно.</p>
  <p>Наклони голову к левому или правому плечу, чтобы перестроиться. Выпрямись, чтобы вернуться в центр.</p>
+ <p>Кнопка с ползунками вверху меняет чувствительность руля. Чем она выше, тем меньше нужен наклон.</p>
  <p>До финиша 1 500 м. Объезжай машины, каждое столкновение отнимает одно из трёх сердечек. Каждая молния даёт 100 очков, каждый метр — ещё одно.</p>
  <p>Демо ведёт машину само. Рекорды сохраняются только в заездах с камерой на этом устройстве.</p>
  <button class="start" id="close">Понятно</button>
@@ -75,6 +91,6 @@
 <script src="../../games.js?v=4"></script>
 <script src="../nav.js"></script>
 <script src="../arcade-audio.js"></script>
-<script src="scene.js?v=wide1"></script>
-<script src="race.js?v=wide1"></script>
+<script src="scene.js?v=tilt2"></script>
+<script src="race.js?v=tilt2"></script>
 </body></html>

@@ -48,7 +48,7 @@ video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #hearts svg{color:#ff527d;width:1em;height:1em}
 #hearts svg.empty{color:#65597b}
 #points{font-size:.95em}
-.progress{margin:12px var(--pad);background:#16072e77;border-radius:5px;height:6px;overflow:hidden}
+.progress{position:absolute;top:0;left:0;right:0;background:#16072e77;height:5px;overflow:hidden}
 #fill{width:100%;height:100%;background:var(--lime);transform-origin:left;transform:scaleX(0)}
 .speed,#auto{position:absolute;bottom:4%;left:3%;font-weight:800;font-size:clamp(12px,3cqmin,20px);font-style:italic;text-shadow:0 2px 6px var(--ink)}
 .speed b{font-size:clamp(24px,8cqmin,66px);transform:skew(-10deg);display:inline-block}
@@ -59,10 +59,17 @@ video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #gauge{flex:1;text-align:center;color:#d4c8ee;font-size:13px;font-weight:700}
 .track{height:6px;background:#473968;border-radius:8px;position:relative;display:flex;align-items:center;justify-content:space-between;margin:9px 5px 12px}
 .track i{width:7px;height:7px;border-radius:50%;background:#d1bbff}
-#cursor{position:absolute;left:50%;width:18px;height:18px;border:3px solid #1b1530;border-radius:50%;background:var(--lime);transform:translateX(-50%);box-shadow:0 0 10px #d4ff5266}
+#cursor,#trialCursor{position:absolute;left:50%;width:18px;height:18px;border:3px solid #1b1530;border-radius:50%;background:var(--lime);transform:translateX(-50%);box-shadow:0 0 10px #d4ff5266}
 dialog{background:#241c40;color:#fff;width:min(410px,92vw);max-height:88dvh;overflow:auto;border:var(--line);border-radius:25px;padding:25px}
 dialog::backdrop{background:#09051ac9}
 dialog h2{font-size:22px}dialog p{margin:14px 0;color:#e1dcf0;font-weight:600;line-height:1.5;font-size:15px}dialog button{width:100%}
+#tuneTitle{font-size:clamp(17px,4.6vw,21px);margin-bottom:20px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:6px}
+.limits,#trialText{font-size:13px;color:#c7bcdf}
+#level{color:var(--lime);font-weight:800;font-variant-numeric:tabular-nums}
+#sensitivity{display:block;width:100%;margin:2px 0;height:34px;cursor:pointer;accent-color:var(--lime);touch-action:pan-y}
+#trial{background:#160f31;margin-bottom:18px;border-radius:16px;padding:13px;text-align:center}
+#trialText{margin:15px 0 1px}
 @media(max-height:740px),(max-width:365px){
 header{gap:5px}h1{font-size:clamp(14px,4.7vw,22px);margin-left:1px}
 .circle{width:34px;height:34px}.stage{border-radius:20px}
@@ -90,44 +97,67 @@ footer{font-size:11px;margin-top:10px}.chip{padding:4px 9px;min-height:30px}
 /* Expand the stage itself in both browser fullscreen and the mobile viewport fallback. */
 html.expanded,html.expanded body{overflow:hidden}
 .expanded main{position:fixed;inset:0;width:100%;height:100%;grid-template-rows:0 minmax(0,1fr);padding:0}
-.expanded .game-nav,.expanded h1{display:none}
+.expanded h1{display:none}
+.expanded .game-nav{position:absolute;grid-area:auto;left:max(3%,env(safe-area-inset-left));bottom:env(safe-area-inset-bottom);margin:0;padding:0;z-index:3;gap:18px}
+.expanded .game-nav a{min-height:44px;background:none;border:none;box-shadow:none;padding:0;border-radius:0;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 3px #10071f,0 1px 8px #10071f;color:#fff}
+.expanded .game-nav a:hover,.expanded .game-nav a:focus-visible{color:var(--lime)}
+.expanded .game-nav a:before,.expanded .game-nav svg{display:none}
+.expanded #hud{background:linear-gradient(0deg,#0d062799,transparent 12%)}
+.expanded .speed{bottom:calc(44px + env(safe-area-inset-bottom))}
 .expanded header{position:absolute;top:max(env(safe-area-inset-top),var(--pad));right:max(env(safe-area-inset-right),var(--pad));z-index:3;grid-area:auto}
 .expanded header button,.expanded header button:hover{background:var(--glass);box-shadow:0 2px 10px #15073744}
 .expanded header button:hover{border-color:var(--lime)}
 .stage:before{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 9cqh #15043126}
 .expanded .stage{border-radius:0}
 .expanded .top{justify-content:flex-start;padding-top:max(env(safe-area-inset-top),var(--pad));padding-left:max(env(safe-area-inset-left),var(--pad))}
-.expanded .progress{margin-top:16px}
 .expanded .chip{min-height:40px}
 @media(orientation:landscape),(min-width:740px){
  #actions,#driving,footer{grid-area:2/1;position:relative;z-index:2;align-self:end;margin:0}
  #actions,footer{justify-self:end;width:clamp(310px,36vw,450px);right:3%;bottom:max(43px,6.8dvh)}
  footer{bottom:max(12px,2.1dvh);color:#e1dded}
  #demo,#driving{background:var(--glass);box-shadow:0 3px 18px #10092c44}
- #driving{border-radius:40px;justify-self:center;width:clamp(280px,32vw,420px);padding:8px 10px;bottom:max(2.4dvh,env(safe-area-inset-bottom));border:var(--line)}
+ #driving{border-radius:40px;justify-self:center;width:clamp(208px,27vw,370px);padding:4px 6px;bottom:max(1dvh,env(safe-area-inset-bottom));border:var(--line);min-height:0}
+ #guide{font-size:11px}.track{margin:6px 5px 8px}
  main:has(#driving:not([hidden])) footer{display:none}
  .instruction{text-align:left;left:3%;bottom:6%;width:43%}
+ .expanded .instruction{bottom:calc(max(48px,6%) + env(safe-area-inset-bottom))}
  .instruction h2{font-size:clamp(20px,3.2cqw,39px)}
  .instruction p{font-size:clamp(13px,1.7cqw,18px)}
  main:has(#intro[hidden]) :is(#actions,footer){justify-self:center;right:auto}
  #actions button{white-space:nowrap}
 }
 @media(orientation:portrait) and (max-width:739px){
+ .expanded .game-nav{left:0;right:0;justify-self:stretch}
  .expanded #actions,.expanded #driving,.expanded footer{grid-area:2/1;position:relative;align-self:end;z-index:2;margin:0 4%}
- .expanded #actions{bottom:calc(48px + env(safe-area-inset-bottom))}
- .expanded footer{bottom:calc(12px + env(safe-area-inset-bottom));font-size:11px}
- .expanded .instruction{bottom:calc(115px + env(safe-area-inset-bottom))}
+ .expanded #actions{bottom:calc(74px + env(safe-area-inset-bottom))}
+ .expanded footer{bottom:calc(46px + env(safe-area-inset-bottom));font-size:11px}
+ .expanded .instruction{bottom:calc(141px + env(safe-area-inset-bottom))}
  .expanded #intro{background:linear-gradient(to top,#100923 3%,#110e2cbd 18%,transparent 35%)}
- .expanded #driving{bottom:calc(12px + env(safe-area-inset-bottom));text-shadow:0 1px 5px #0a0325}
+ .expanded #driving{bottom:calc(46px + env(safe-area-inset-bottom));text-shadow:0 1px 5px #0a0325}
  .expanded #gauge{color:#fff}
  .expanded #driving .circle{background:var(--glass)}
  .expanded #driving:not([hidden])~footer{display:none}
- .expanded :is(.speed,#auto,#preview:not(.large)){bottom:calc(76px + env(safe-area-inset-bottom))}
+ .expanded :is(.speed,#auto,#preview:not(.large)){bottom:calc(106px + env(safe-area-inset-bottom))}
  .expanded .chip{padding:4px 8px;min-height:34px;font-size:12px}
  .expanded .circle{width:34px;height:34px}
  .expanded header{gap:5px}
 }
-@media(max-width:365px){.expanded header #help{display:none}}
+@media(max-width:425px){
+ .expanded #intro .chip:last-child{display:none}
+ .expanded .top{gap:4px}
+ .expanded .chip{font-size:11px;padding:3px 6px;gap:4px}
+ .expanded #hearts{gap:2px;padding-right:5px}
+}
+@media(max-width:355px){
+ .expanded #hud .top{flex-direction:column;align-items:flex-start}
+ .expanded #meters{min-height:23px}
+}
+@media(max-width:899px) and (orientation:landscape){
+ .expanded .game-nav{gap:12px;left:max(2%,env(safe-area-inset-left))}
+ .expanded .game-nav a{font-size:12px;min-height:34px}
+ .expanded main:has(#intro[hidden]):has(#driving[hidden]) footer{display:none}
+ .expanded main:has(#intro[hidden]):has(#driving[hidden]) .game-nav{left:0;right:0;justify-self:stretch}
+}
 @media(orientation:landscape) and (max-height:540px){
  h1{font-size:17px}
  .stage{border-radius:15px}
@@ -136,9 +166,22 @@ html.expanded,html.expanded body{overflow:hidden}
  #actions,footer{width:min(47vw,320px);right:2%;bottom:34px;gap:6px}
  #actions button{font-size:13px;min-height:38px;padding:0 8px;border-radius:12px}
  footer{font-size:10px;bottom:6px;line-height:1.15}
- .top{padding:9px 12px 0}.expanded .chip{min-height:33px}.progress{margin-top:6px;height:4px}
+ .top{padding:9px 12px 0}.expanded .chip{min-height:33px}.progress{height:4px}
+ .expanded .instruction,.expanded .speed{bottom:calc(36px + env(safe-area-inset-bottom))}
+ .expanded .game-nav a{min-height:34px}
+ .expanded main:has(#intro[hidden]) #actions{bottom:calc(40px + env(safe-area-inset-bottom))}
  #driving{padding:4px 6px;min-height:38px;bottom:5px}.track{margin:6px 4px 7px}#guide{font-size:10px}
  #title{font-size:24px}#subtitle{font-size:13px}#kicker{margin-bottom:5px;font-size:10px}
  #shade #panel{transform:translateY(-13px)}
+ #settings{padding:14px 18px;max-height:96dvh}
+ #settings p,#tuneTitle{margin:5px 0}
+ #trial{padding:4px 10px;margin-bottom:8px}
+ #settings button{min-height:36px}
+}
+@media(orientation:landscape) and (max-width:560px){
+ .expanded .game-nav{flex-direction:column;align-items:flex-start;gap:0}
+ .expanded .game-nav a{min-height:26px}
+ .expanded .instruction,.expanded .speed{bottom:calc(54px + env(safe-area-inset-bottom))}
+ .expanded main:has(#intro[hidden]):has(#driving[hidden]) .game-nav{flex-direction:row;gap:14px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

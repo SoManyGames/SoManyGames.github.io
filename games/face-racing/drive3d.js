@@ -42,13 +42,39 @@ export function makeDrive(canvas,length){
  }
  scene.add(player,finish,...tokens);
  let aspect=1,scale=1,slow=0,last=0,short=false;
+ const carScale=.75;
+ let showroom,follow,approach;
+ function frameView(menu){
+  showroom=menu;
+  const narrow=T.MathUtils.clamp((1.31-aspect)/.84,0,1);
+  const overlay=document.documentElement.classList.contains('expanded')&&aspect<1;
+  camera.fov=menu?44:50.5;
+  camera.updateProjectionMatrix();
+  const modelScale=menu?1:carScale;
+  player.scale.setScalar(modelScale);
+  for(let i=1;i<traffic.length;i++){
+   for(const car of traffic[i])car.scale.copy(cars[i].scale).multiplyScalar(modelScale);
+  }
+  if(menu)return;
+  // At 16:9 the rails span 14% of the top and 89% of the bottom.
+  // The car spans roughly 61% to 90% of the frame height, with no visible horizon.
+  const k=1+.73*narrow;
+  const pitch=.578+.048*narrow+(short ? .052 : 0)+(overlay ? .047 : 0);
+  follow=.67*narrow;
+  camera.position.set(0,7.8*k,7.35*k);
+  camera.rotation.set(-pitch,0,0);
+  // A bumper crosses the top of the screen about 64 race metres before contact.
+  // Compensate for small screens by measuring where the top camera ray hits the road.
+  const farRoad=camera.position.y/Math.tan(pitch-T.MathUtils.degToRad(camera.fov/2))-camera.position.z;
+  approach=(farRoad-3.35)/64;
+ }
  function resize(){
   const {width:w,height:h}=canvas.getBoundingClientRect();
   if(!w||!h)return;
   aspect=w/h;camera.aspect=aspect;short=h<480;
   const dpr=scale*Math.min(devicePixelRatio||1,2,Math.sqrt(2350000/(w*h)));
   renderer.setSize(Math.round(w*dpr),Math.round(h*dpr),false);
-  camera.updateProjectionMatrix();
+  showroom=undefined;
  }
  function draw(game,now,menu){
   const pos=game.distance,x=game.x*3.6;
@@ -58,20 +84,16 @@ export function makeDrive(canvas,length){
    if(slow>=23&&scale>.67){scale*=.81;slow=0;resize()}
   }
   last=now;
-  const narrow=T.MathUtils.clamp((1.16-aspect)/.67,0,1);
-  const expanded=document.documentElement.classList.contains('expanded');
-  const overlay=expanded&&aspect<1;
-  const fov=menu?44:48;
-  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+  if(menu!==showroom)frameView(menu);
   if(menu){
+   const narrow=T.MathUtils.clamp((1.16-aspect)/.67,0,1);
+   const overlay=document.documentElement.classList.contains('expanded')&&aspect<1;
    const compact=short&&aspect>1;
    camera.position.set(-2.24*(1-.88*narrow)+.14*Math.sin(now*.00036),
     3.67+2.26*narrow,7.86+5.51*narrow+(compact?1:0));
    camera.lookAt(.09,compact ? .69 : 1.26+(overlay ? -.15 : .6)*narrow,0);
   }else{
-   const k=1+.56*narrow;
-   camera.position.set(x*(.41+.36*narrow),8.35*k,11.28*k);
-   camera.rotation.set(-.44-(short||overlay ? .041 : 0)+narrow*.019,0,0);
+   camera.position.x=x*follow;
   }
   scroll(pos,camera);moveBlocks(pos);
   player.position.set(x,.004,0);
@@ -84,7 +106,7 @@ export function makeDrive(canvas,length){
   for(let i=0;i<game.rows.length;i++){
    const r=game.rows[i];
    // Traffic travels in our direction. The two bumpers meet at the physics threshold.
-   const z=menu?(pos-r.at)*.52:(pos-r.at-8.5)*.37;
+   const z=menu?(pos-r.at)*.52:(pos-r.at+3.5)*approach-3.35;
    if(z< -116||z>10)continue;
    for(const lane of r.cars){
     if(r.crashed===lane)continue;
@@ -94,7 +116,8 @@ export function makeDrive(canvas,length){
    }
    if(!r.taken&&z<1.6&&count<tokens.length){
     const t=tokens[count++];t.visible=true;
-    t.position.set(3.6*r.energy,1.19+.106*Math.sin(now*.005+r.at),z+(menu?0:1.75));
+    t.position.set(3.6*r.energy,1.12+.106*Math.sin(now*.005+r.at),z+(menu?0:1.32));
+    t.scale.setScalar(menu?2.42:1.97);
     t.material.opacity=T.MathUtils.clamp((z+110)/44,0,1);
    }
   }
@@ -102,5 +125,5 @@ export function makeDrive(canvas,length){
   canvas.parentNode.style.setProperty('--impact',String(game.flash));
   renderer.render(scene,camera);
  }
- return {draw,resize};
+ return {draw,resize,carScale};
 }
