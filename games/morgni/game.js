@@ -53,21 +53,30 @@ function snapshot(src,points){
   defs.push({x:(p[left].x+p[right].x)/2,y:(p[top].y+p[bottom].y)/2,rx:len*.83,ry:Math.max(len*.40,(p[bottom].y-p[top].y)*.94)});
  }
  eye(33,133,159,145);eye(362,263,386,374);
- const noseBottom=p[2].y+9, noseHeight=(noseBottom-p[195].y)*1.33;
- defs.push({x:(p[98].x+p[327].x)/2,y:noseBottom-noseHeight/2,rx:Math.abs(p[327].x-p[98].x)*.69,ry:noseHeight/2});
+ // Cover both wings, even when the tip is off centre or one nostril sits lower.
+ const wings=[49,64,98,279,294,327].map(i=>p[i].x);
+ const left=Math.min(...wings),right=Math.max(...wings),nx=(left+right)/2;
+ const width=Math.max(right-left,Math.abs(p[454].x-p[234].x)*.23);
+ const base=Math.max(...[2,94,97,98,326,327].map(i=>p[i].y));
+ const top=p[195].y-(base-p[195].y)*.32,bottom=base+width*.18;
+ defs.push({x:nx,y:(top+bottom)/2,rx:width*.72,ry:(bottom-top)/2});
+ // The lower edge is wider than an ellipse. Erase it separately from the movable crop.
+ const noseBase={x:nx,y:base-width*.12,rx:width*.68,ry:width*.31};
+ const lip=Math.max(base+4,Math.min(p[0].y,p[37].y,p[267].y));
+ const split={y:(base+lip)/2,fade:clamp((lip-base)*.4,2,9)};
  const mw=Math.abs(p[291].x-p[61].x);
  defs.push({x:(p[61].x+p[291].x)/2,y:(p[0].y+p[17].y)/2-2,rx:mw*.64,ry:Math.max(46,(p[17].y-p[0].y)*.73,mw*.25)});
  defs.forEach(d=>{d.rx=Math.round(clamp(d.rx,45,192));d.ry=Math.round(clamp(d.ry,30,123));d.x=Math.round(d.x);d.y=Math.round(d.y)});
- return {image:c.canvas,defs}
+ return {image:c.canvas,defs,noseBase,split}
 }
 function prepare(s){
  pic.drawImage(s.image,0,0);skin.drawImage(s.image,0,0);
  // Diffuse surrounding skin inward, solving all four holes together on a coarse grid.
- const grid=newCtx(160,200),mask=newCtx(),tmp=newCtx();
+ const grid=newCtx(160,200),mask=newCtx(),tmp=newCtx(),masks=[...s.defs,s.noseBase];
  grid.imageSmoothingQuality='high';grid.drawImage(s.image,0,0,160,200);
  const px=grid.getImageData(0,0,160,200), buf=Float32Array.from(px.data),holes=[];
  for(let j=1;j<199;j++)for(let i=1;i<159;i++){
-  if(s.defs.some(d=>((i*5+2-d.x)/(d.rx*1.08))**2+((j*5+2-d.y)/(d.ry*1.14))**2<1))holes.push(4*(j*160+i));
+  if(masks.some(d=>((i*5+2-d.x)/(d.rx*1.08))**2+((j*5+2-d.y)/(d.ry*1.14))**2<1))holes.push(4*(j*160+i));
  }
  for(let pass=0;pass<70;pass++)for(let index of holes){
   for(let offset=index;offset<index+3;offset++){
@@ -76,7 +85,7 @@ function prepare(s){
   }
  }
  px.data.set(buf);grid.putImageData(px,0,0);
- for(let d of s.defs){oval(mask,d.x,d.y,d.rx*.97,d.ry*.97);mask.fill()}
+ for(let d of masks){oval(mask,d.x,d.y,d.rx*.97,d.ry*.97);mask.fill()}
  tmp.filter='blur(8px)';tmp.drawImage(mask.canvas,0,0);tmp.filter='none';tmp.globalCompositeOperation='source-in';tmp.drawImage(grid.canvas,0,0,W,H);
  skin.drawImage(tmp.canvas,0,0);
  drops=s.defs.map(({x,y,rx,ry},i)=>{
@@ -84,7 +93,14 @@ function prepare(s){
   for(let dy=-ry;dy<ry;dy++)for(let dx=-rx;dx<rx;dx++){
    const u=dx/rx,v=dy/ry,r=Math.hypot(u,v);
    const id=(dy+ry)*rx*8+(dx+rx)*4;
-   raw.data[id+3]=255*clamp((1-r)*5.5,0,1);
+   let alpha=clamp((1-r)*(i===2?8:5.5),0,1);
+   // Keep the nose out of the mouth sprite and vice versa, including during the fall.
+   if(i>=2){
+    const below=clamp(.5+(y+dy-s.split.y)/(2*s.split.fade),0,1);
+    const central=clamp((s.noseBase.rx-Math.abs(x+dx-s.noseBase.x))/12,0,1);
+    alpha*=i===2?1-below:1-central*(1-below);
+   }
+   raw.data[id+3]=255*alpha;
   }
   sprite.putImageData(raw,0,0);
   return {x,y,rx,ry,img:sprite.canvas};
@@ -96,7 +112,9 @@ function piece(d,y,outline=false,ang=0,scale=1,shift=0){
  if(outline){
   ctx.fillStyle='#fffcf2';ctx.shadowColor='#210e37a0';ctx.shadowBlur=15;ctx.shadowOffsetY=9;
   oval(ctx,0,0,d.rx+5,d.ry+5);ctx.fill();ctx.shadowColor='transparent';
-  ctx.save();oval(ctx,0,0,d.rx-4,d.ry-4);ctx.clip();ctx.drawImage(pic.canvas,d.x-d.rx,d.y-d.ry,2*d.rx,2*d.ry,-d.rx,-d.ry,d.rx*2,d.ry*2);ctx.restore()
+  ctx.save();oval(ctx,0,0,d.rx-4,d.ry-4);ctx.clip();
+  ctx.drawImage(skin.canvas,d.x-d.rx,d.y-d.ry,2*d.rx,2*d.ry,-d.rx,-d.ry,d.rx*2,d.ry*2);
+  ctx.drawImage(d.img,-d.rx,-d.ry);ctx.restore()
  }else ctx.drawImage(d.img,-d.rx,-d.ry);
  ctx.restore();
 }

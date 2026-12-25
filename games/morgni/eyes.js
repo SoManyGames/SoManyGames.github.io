@@ -11,14 +11,14 @@ function meter(v){$('meter').firstElementChild.style.transform='scaleX('+clamp(v
 class BlinkTracker{
  constructor(){
   this.phase='open';this.base=[];this.samples=[];this.peak=[0,0,0,0];this.count=0;this.armed=false;this.last=-1e4;
-  this.phaseStart=null;this.power=0;this.strong=0;this.previous=0;this.noise=[];
+  this.phaseStart=null;this.noise=[];this.resetLatch();
  }
- resetLatch(){this.armed=false;this.count=0;this.strong=0;this.previous=0;this.power=0}
+ resetLatch(){this.armed=false;this.count=0;this.strong=0;this.lastOpen=-Infinity;this.power=0;this.singleEye=-1;this.hitAt=-Infinity}
  lost(){
   this.resetLatch();
   if(this.phase!=='play'){this.phase='open';this.samples=[];this.phaseStart=null;this.peak.fill(0)}
  }
- update(v,t){
+ update(v,t,active=true){
   if(v.length!==4||!v.every(Number.isFinite))return;
   if(this.phaseStart===null)this.phaseStart=t;
   if(this.phase==='open'){
@@ -27,7 +27,7 @@ class BlinkTracker{
    if(this.power<1||this.samples.length<7)return;
    this.base=v.map((_,i)=>median(this.samples.map(s=>s[i])));
    this.noise=v.map((_,i)=>median(this.samples.map(s=>Math.abs(s[i]-this.base[i])))/(i<2?1:Math.max(.09,this.base[i])));
-   this.samples=[];this.phase='learn';this.phaseStart=t;this.power=0;
+   this.samples=[];this.phase='learn';this.phaseStart=t;this.lastOpen=t;this.power=0;
    return 'sample';
   }
   const rel=v.map((q,i)=>Math.max(0,i<2?q-this.base[i]:(this.base[i]-q)/Math.max(.09,this.base[i])));
@@ -41,9 +41,19 @@ class BlinkTracker{
   const eye=[0,1].map(i=>.72*Math.max(ratios[i],ratios[i+2])+.28*Math.min(ratios[i],ratios[i+2]));
   const goodEye=Math.max(...eye),other=Math.min(...eye);
   const confidence=.64*goodEye+.36*other;
-  this.power=confidence;
-  const closed=confidence>=1 || (goodEye>=1.28 && (other>.34 || (training?goodEye>1.65:this.weakEye)));
   const opened=confidence<.44;
+  if(opened)this.lastOpen=t;
+  // A fast blink through lenses can peak well below the slow calibration blink.
+  // Require support from both eyes or from both measurements of the same eye.
+  const paired=other>=.32 || [0,1].some(i=>Math.min(ratios[i],ratios[i+2])>=.55);
+  // When one lens hides an eye, wait for a second frame on the visible side.
+  const side=eye[0]>eye[1]?0:1;
+  const repeated=side===this.singleEye;
+  this.singleEye=confidence>=.65 && goodEye>=.95 && (training||this.weakEye)?side:-1;
+  const threshold=(paired||repeated) && t-this.lastOpen<=250 ? .65 : 1;
+  const oneEye=goodEye>=1.28 && (other>.34 || (training?goodEye>1.65:this.weakEye));
+  const closed=confidence>=threshold || oneEye;
+  this.power=closed?1:confidence;
   if(training){
    if(this.phase==='learn'&&t-this.phaseStart<180)return;
    if(closed||this.phase==='reopen'){
@@ -51,7 +61,7 @@ class BlinkTracker{
    }
    if(this.phase==='learn'){
     this.strong=closed?this.strong+1:0;
-    if(this.strong>=2||confidence>1.7){this.phase='reopen';this.phaseStart=t;this.count=0}
+    if(this.strong>=2||(closed&&repeated)||confidence>1.7){this.phase='reopen';this.phaseStart=t;this.count=0}
    }else{
     this.count=opened?this.count+1:0;
     if(this.count>=2){
@@ -66,11 +76,12 @@ class BlinkTracker{
    this.count++;if(this.count>=2)this.armed=true;
    if(this.count>5)this.base=this.base.map((b,i)=>b+.042*(v[i]-b));
   }else this.count=0;
-  let hit=false;
-  if(closed&&this.armed&&t-this.last>410){
-   this.armed=false;this.last=t;hit=true;
-  }
-  return hit?'blink':null
+  // A blink between drops is consumed, never carried into the next drop.
+  const ready=this.armed && active && t-this.last>350;
+  if(closed)this.armed=false;
+  if(!ready){this.power=t-this.hitAt<130?1:0;return null}
+  if(closed){this.last=this.hitAt=t;return 'blink'}
+  return null
  }
 }
 let savedShot=null;
@@ -103,7 +114,8 @@ function analyze(t){
   return;
  }
  lastSeen=t;
- const reading=signals(res,sw,sh),ev=tracker.update(reading,t);meter(tracker.power);
+ const active=mode==='play'&&t>=stopUntil&&tick>0;
+ const reading=signals(res,sw,sh),ev=tracker.update(reading,t,active);meter(tracker.power);
  if(mode==='selfie'){
   if(ev==='sample'){
    savedShot=snapshotAt(pts);
@@ -115,6 +127,6 @@ function analyze(t){
   message(phase==='open'?'Держи глаза открытыми для селфи':phase==='reopen'?'Теперь открой глаза':t-tracker.phaseStart>4600?'Убери блики и медленно моргни':'Один раз медленно моргни');
  }else if(mode==='play'){
   message('');
-  if(ev==='blink'&&t>=stopUntil&&tick>0)lock(t);
+  if(ev==='blink')lock(t);
  }
 }
