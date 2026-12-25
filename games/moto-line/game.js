@@ -1,6 +1,7 @@
 import { Calibration, faceScanner, laneAngles, edge } from '../head-control.js?v=1';
 import { ride, advance, step, inclination } from './ride.js?v=1';
 import { scene } from './scene.js?v=1';
+import { pitchAngles, pitchCamera, PitchCalibration, pitchInput } from './pitch.js?v=1';
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).hidden = !visible;
@@ -8,7 +9,17 @@ function say(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value;
 }
 const stage = $('stage'), video = $('video'), view = scene($('valley'));
-const audio = arcadeAudio($('sound')), camera = faceScanner(video), calibration = new Calibration();
+const nod = window.frameElement?.dataset.variant === 'v2';
+const storage = nod ? 'smg-moto-line-v2-' : 'smg-moto-line-';
+const audio = arcadeAudio($('sound'));
+const camera = nod ? pitchCamera(video) : faceScanner(video);
+const calibration = nod ? new PitchCalibration() : new Calibration();
+const slope = nod ? pitchInput : inclination;
+if (nod) {
+  stage.classList.add('pitch');
+  document.querySelector('.game-title').textContent = window.frameElement.title;
+  document.querySelector('.heading p').textContent = 'Поднимай и опускай подбородок';
+}
 const sensitivity = $('sensitivity'), reverse = $('reverse'), keys = new Set();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let game = ride(), state = 'menu', best = 0, manual = false, touch = 0, steer = 0;
@@ -16,23 +27,31 @@ let stream, model, loader, session = 0, zero = 0, seen = 0;
 let previous = 0, animation, accumulator = 0, count = 0, lastIntro = 0, flashTimer;
 
 function save(key, value) {
-  try { localStorage.setItem('smg-moto-line-' + key, value) } catch {}
+  try { localStorage.setItem(storage + key, value) } catch {}
 }
 try {
-  best = Number(localStorage.getItem('smg-moto-line-best')) || 0;
-  const level = Number(localStorage.getItem('smg-moto-line-sensitivity'));
+  best = Number(localStorage.getItem(storage + 'best')) || 0;
+  const level = Number(localStorage.getItem(storage + 'sensitivity'));
   if (level >= 1 && level <= 10) sensitivity.value = level;
-  reverse.checked = localStorage.getItem('smg-moto-line-reverse') === 'true';
+  reverse.checked = localStorage.getItem(storage + 'reverse') === 'true';
 } catch {}
-const fullTilt = () => edge * laneAngles[sensitivity.valueAsNumber - 1];
+const fullTilt = () => nod ? pitchAngles[sensitivity.valueAsNumber - 1] : edge * laneAngles[sensitivity.valueAsNumber - 1];
 function settings() {
   const flipped = reverse.checked;
   say('level', sensitivity.value + ' / 10');
   say('hint', 'Максимальный уклон при наклоне на ' + fullTilt().toLocaleString('ru') + '°.');
+  const tips = document.querySelectorAll('.tips span');
+  if (nod) {
+    say('guide', (flipped ? 'Опусти подбородок для подъёма, приподними для спуска.' :
+      'Приподними подбородок для подъёма, опусти для спуска.') +
+      ' Чем сильнее наклон, тем круче трасса. Верни голову в исходное положение, чтобы ехать ровно. Глазами следи за дорогой.');
+    tips[0].lastChild.textContent = flipped ? 'Вверх — спуск' : 'Вниз — спуск';
+    tips[1].firstChild.textContent = flipped ? 'Вниз — подъём' : 'Вверх — подъём';
+    return;
+  }
   say('guide', 'Наклоняй голову к ' + (flipped ? 'левому' : 'правому') +
     ' плечу для подъёма, к ' + (flipped ? 'правому' : 'левому') +
     ' для спуска. Держи голову ровно, чтобы сохранить высоту.');
-  const tips = document.querySelectorAll('.tips span');
   tips[0].lastChild.textContent = flipped ? 'Вправо — спуск' : 'Влево — спуск';
   tips[1].firstChild.textContent = flipped ? 'Влево — подъём' : 'Вправо — подъём';
 }
@@ -68,7 +87,8 @@ function input() {
 function hud() {
   say('distance', metres());
   say('speed', Math.round(Math.hypot(game.bike.vx, game.bike.vy) * 3.6) + ' км/ч');
-  $('needle').style.left = (50 + input()*48) + '%';
+  if (nod) $('needle').style.transform = 'translate(-50%,-50%) rotate(' + (-input()*32) + 'deg)';
+  else $('needle').style.left = (50 + input()*48) + '%';
   show('boost', game.boost > 0);
   show('shield', game.shield);
   if ($('hearts').dataset.left !== String(game.hearts)) {
@@ -145,7 +165,7 @@ async function start(withoutCamera) {
   mode('loading', 'Разреши камеру', 'Она нужна для управления наклонами головы');
   try {
     const media = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }
+      audio: false, video: { facingMode: 'user', width: { ideal: nod ? 640 : 960 }, height: { ideal: nod ? 480 : 720 } }
     });
     if (session !== current) { media.getTracks().forEach(track => track.stop()); return }
     stream = media;
@@ -180,13 +200,13 @@ function scan(now) {
       case 'missing': say('subtitle', 'Помести лицо в центр кадра'); break;
       case 'tilted': say('subtitle', 'Выпрями голову, чтобы начать'); break;
       case 'prepare': say('subtitle', 'Устройся поудобнее · ' + result.seconds + ' с'); break;
-      case 'hold': say('subtitle', 'Держи голову ровно · ' + result.seconds + ' с'); break;
+      case 'hold': say('subtitle', (nod ? 'Сохраняй эту позу' : 'Держи голову ровно') + ' · ' + result.seconds + ' с'); break;
       case 'ready': zero = result.zero; begin(2); break;
     }
   } else if (missing) {
     if (state !== 'lost') mode('lost', 'Лицо вне кадра', 'Вернись в кадр, чтобы продолжить');
   } else if (angle !== undefined) {
-    steer = angle === null ? 0 : inclination(angle - zero, fullTilt());
+    steer = angle === null ? 0 : slope(angle - zero, fullTilt());
     if (state === 'lost' && angle !== null) begin(2);
   }
 }

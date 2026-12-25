@@ -119,6 +119,22 @@ h1 img { display: block; width: 100% }
 #meter { width: clamp(68px,14vw,170px); height: 4px; background: #ffffff40; position: relative; border-radius: 8px }
 #meter i, #needle { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #ffffff82; width: 2px; height: 16px }
 #needle { width: 14px; height: 14px; background: var(--lime); border: 2px solid #11222b; border-radius: 50% }
+.pitch :is(.tips, #gauge) svg { transform: rotate(-45deg) }
+.pitch :is(.tips, #gauge) svg.down { transform: rotate(135deg) }
+.pitch #meter { width: 64px; height: 2px; background: #ffffff52 }
+.pitch #meter i { height: 8px }
+.pitch #needle { width: 46px; height: 4px; border: 0; border-radius: 4px }
+.pitch #needle::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 7px var(--lime);
+}
 #video { position: absolute; bottom: var(--bottom); left: var(--edge); width: min(14vw,16cqh); aspect-ratio: 1; border-radius: 50%; border: 3px solid white; transform: scaleX(-1); object-fit: cover; background: var(--ink) }
 #holder #video { position: static; width: min(32vw,23cqh,175px); margin-top: 12px }
 #count, #flash { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%); text-align: center; pointer-events: none }
