@@ -1,24 +1,56 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Gesture, MAX_ANSWER, TOTAL, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
+import { Gesture, MAX_ANSWER, TOTAL, levels, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
 
-test('Десять разных примеров в пределах пяти, каждый ответ встречается дважды', () => {
+function solve(expression) {
+  function term(token) {
+    if (token.startsWith('√')) return Math.sqrt(Number(token.slice(1)));
+    if (token.endsWith('²')) return Number(token.slice(0, -1)) ** 2;
+    if (token.endsWith('³')) return Number(token.slice(0, -1)) ** 3;
+    return Number(token);
+  }
+  const tokens = expression.split(' ');
+  let result = term(tokens[0]);
+  for (let i = 1; i < tokens.length; i += 2) {
+    const right = term(tokens[i + 1]);
+    switch (tokens[i]) {
+      case '+': result += right; break;
+      case '−': result -= right; break;
+      case '×': result *= right; break;
+      case '÷': result /= right; break;
+      default: assert.fail(expression);
+    }
+    assert.ok(Number.isInteger(result) && result >= 0, expression);
+  }
+  return result;
+}
+
+test('Десять уровней с разными операциями и целыми ответами от 1 до 5', () => {
   assert.equal(MAX_ANSWER, 5);
   assert.equal(TOTAL, 10);
-  for (let i = 0; i < 500; i++) {
-    const tasks = questions();
-    assert.equal(tasks.length, TOTAL);
-    assert.ok(tasks[0].answer < 5); // Стартовый жест с пятью пальцами ещё удерживается.
-    assert.equal(new Set(tasks.map(t => t.left + t.sign + t.right)).size, TOTAL);
-    assert.equal(tasks.filter(t => t.sign === '+').length, 5);
-    assert.equal(tasks.filter(t => t.sign === '−').length, 5);
-    assert.deepEqual(tasks.map(t => t.answer).sort(), [1,1,2,2,3,3,4,4,5,5]);
-    let previous = 5;
-    for (const { left, sign, right, answer } of tasks) {
-      assert.notEqual(answer, previous);
-      previous = answer;
-      assert.ok(left > 0 && left <= 5 && right > 0 && right <= 5);
-      assert.equal(sign === '+' ? left + right : left - right, answer);
+  assert.equal(levels.length, 10);
+  const formats = [
+    /^\d \+ \d$/, /^\d+ − \d$/, /^\d+ [−+] \d$/,
+    /^\d{2} − \d{2}$/, /^\d{3} − \d{3}$/, /^\d{3} − \d{3} [−+] \d$/,
+    /^\d × \d( − \d+)?$/, /^\d+ ÷ \d$/, /^√\d+( − \d+)?$/, /^\d[²³]( − \d+)?$/
+  ];
+  for (let level = 0; level < levels.length; level++) {
+    for (let i = 0; i < 100; i++) {
+      const tasks = questions(level);
+      assert.equal(tasks.length, TOTAL);
+      const expressions = tasks.map(t => t.expression);
+      assert.equal(new Set(expressions).size, TOTAL);
+      if (level === 2) assert.equal(expressions.filter(s => s.includes('+')).length, 5);
+      if (level === 4) assert.ok(expressions.includes('127 − 123'));
+      if (level === 5) assert.ok(expressions.includes('123 − 122 + 2'));
+      assert.deepEqual(tasks.map(t => t.answer).sort(), [1,1,2,2,3,3,4,4,5,5]);
+      let previous = 5; // Стартовый жест с пятью пальцами ещё удерживается.
+      for (const { expression, answer } of tasks) {
+        assert.match(expression, formats[level]);
+        assert.equal(solve(expression), answer, expression);
+        assert.notEqual(answer, previous);
+        previous = answer;
+      }
     }
   }
 });

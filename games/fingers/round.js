@@ -4,9 +4,92 @@ export const MAX_ANSWER = 5;
 export const TOTAL = 10;
 const numbers = Array.from({ length: MAX_ANSWER }, (_, i) => i + 1);
 const pick = list => list[Math.floor(Math.random() * list.length)];
+const between = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 
-export function questions() {
+// Build two different expressions for each target, so even the hardest
+// questions can always be answered with one hand.
+function sum(answer, left) {
+  return left + ' + ' + (answer - left);
+}
+
+function difference(answer, right) {
+  return (answer + right) + ' − ' + right;
+}
+
+function reduceTo(value, expression, answer) {
+  return value === answer ? expression : expression + ' − ' + (value - answer);
+}
+
+export const levels = [
+  {
+    name: 'Сложение', icon: '+', sample: '2 + 3',
+    pair(a) {
+      const left = Math.max(1, Math.floor(a / 2));
+      const other = pick(numbers.filter(n => n < a && n !== left)) ?? 0;
+      return [sum(a, left), sum(a, other)];
+    }
+  },
+  {
+    name: 'Вычитание', icon: '−', sample: '7 − 3',
+    pair: a => [difference(a, between(1, 2)), difference(a, between(3, 5))]
+  },
+  {
+    name: 'Плюс и минус', icon: '±', sample: '4 + 1',
+    pair: a => [sum(a, between(1, Math.max(1, a - 1))), difference(a, between(1, 5))]
+  },
+  {
+    name: 'Двузначные числа', icon: '42', sample: '42 − 39',
+    pair: a => [difference(a, between(10, 49)), difference(a, between(50, 94))]
+  },
+  {
+    name: 'Трёхзначные числа', icon: '123', sample: '127 − 123',
+    pair: a => [difference(a, a === 4 ? 123 : between(100, 499)), difference(a, between(500, 994))]
+  },
+  {
+    name: 'Три числа', icon: '−+', sample: '123 − 122 + 2',
+    pair(a) {
+      const n = a === 3 ? 122 : between(100, 480);
+      const plus = a === 3 ? 2 : between(1, Math.max(1, a - 1));
+      const minus = between(2, 9);
+      return [difference(a - plus, n) + ' + ' + plus, difference(a + minus, between(500, 980)) + ' − ' + minus];
+    }
+  },
+  {
+    name: 'Умножение', icon: '×', sample: '3 × 2 − 1',
+    pair(a) {
+      const b = between(3, 6);
+      const c = between(2, 5);
+      const small = Math.max(2, Math.ceil(a / 2));
+      return [reduceTo(2 * small, '2 × ' + small, a), reduceTo(b * c, b + ' × ' + c, a)];
+    }
+  },
+  {
+    name: 'Деление', icon: '÷', sample: '24 ÷ 6',
+    pair: a => [between(2, 5), between(6, 9)].map(d => (a * d) + ' ÷ ' + d)
+  },
+  {
+    name: 'Квадратный корень', icon: '√', sample: '√16',
+    pair(a) {
+      const root = between(6, 10);
+      return ['√' + (a * a), reduceTo(root, '√' + (root * root), a)];
+    }
+  },
+  {
+    name: 'Степени', icon: 'x²', sample: '2³ − 5',
+    pair(a) {
+      const base = between(3, 6);
+      const cube = between(2, 3);
+      return [reduceTo(base ** 2, base + '²', a), reduceTo(cube ** 3, cube + '³', a)];
+    }
+  }
+];
+
+export function questions(level = 0) {
   // Use each gesture once per five questions. The starting palm counts as 5.
+  const pairs = numbers.map(answer => {
+    const pair = levels[level].pair(answer);
+    return Math.random() < .5 ? pair : pair.reverse();
+  });
   const tasks = [];
   const remaining = [];
   while (tasks.length < TOTAL) {
@@ -15,13 +98,7 @@ export function questions() {
     const answer = pick(remaining.filter(n => n !== last));
     remaining.splice(remaining.indexOf(answer), 1);
 
-    // Choose the other operation on the second visit where possible.
-    const previous = tasks.find(task => task.answer === answer);
-    const options = numbers.filter(n => n !== answer && n !== previous?.left);
-    const alternate = previous && options.filter(n => (n < answer) !== (previous.left < answer));
-    const left = pick(alternate?.length ? alternate : options);
-    const sign = left < answer ? '+' : '−';
-    tasks.push({ left, sign, right: Math.abs(left - answer), answer });
+    tasks.push({ expression: pairs[answer - 1].pop(), answer });
   }
   return tasks;
 }

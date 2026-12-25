@@ -1,5 +1,5 @@
-import { Gesture, MAX_ANSWER, TOTAL, points, questions } from './round.js?v=6';
-import { startCamera, stopCamera } from './camera.js?v=6';
+import { Gesture, MAX_ANSWER, TOTAL, levels, points, questions } from './round.js?v=7';
+import { startCamera, stopCamera } from './camera.js?v=7';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -8,16 +8,67 @@ function text(id, value) {
   const el = $(id);
   if (el.textContent !== String(value)) el.textContent = value;
 }
-const records = {};
 const holdBar = $('hold').firstElementChild;
-const key = mode => 'smg-fingers-' + mode + '-scores';
 let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
 
-for (const name of ['cam', 'keys']) {
-  let saved;
-  try { saved = JSON.parse(localStorage.getItem(key(name))); } catch {}
-  records[name] = { best: Number(saved?.best) || 0, last: Number(saved?.last) || 0 };
-  text(name + 'Best', records[name].best);
+const progressKey = 'smg-fingers-levels';
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+const saved = load(progressKey);
+let level = Number.isInteger(saved?.level) && levels[saved.level] ? saved.level : 0;
+const records = levels.map((_, i) => {
+  const record = { done: saved?.records?.[i]?.done === true };
+  for (const name of ['cam', 'keys']) {
+    // Keep the old mixed-operation scores with the mixed level.
+    const data = saved?.records?.[i]?.[name] ?? (i === 2 ? load('smg-fingers-' + name + '-scores') : null);
+    record[name] = { best: Number(data?.best) || 0, last: Number(data?.last) || 0 };
+  }
+  return record;
+});
+
+function saveProgress(selected) {
+  try {
+    localStorage.setItem(progressKey, JSON.stringify({ level: selected, records }));
+    show('storage', false);
+  } catch { show('storage', true); }
+}
+
+function selectLevel(i) {
+  level = i;
+  text('levelNumber', 'Уровень ' + (i + 1) + ' из ' + levels.length);
+  text('levelName', levels[i].name);
+  text('levelIcon', levels[i].icon);
+  text('activeLevel', 'Уровень ' + (i + 1) + ' · ' + levels[i].name);
+  for (const name of ['cam', 'keys']) text(name + 'Best', records[i][name].best);
+}
+
+function openLevels() {
+  const list = $('levelList');
+  list.replaceChildren();
+  text('completed', 'Пройдено ' + records.filter(r => r.done).length + ' из ' + levels.length);
+  levels.forEach(({ name, sample }, i) => {
+    const button = document.createElement('button');
+    const number = document.createElement('b');
+    const example = document.createElement('span');
+    number.textContent = i + 1;
+    example.textContent = sample;
+    button.append(number, name, example);
+    button.setAttribute('aria-current', String(i === level));
+    if (records[i].done) {
+      button.classList.add('done');
+      button.setAttribute('aria-label', (i + 1) + '. ' + name + ', пройден');
+    }
+    button.onclick = () => {
+      selectLevel(i);
+      saveProgress(i);
+      $('levels').close();
+    };
+    list.append(button);
+  });
+  $('levels').showModal();
+  list.children[level].focus({preventScroll: true});
+  list.children[level].scrollIntoView({block: 'nearest'});
 }
 
 for (let n = 1; n <= MAX_ANSWER; n++) {
@@ -34,6 +85,7 @@ function screen(id) {
   for (const name of ['home', 'play', 'result']) show(name, name === id);
   show('records', id === 'home');
   show('backBtn', id !== 'home');
+  show('activeLevel', id !== 'home');
 }
 
 function stop() {
@@ -45,6 +97,7 @@ function stop() {
 
 function home(message = '') {
   stop();
+  selectLevel(phase === 'result' ? nextLevelIndex() ?? level : level);
   phase = 'home';
   screen('home');
   text('notice', message);
@@ -58,7 +111,7 @@ function start(input) {
   gesture = new Gesture();
   holdBar.style.transform = 'scaleX(0)';
   index = score = first = 0;
-  tasks = questions();
+  tasks = questions(level);
   screen('play');
   delete $('play').dataset.mark;
   const camera = mode === 'cam';
@@ -107,8 +160,9 @@ function readHands(count, now) {
 function nextQuestion() {
   gesture.resetCandidate();
   holdBar.style.transform = 'scaleX(0)';
-  const {left, sign, right} = tasks[index];
-  text('problem', left + ' ' + sign + ' ' + right + ' =');
+  const { expression } = tasks[index];
+  text('problem', expression + ' =');
+  $('equation').dataset.size = expression.length > 10 ? 'long' : expression.length > 6 ? 'medium' : 'short';
   text('number', index + 1);
   text('score', score);
   [...$('progress').children].forEach((el, i) => {
@@ -164,15 +218,28 @@ function answer(value) {
   $('progress').children[index].className = 'solved';
 }
 
+function nextLevelIndex() {
+  if (level + 1 < levels.length) return level + 1;
+  const unfinished = records.findIndex(r => !r.done);
+  return unfinished < 0 ? null : unfinished;
+}
+
 function finish() {
   stop();
   phase = 'result';
   screen('result');
   cue('finish');
-  const {last, best} = records[mode];
+  const {last, best} = records[level][mode];
   const delta = score - last;
-  const record = records[mode] = { last: score, best: Math.max(best, score) };
-  text('headline', score > best && best ? 'Новый рекорд!' : first === TOTAL ? 'Без ошибок!' : 'Раунд завершён!');
+  const record = records[level][mode] = { last: score, best: Math.max(best, score) };
+  const newlyPassed = !records[level].done;
+  records[level].done = true;
+  const allDone = records.every(r => r.done);
+  const next = nextLevelIndex();
+  show('nextLevel', next !== null);
+  if (next !== null) text('nextLevel', 'Уровень ' + (next + 1) + ' · ' + levels[next].name + ' →');
+  text('headline', newlyPassed && allDone ? 'Все уровни пройдены!' :
+    score > best && best ? 'Новый рекорд!' : first === TOTAL ? 'Без ошибок!' : 'Уровень пройден!');
   text('total', score + ' очк' + (score % 100 >= 11 && score % 100 <= 14 ? 'ов' :
     score % 10 === 1 ? 'о' : [2,3,4].includes(score % 10) ? 'а' : 'ов'));
   text('compare', (mode === 'cam' ? 'С камерой' : 'Без камеры') + ' · ' +
@@ -180,9 +247,7 @@ function finish() {
   text('first', first + ' из ' + TOTAL);
   text('best', record.best);
   text(mode + 'Best', record.best);
-  show('storage', false);
-  try { localStorage.setItem(key(mode), JSON.stringify(record)); }
-  catch { show('storage', true); }
+  saveProgress(next ?? level);
 }
 
 function pause() {
@@ -204,13 +269,22 @@ function pause() {
 
 $('start').onclick = () => start('cam');
 $('manual').onclick = $('fallback').onclick = () => start('keys');
-$('backBtn').onclick = $('choose').onclick = () => home();
+$('backBtn').onclick = () => home();
+$('selectLevel').onclick = openLevels;
+$('closeLevels').onclick = () => $('levels').close();
+$('choose').onclick = () => { home(); openLevels(); };
+$('nextLevel').onclick = () => {
+  const next = nextLevelIndex();
+  if (next === null) return;
+  selectLevel(next);
+  start(mode);
+};
 $('retry').onclick = () => start(mode);
 $('help').onclick = () => { $('rules').showModal(); pause(); };
 $('close').onclick = () => $('rules').close();
 $('rules').onclose = pause;
 document.addEventListener('keydown', event => {
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || $('rules').open) return;
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || $('rules').open || $('levels').open) return;
   if (event.key === 'Escape') home();
   const value = Number(event.key);
   if (mode === 'keys' && value >= 1 && value <= MAX_ANSWER) answer(value);

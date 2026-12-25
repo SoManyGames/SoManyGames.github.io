@@ -6,10 +6,10 @@
   <title>На пальцах! · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=7">
   <script defer src="../../games.js?v=7"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=6"></script>
+  <script type="module" src="game.js?v=7"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -36,19 +36,25 @@
       <svg viewBox="0 0 90 90"><path fill="#fffdf5" d="M45 3Q47 42 86 45Q48 48 45 87Q42 48 4 45Q42 42 45 3Z"/></svg>
     </div>
     <header>
-      <div id="records" title="Личные рекорды с камерой и без неё">
+      <div id="records" title="Рекорды выбранного уровня с камерой и без неё">
         <svg><use href="#cup"/></svg>
         <span><svg aria-label="С камерой"><use href="#camera"/></svg><b id="camBest">0</b></span>
         <span><svg aria-label="Без камеры"><use href="#keys"/></svg><b id="keysBest">0</b></span>
       </div>
       <button id="backBtn" class="round" title="К выбору режима" aria-label="К выбору режима" hidden><svg><use href="#back"/></svg></button>
+      <div id="activeLevel" hidden></div>
     </header>
     <div class="panel">
       <section id="home">
         <img class="cover" src="../../assets/fingers.webp" width="1536" height="1024" alt="">
         <div class="welcome">
           <h1>На пальцах!</h1>
-          <p>Реши 10 примеров в пределах пяти. Покажи ответ пальцами одной руки.</p>
+          <p>Реши 10 примеров. Показывай от 1 до 5 пальцев одной руки.</p>
+          <button id="selectLevel" aria-haspopup="dialog" aria-controls="levels">
+            <span id="levelIcon" aria-hidden="true"></span>
+            <span class="level-copy"><small id="levelNumber"></small><b id="levelName"></b></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <div class="actions">
             <button id="start" data-game-start class="primary"><svg><use href="#camera"/></svg>Играть с камерой</button>
             <button id="manual" data-game-start><svg><use href="#keys"/></svg>Без камеры</button>
@@ -63,7 +69,7 @@
             <span class="score"><svg><use href="#star"/></svg><b id="score">0</b></span>
           </div>
           <div id="progress"></div>
-          <div class="equation" aria-live="polite">
+          <div class="equation" id="equation" aria-live="polite">
             <span id="problem"></span><span id="answer">?</span>
           </div>
         </div>
@@ -87,27 +93,37 @@
         <p id="compare"></p>
         <dl>
           <div><dt>С первой попытки</dt><dd id="first"></dd></div>
-          <div><dt>Личный рекорд</dt><dd id="best"></dd></div>
+          <div><dt>Рекорд уровня</dt><dd id="best"></dd></div>
         </dl>
+        <button id="nextLevel" class="primary" hidden></button>
         <div class="actions">
-          <button id="retry" class="primary"><svg><use href="#replay"/></svg>Ещё раз</button>
-          <button id="choose">Сменить режим</button>
+          <button id="retry"><svg><use href="#replay"/></svg>Ещё раз</button>
+          <button id="choose">К выбору уровня</button>
         </div>
         <small id="storage" hidden>Рекорд сохранится только до закрытия страницы.</small>
       </section>
     </div>
     <div class="privacy"><svg><use href="#lock"/></svg>Видео остаётся на устройстве</div>
   </main>
+  <dialog id="levels" aria-labelledby="levelsTitle">
+    <div class="level-heading">
+      <h2 id="levelsTitle">Выбери уровень</h2>
+      <button id="closeLevels" class="round" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p id="completed"></p>
+    <div id="levelList"></div>
+  </dialog>
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
-    <p>Для старта покажи раскрытую ладонь. Реши 10 примеров на сложение и вычитание в пределах пяти.</p>
+    <p>Выбери один из 10 уровней. На каждом по 10 примеров. Начни со сложения или сразу попробуй корни и степени.</p>
+    <p>Для старта с камерой покажи раскрытую ладонь. Даже у самых сложных примеров ответ от 1 до 5.</p>
     <p>Показывай от 1 до 5 пальцев одной руки. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
     <p>Для верного ответа полоска заполнится за 0,35 секунды. Для неверного — за 3 секунды. Успеешь сменить жест — сохранишь первую попытку.</p>
     <p>Зелёный ответ открывает следующий пример. Если ответ красный, смени жест и попробуй ещё раз.</p>
     <p>Без камеры нажимай кнопки на экране или клавиши от 1 до 5.</p>
     <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
     <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>
-    <p>Рекорды с камерой и без неё хранятся в этом браузере отдельно.</p>
+    <p>Пройденные уровни сохраняются в этом браузере. На каждом уровне свои рекорды с камерой и без неё.</p>
     <button id="close" class="primary">Понятно</button>
   </dialog>
 </body>
