@@ -1,5 +1,5 @@
-import { Gesture, TOTAL, points, questions } from './round.js?v=4';
-import { startCamera, stopCamera } from './camera.js?v=4';
+import { Gesture, TOTAL, points, questions } from './round.js?v=5';
+import { startCamera, stopCamera } from './camera.js?v=5';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -82,8 +82,8 @@ function start(input) {
 function readHands(count, now) {
   if (paused !== null || (phase !== 'ready' && phase !== 'answer')) return;
   const ready = phase === 'ready';
-  const value = ready && count !== 5 ? 0 : count ?? 0;
-  const progress = gesture.update(value, now);
+  const value = count ?? 0;
+  const progress = gesture.update(value, now, ready ? null : tasks[index].answer);
   holdBar.style.transform = 'scaleX(' + progress + ')';
   if (ready) {
     if (progress < 1) return;

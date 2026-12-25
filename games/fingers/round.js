@@ -51,7 +51,9 @@ export function raisedTips(hand, image = hand, aspect = 1) {
   return tips;
 }
 
-export const HOLD_MS = 350;
+const START_MS = 500;
+const CORRECT_MS = 350;
+const WRONG_MS = 3000;
 
 // Count a settled pose once. A brief tracking dropout cannot resubmit it.
 export class Gesture {
@@ -65,7 +67,10 @@ export class Gesture {
     this.last = -Infinity;
   }
 
-  update(value, now) {
+  update(value, now, expected) {
+    // Before the first question, only the open palm starts the game.
+    const starting = expected === null;
+    if (starting && value !== 5) value = 0;
     if (this.value !== value || now - this.last > 320) {
       this.value = value;
       this.since = now;
@@ -77,7 +82,9 @@ export class Gesture {
       return 0;
     }
     if (value === this.blocked) return 0;
-    if (elapsed < HOLD_MS) return elapsed / HOLD_MS;
+    // Give the player time to bring the second hand into position.
+    const duration = starting ? START_MS : value === expected ? CORRECT_MS : WRONG_MS;
+    if (elapsed < duration) return elapsed / duration;
     this.blocked = value;
     return 1;
   }

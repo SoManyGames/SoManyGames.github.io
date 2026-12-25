@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Gesture, HOLD_MS, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
+import { Gesture, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
 
 test('В раунде все ответы от 1 до 10, первые два можно показать одной рукой', () => {
   for (let i = 0; i < 500; i++) {
@@ -63,33 +63,57 @@ test('Явно отведённый большой палец считается
   assert.equal(raisedTips(open, four).length, 4);
 });
 
-test('Короткие переходные жесты не засчитываются, ответ принимается через 350 мс', () => {
+test('Открытая ладонь запускает игру за 500 мс и не отвечает на первый пример', () => {
   const gesture = new Gesture();
-  assert.equal(HOLD_MS, 350);
-  assert.equal(gesture.update(5, 0), 0);
-  assert.ok(gesture.update(5, 120) < 1);
-  assert.equal(gesture.update(4, 150), 0);
-  assert.equal(gesture.update(4, 325), 0.5);
-  assert.ok(gesture.update(4, 499) < 1);
-  assert.equal(gesture.update(4, 500), 1);
-  assert.equal(gesture.update(4, 550), 0);
-  assert.equal(gesture.update(3, 560), 0);
-  assert.equal(gesture.update(3, 735), 0.5);
-  assert.equal(gesture.update(3, 910), 1);
+  assert.equal(gesture.update(4, 0, null), 0);
+  assert.equal(gesture.update(4, 200, null), 0);
+  assert.equal(gesture.update(5, 300, null), 0);
+  assert.equal(gesture.update(5, 550, null), 0.5);
+  assert.equal(gesture.update(5, 800, null), 1);
+  gesture.resetCandidate();
+  for (let t = 900; t <= 4100; t += 200) assert.equal(gesture.update(5, t, 3), 0);
+});
+
+test('Пока игрок подбирает жест двумя руками, штрафа нет. Верный ответ занимает 350 мс', () => {
+  const gesture = new Gesture();
+  for (const [value, start] of [[5, 0], [7, 3000]]) {
+    for (let ms = 0; ms < 3000; ms += 250) {
+      assert.equal(gesture.update(value, start + ms, 8), ms / 3000);
+    }
+    assert.ok(gesture.update(value, start + 2999, 8) < 1);
+  }
+  assert.equal(gesture.blocked, 0);
+  assert.equal(gesture.update(8, 6000, 8), 0);
+  assert.equal(gesture.update(8, 6175, 8), 0.5);
+  assert.ok(gesture.update(8, 6349, 8) < 1);
+  assert.equal(gesture.update(8, 6350, 8), 1);
+  assert.equal(gesture.update(8, 6400, 8), 0);
+});
+
+test('Неверный жест засчитывается один раз через 3 секунды и сразу допускает исправление', () => {
+  const gesture = new Gesture();
+  const attempts = [];
+  for (let t = 0; t <= 6300; t += 100) {
+    if (gesture.update(6, t, 9) === 1) attempts.push(t);
+  }
+  assert.deepEqual(attempts, [3000]);
+  assert.equal(gesture.update(9, 6400, 9), 0);
+  assert.equal(gesture.update(9, 6575, 9), 0.5);
+  assert.equal(gesture.update(9, 6750, 9), 1);
 });
 
 test('Кулаки не отправляют ответ, краткий сбой не дублирует прежний жест', () => {
   const gesture = new Gesture();
   const inputs = [5,5,5,5,5,0,5,5,5,5,5,0,0,0,0,0,5,5,5,5,5];
-  const submitted = inputs.filter((v, i) => gesture.update(v, 100 * i) === 1);
+  const submitted = inputs.filter((v, i) => gesture.update(v, 100 * i, 5) === 1);
   assert.deepEqual(submitted, [5,5]);
 });
 
 test('Пропуски кадров и пауза сбрасывают незавершённое подтверждение', () => {
   const gesture = new Gesture();
-  gesture.update(3, 100);
-  assert.equal(gesture.update(3, 600), 0);
-  gesture.update(3, 800);
+  gesture.update(3, 100, 3);
+  assert.equal(gesture.update(3, 600, 3), 0);
+  gesture.update(3, 800, 3);
   gesture.resetCandidate();
-  assert.equal(gesture.update(3, 950), 0);
+  assert.equal(gesture.update(3, 950, 3), 0);
 });
