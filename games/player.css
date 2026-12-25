@@ -4,7 +4,12 @@ html.playing, html.playing body {
   background: #08080b;
   color-scheme: dark;
 }
-.playing body > :not(#game-player) { display: none !important; }
+.playing body > :not(#game-player, #game-loading) { display: none !important; }
+#game-loading {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+}
 #game-player {
   display: block;
   position: fixed;

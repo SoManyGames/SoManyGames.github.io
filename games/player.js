@@ -12,6 +12,13 @@
   const routes = new Map(games.map(game => [new URL(game.url, site).pathname, game]));
   const route = () => routes.get(location.pathname.replace(/index\.html$/, ''));
   const current = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const loading = document.createElement('a');
+  loading.id = 'game-loading';
+  loading.href = new URL('#games', site);
+  loading.title = 'В меню';
+  loading.setAttribute('aria-label', 'SoManyGames — в меню');
+  loading.innerHTML = '<img width="48" height="42" alt="">';
+  loading.firstChild.src = new URL('assets/logo.svg', site);
   let frame, opener, onScreenChange;
   let autoStart = true;
   let expanded = false;
@@ -44,12 +51,20 @@
     document.addEventListener(name, () => showState(!!current()));
   }
 
+  function reveal(loaded) {
+    if (loaded !== frame || !loading.isConnected) return;
+    loading.remove();
+    frame.style.visibility = 'visible';
+    frame.focus();
+  }
+
   function render() {
     const game = route();
     if (game?.id === frame?.dataset.game) return;
 
     // Удаление прежнего фрейма вызывает pagehide и освобождает его камеру и звук.
     onScreenChange = null;
+    loading.remove();
     frame?.remove();
     frame = null;
     root.classList.toggle('playing', !!game);
@@ -68,8 +83,10 @@
     const source = new URL('play.html' + script.search, new URL(game.url, site));
     if (build) source.searchParams.set('build', build);
     frame.src = source.href;
-    document.body.append(frame);
-    frame.focus();
+    // Пока загружаются модули игры, кнопки ещё не обрабатывают нажатия.
+    frame.style.visibility = 'hidden';
+    frame.addEventListener('load', event => reveal(event.currentTarget), { once: true });
+    document.body.append(loading, frame);
   }
 
   function open(game) {
@@ -82,6 +99,7 @@
       if (frame?.contentWindow !== child) return;
       onScreenChange = update;
       update(expanded);
+      child.document.addEventListener('DOMContentLoaded', () => reveal(child.frameElement), { once: true });
     },
     next(id) {
       const game = games.find(item => item.id === id);
