@@ -1,9 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
-const scene=makeScene($('road')),sound=arcadeAudio($('sound'));
-const video=$('video'),camera=document.createElement('canvas'),feed=camera.getContext('2d',{alpha:false});
 const lengthM=1500, key='smg-face-racing-best';
+const scene=makeScene($('road'),lengthM),sound=arcadeAudio($('sound'));
+const video=$('video'),camera=document.createElement('canvas'),feed=camera.getContext('2d',{alpha:false});
 let state='menu',stream=null,model,loader,token=0,painted=false,demo=false,best=0;
 let lastFrame=0,lastSeen=0,lastVideo=-1,lastScan=0,lastTick=0,zero=0,steer=0;
 let samples=[],countdown=0,shown=-1,noticeTimer,fromPause=false;
@@ -13,7 +13,7 @@ function row(at,energy,cars,paint){
 }
 function race(menu=false){
  const rows=[];
- if(menu)rows.push(row(24,0,[1],0),row(53,-1,[0],1),row(96,0,[-1],2));
+ if(menu)rows.push(row(17,0,[1],0),row(32,1,[-1],1),row(56,-1,[0,1],2),row(95,0,[-1],3));
  else{
   let target=1;
   for(let at=91,n=0;at<lengthM-24;at+=Math.max(58,78-n*.93),n++){
@@ -240,10 +240,51 @@ $('demo').onclick=()=>state==='menu'?autopilot():menu();
 $('exit').onclick=()=>menu();$('pause').onclick=pause;
 $('help').onclick=()=>{pause();$('how').showModal()};
 $('close').onclick=()=>$('how').close();
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('how').open)pause()});
+// Keep the game and its controls together. On mobile browsers without the
+// Fullscreen API the same button expands the game to the available viewport.
+const root=document.documentElement;
+const full=$('fullscreen');
+const fullscreenElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function setExpanded(on){
+ root.classList.toggle('expanded',on);
+ const label=on?'Выйти из полноэкранного режима':'На весь экран';
+ full.title=label;full.setAttribute('aria-label',label);
+ full.setAttribute('aria-pressed',String(on));
+ full.querySelector('use').setAttribute('href',on?'#collapse':'#expand');
+}
+async function toggleScreen(){
+ if(fullscreenElement()){
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  try{await exit.call(document)}catch{setExpanded(!!fullscreenElement())}
+  return;
+ }
+ if(root.classList.contains('expanded')){setExpanded(false);return}
+ const request=root.requestFullscreen||root.webkitRequestFullscreen;
+ setExpanded(true);
+ if(request){
+  try{await request.call(root)}catch{/* Keep the viewport-sized layout. */}
+ }
+}
+full.addEventListener('click',toggleScreen);
+for(const name of ['fullscreenchange','webkitfullscreenchange']){
+ document.addEventListener(name,()=>setExpanded(!!fullscreenElement()));
+}
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||$('how').open)return;
+ if(root.classList.contains('expanded'))toggleScreen();
+ else pause();
+});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',()=>menu());
 let assetsReady=false;
 menu();$('start').disabled=$('demo').disabled=true;
-scene.ready.then(()=>{assetsReady=true;$('start').disabled=$('demo').disabled=false;requestAnimationFrame(frame)})
+scene.ready.then(()=>{
+ assetsReady=true;$('start').disabled=$('demo').disabled=false;
+ const resize=()=>{
+  scene.resize();
+  scene.draw(game,performance.now(),state==='menu');
+ };
+ new ResizeObserver(resize).observe($('road'));
+ resize();requestAnimationFrame(frame);
+})
  .catch(()=>label('Не загрузилась трасса. Обнови страницу.'));

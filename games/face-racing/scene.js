@@ -1,6 +1,44 @@
 'use strict';
-function makeScene(canvas){
- const c=canvas.getContext('2d',{alpha:false}),W=720,H=960,sky=new Image(),car=new Image();
+function makeScene(canvas,length){
+ const api={};
+ api.ready=(async()=>{
+  try{
+   if(!canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}))return fallback();
+   const {makeDrive}=await import('./drive3d.js?v=coast1');
+   const drive=makeDrive(canvas,length);
+   api.draw=drive.draw;api.resize=drive.resize;
+   canvas.dataset.renderer='webgl2';
+  }catch{
+   return fallback();
+  }
+ })();
+ function fallback(){
+  // A canvas already bound to WebGL cannot be used for a 2D context.
+  const replacement=canvas.cloneNode(false);
+  canvas.replaceWith(replacement);canvas=replacement;
+  const flat=makeFlatScene(canvas);
+  canvas.dataset.renderer='canvas';
+  api.draw=flat.draw;api.resize=flat.resize;
+  return flat.ready;
+ }
+ return api;
+}
+function makeFlatScene(canvas){
+ const c=canvas.getContext('2d',{alpha:false}),H=960,sky=new Image(),car=new Image();
+ let W=720,mid=360,spread=1;
+ // Use one scale for both axes. W is the visible horizontal field, not a crop
+ // of the portrait bitmap. Bound the render cost on ultra-wide and HiDPI screens.
+ function resize(){
+  const {width,height}=canvas.getBoundingClientRect();
+  if(!width||!height)return;
+  const density=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3000000/(width*height)));
+  canvas.width=Math.round(width*density);canvas.height=Math.round(height*density);
+  W=H*canvas.width/canvas.height;mid=W/2;
+  spread=Math.min(W/720,(W/720)**.61,1.66);
+  const scale=canvas.height/H;
+  c.setTransform(scale,0,0,scale,0,0);
+  c.imageSmoothingQuality='high';
+ }
  sky.src='bay.webp';car.src='car.webp';
  function sprite(w,h,draw){
   const el=document.createElement('canvas');el.width=w;el.height=h;draw(el.getContext('2d'));return el;
@@ -51,7 +89,7 @@ function makeScene(canvas){
  let bend=0,pan=0;
  function project(z){
   const k=18/(18+z);
-  return {x:360+118*bend*(1-k)**2-38*pan*k,y:302+470*k,k,w:355*k};
+  return {x:mid+spread*(118*bend*(1-k)**2-38*pan*k),y:302+470*k,k,w:355*spread*k};
  }
  function band(a,b,from,to,color,level=0){
   c.fillStyle=color;c.beginPath();c.moveTo(a.x+a.w*from,a.y-level*a.k);
@@ -109,7 +147,7 @@ function makeScene(canvas){
     c.fillStyle='#180d34';c.fillRect(-8,-100,16,104);c.drawImage(stripe,-91,-174,182,100);c.restore();
    }
   }
-  c.fillStyle=sunset;c.fillRect(0,274,720,176);
+  c.fillStyle=sunset;c.fillRect(0,274,W,176);
   const left=lengthM-distance;
   if(left<160)for(let y=0;y<3;y++){
    const a=project(left+y*1.1),b=project(left+(y+1)*1.1);
@@ -123,10 +161,31 @@ function makeScene(canvas){
   c.save();c.translate(x,y);c.rotate(rotation);shadow(0,0,w);
   c.drawImage(img,-w/2,-w*.66,w,w*2/3);c.restore();
  }
+ function panorama(){
+  // Extend the distant coastline, keeping a single round sun near the horizon.
+  const w=Math.min(1080,Math.max(836,W+100)),h=w*2/3,y=298-h*.745;
+  const x=mid-w*.5+Math.min(110,Math.max(0,(W-w)*.22))-29*bend-10*pan;
+  c.drawImage(sky,x,y,w,h);
+  for(const side of [-1,1]){
+   const edge=side<0?x:x+w;
+   const gap=side<0?edge:W-edge;
+   if(gap<=0)continue;
+   const part=side<0?.21:.44,len=w*part;
+   // Tile just the outer mountains and buildings in alternating directions.
+   for(let i=0;i*len<gap;i++){
+    const reverse=i%2===0;
+    c.save();
+    c.translate(edge+side*(i*len+(reverse?len:0)),y);
+    c.scale(reverse?-1:1,1);
+    c.drawImage(sky,side<0?0:sky.width*(1-part),0,sky.width*part,sky.height,side<0?-len-1:-1,0,len+2,h);
+    c.restore();
+   }
+  }
+ }
  function draw(s,now,menu){
   const dist=s.distance;
   bend=menu?.38:Math.sin(dist*.012+.5)*.93;pan=s.x;
-  c.drawImage(sky,-58-29*bend-10*pan,-119,836,557);
+  panorama();
   road(dist);
   for(let j=s.rows.length-1;j>=0;j--){
    const row=s.rows[j],z=(row.at-dist)*.79;
@@ -135,35 +194,36 @@ function makeScene(canvas){
    c.globalAlpha=Math.min(1,(205-z)/70);
    for(const lane of row.cars){
     if(row.crashed===lane)continue;
-    vehicle(traffic[row.paint],p.x+lane*p.w*2/3,p.y,148*p.k);
+    vehicle(traffic[row.paint],p.x+lane*p.w*2/3,p.y,148*p.k*spread);
    }
    if(!row.taken){
     const x=p.x+row.energy*p.w*2/3,y=p.y-(18+6*Math.sin(now*.006+row.at))*p.k;
-    shadow(x,p.y,70*p.k);
-    c.drawImage(token,x-66*p.k,y-133*p.k,132*p.k,151*p.k);
+    const size=p.k*Math.sqrt(spread);
+    shadow(x,p.y,70*size);
+    c.drawImage(token,x-66*size,y-133*size,132*size,151*size);
    }
    c.globalAlpha=1;
   }
-  const carX=360+s.x*199;
+  const carX=mid+s.x*199*spread;
   const carY=menu?745:776;
   if(!menu&&s.speed>127){
    c.fillStyle='#72f8ff66';
    for(let j=0;j<16;j++){
-    const u=((now*.0017+j*.213)%1),x=360+(j%2?1:-1)*(272+100*u);
+    const u=((now*.0017+j*.213)%1),x=mid+(j%2?1:-1)*(mid*(.78+.26*u));
     c.fillRect(x,430+u*530,1.8,u*60);
    }
   }
-  const width=menu?304:185;
+  const width=menu?Math.min(383,304*spread):185*spread;
   const flame=c.createRadialGradient(carX,carY,0,carX,carY,width*.68);
   flame.addColorStop(0,'#ff4a8585');flame.addColorStop(1,'#ff223300');c.fillStyle=flame;
   c.fillRect(carX-width,carY-50,width*2,135);
   if(s.grace>0&&Math.floor(s.grace*10)%2)c.globalAlpha=.54;
   vehicle(car,carX,carY,width,s.turn*.068);c.globalAlpha=1;
   if(s.flash>0){
-   const red=c.createRadialGradient(360,480,145,360,480,545);
+   const red=c.createRadialGradient(mid,480,145,mid,480,Math.hypot(mid,480)*.9);
    red.addColorStop(0,'#fa004300');red.addColorStop(1,'rgba(255,17,48,'+s.flash+')');
-   c.fillStyle=red;c.fillRect(0,0,720,960);
+   c.fillStyle=red;c.fillRect(0,0,W,H);
   }
  }
- return {ready,draw};
+ return {ready,draw,resize};
 }

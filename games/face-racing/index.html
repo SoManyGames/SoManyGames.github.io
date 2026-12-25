@@ -10,7 +10,7 @@
 <link rel="icon" href="../../assets/logo.svg">
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=wide1">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -23,15 +23,18 @@
 <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4q4-3 8-1t8 0v11q-4 2-8 0t-8 1"/></symbol>
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></symbol>
 <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21 3 12C-2 5 6 0 12 6c6-6 14-1 9 6z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="collapse" viewBox="0 0 24 24"><path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></symbol>
 </defs></svg>
 <main>
 <header>
 <h1>FACE <i>RACING</i></h1>
 <button id="sound" class="circle" aria-label="Звук"></button>
 <button id="help" class="circle" aria-label="Как играть">?</button>
+<button id="fullscreen" class="circle" title="На весь экран" aria-label="На весь экран" aria-pressed="false"><svg aria-hidden="true"><use href="#expand"/></svg></button>
 </header>
 <section class="stage">
-<canvas id="road" width="720" height="960" aria-label="Гоночная трасса с тремя полосами"></canvas>
+<canvas id="road" aria-label="Гоночная трасса с тремя полосами"></canvas>
 <div id="intro">
  <div class="top"><span class="chip"><svg><use href="#cup"/></svg><span id="best"></span></span><span class="chip"><svg><use href="#flag"/></svg>1 500 м</span></div>
  <div class="instruction"><h2>Наклоняй голову</h2><p>Обгоняй машины и собирай молнии</p></div>
@@ -72,6 +75,6 @@
 <script src="../../games.js?v=4"></script>
 <script src="../nav.js"></script>
 <script src="../arcade-audio.js"></script>
-<script src="scene.js"></script>
-<script src="race.js?v=2"></script>
+<script src="scene.js?v=wide1"></script>
+<script src="race.js?v=wide1"></script>
 </body></html>
