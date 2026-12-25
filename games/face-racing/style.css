@@ -65,6 +65,12 @@ dialog::backdrop{background:#09051ac9}
 dialog h2{font-size:22px}dialog p{margin:14px 0;color:#e1dcf0;font-weight:600;line-height:1.5;font-size:15px}dialog button{width:100%}
 #tuneTitle{font-size:clamp(17px,4.6vw,21px);margin-bottom:20px}
 .setting-row{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:6px}
+#filterRow{padding:12px 0;margin-bottom:12px;border-top:var(--line);gap:14px;cursor:pointer}
+#filterRow small{display:block;color:#c7bcdf;font:600 13px/1.4 Manrope,Arial,sans-serif;margin-top:4px}
+#adaptive{appearance:none;flex:none;width:46px;height:26px;margin:0;padding:3px;background:#64587e;border-radius:20px;cursor:pointer}
+#adaptive:before{content:'';display:block;width:20px;height:20px;background:white;border-radius:50%}
+#adaptive:checked{background:var(--lime)}
+#adaptive:checked:before{transform:translateX(20px);background:var(--ink)}
 .limits,#trialText{font-size:13px;color:#c7bcdf}
 #level{color:var(--lime);font-weight:800;font-variant-numeric:tabular-nums}
 #sensitivity{display:block;width:100%;margin:2px 0;height:34px;cursor:pointer;accent-color:var(--lime);touch-action:pan-y}
@@ -130,6 +136,7 @@ footer{font-size:11px;margin-top:10px}.chip{padding:4px 9px;min-height:30px}
  #actions:has(#retry:not([hidden])){width:min(310px,90vw)}
  #settings{padding:14px 18px;max-height:96dvh}
  #settings p,#tuneTitle{margin:5px 0}
+ #filterRow{padding:5px 0;margin-bottom:4px}
  #trial{padding:4px 10px;margin-bottom:8px}
  #settings button{min-height:36px}
 }

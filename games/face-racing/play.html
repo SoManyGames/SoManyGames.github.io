@@ -6,7 +6,7 @@
 <title>Face Racing — гонки наклонами головы · SoManyGames</title>
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css?v=bar1">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=track1">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -21,7 +21,7 @@
 <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21 3 12C-2 5 6 0 12 6c6-6 14-1 9 6z"/></symbol>
 </defs></svg>
 <nav class="game-nav" data-game-nav="face-racing" aria-label="Меню игр">
-  <button id="tune" aria-label="Чувствительность руля" title="Чувствительность руля" aria-haspopup="dialog">
+  <button id="tune" aria-label="Настройки руля" title="Настройки руля" aria-haspopup="dialog">
    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
   </button>
   <button id="sound" aria-label="Звук"></button>
@@ -61,11 +61,15 @@
 <footer id="notice" role="status"></footer>
 </main>
 <dialog id="settings" aria-labelledby="tuneTitle">
- <h2 id="tuneTitle">Чувствительность руля</h2>
+ <h2 id="tuneTitle">Настройки руля</h2>
  <div class="setting-row"><label for="sensitivity">Чувствительность</label><output id="level" for="sensitivity"></output></div>
  <input type="range" min="1" max="10" step="1" value="6" id="sensitivity" aria-describedby="turnHint" autofocus>
  <div class="setting-row limits"><span>Ниже</span><span>Выше</span></div>
  <p id="turnHint"></p>
+ <label id="filterRow" class="setting-row">
+  <span>Адаптивное сглаживание<small>Меньше дрожания в покое, быстрее отклик при резком наклоне.</small></span>
+  <input type="checkbox" role="switch" id="adaptive">
+ </label>
  <div id="trial" hidden>
   <div class="track"><i></i><i></i><i></i><b id="trialCursor"></b></div>
   <p id="trialText">Наклони голову и проверь отклик</p>
@@ -86,5 +90,5 @@
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
 <script src="scene.js?v=flow1"></script>
-<script type="module" src="race.js?v=2"></script>
+<script type="module" src="race.js?v=track1"></script>
 </body></html>

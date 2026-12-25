@@ -1,6 +1,7 @@
 import {Calibration,drive,edge,points,race} from './endless.js?v=tilt1';
 import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt1';
-import {faceScanner,laneAngles,smoothTilt} from '../head-control.js?v=1';
+import {laneAngles,smoothTilt,steering} from '../head-control.js?v=1';
+import {makeTracker,racingScanner,TiltFilter} from './tracking.js?v=1';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const params=new URLSearchParams(window.frameElement?parent.location.search:location.search);
@@ -9,7 +10,7 @@ const storage=wheelMode?'smg-face-racing-wheel':'smg-face-racing';
 const key=storage+'-best';
 const scene=makeScene($('road'),wheelMode),sound=arcadeAudio($('sound'));
 const calibration=new Calibration();
-const video=$('video'),camera=faceScanner(video);
+const video=$('video'),camera=racingScanner(video),filter=new TiltFilter();
 let state='menu',stream=null,model,loader,token=0,painted=false,best=0;
 let lastFrame=0,lastSeen=0,lastTick=0,zero=0,steer=0;
 let countdown=0,shown=-1,noticeTimer,fromPause=false;
@@ -21,6 +22,15 @@ if(wheelMode){
 }
 try{best=Number(localStorage.getItem(key))||0}catch{}
 const settings=$('settings'),sensitivity=$('sensitivity');
+const adaptive=$('adaptive'),filterKey=storage+'-filter';
+$('filterRow').hidden=wheelMode;
+try{adaptive.checked=localStorage.getItem(filterKey)==='adaptive'}catch{}
+const variant=params.get('filter');
+if(variant==='classic'||variant==='adaptive')adaptive.checked=variant==='adaptive';
+adaptive.onchange=()=>{
+ filter.reset();
+ try{localStorage.setItem(filterKey,adaptive.checked?'adaptive':'classic')}catch{}
+};
 const sensitivityKey=storage+'-sensitivity';
 const angles=wheelMode?wheelAngles:laneAngles;
 try{
@@ -83,7 +93,7 @@ function resetButtons(){
  $('cursor').style.left='50%';
 }
 function align(resume){
- fromPause=resume;calibration.reset();steer=0;lastSeen=0;state='align';resetButtons();
+ fromPause=resume;calibration.reset();filter.reset();steer=0;lastSeen=0;state='align';resetButtons();
  show('preview',true);$('preview').classList.add('large');
  message('Калибровка','Смотри прямо','Помести лицо в центр камеры');
  show('calibration',true);$('calibration').value=0;
@@ -105,8 +115,10 @@ async function startCamera(){
  resetButtons();state='loading';say('guide','Подключение камеры');
  message('Face Racing','Разреши камеру','Смотри прямо в объектив');
  try{
-  const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
-  if(!loader)loader=import('../morgni/face-v1.js').then(m=>m.engine()).catch(()=>{loader=null;return null});
+  const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:60}},audio:false});
+  if(!loader)loader=import('../morgni/face-v1.js')
+   .then(m=>makeTracker(m.engine,$('road').dataset.renderer==='webgl2'))
+   .catch(()=>{loader=null;return null});
   const result=await request;
   if(current!==token){result.getTracks().forEach(t=>t.stop());return}
   stream=result;video.srcObject=result;show('preview',true);await video.play();
@@ -191,6 +203,7 @@ function simulate(dt){
  if(game.hearts===0)gameOver();
 }
 function angleInput(angle,now){
+ if(now-lastSeen>300)filter.reset();
  const dt=clamp((now-lastSeen)/1000,.008,.15);
  if(angle!==null)lastSeen=now;
  if(state==='align'){
@@ -201,11 +214,16 @@ function angleInput(angle,now){
  if(state==='lost')begin(true);
  const degrees=angles[sensitivity.valueAsNumber-1];
  if(wheelMode){steer=wheelInput(angle-zero,degrees);return}
- steer=smoothTilt(steer,angle-zero,degrees,dt);
+ steer=adaptive.checked?steering(filter.sample(angle-zero,dt),degrees):smoothTilt(steer,angle-zero,degrees,dt);
 }
 function scan(now){
  if(!stream)return;
- const angle=camera.scan(model,now);
+ let angle;
+ try{angle=camera.scan(model,now)}
+ catch(error){
+  loader=model=null;
+  throw error;
+ }
  if(angle!==undefined)angleInput(angle,now);
 }
 function frame(now){
