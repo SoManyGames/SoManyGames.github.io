@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 637 117">
+  <defs>
+    <path id="o" fill-rule="evenodd" d="M0 17 14 3H58L66 11V69L52 83H8L0 75ZM22 25V64H40L44 60V22H26Z"/>
+    <g id="word" transform="translate(85 7) skewX(-15)">
+      <g fill="#fffbed">
+        <path d="M0 83V3H28L40 36 53 3H80V83H58V42L45 69H34L22 42V83Z"/>
+        <use xlink:href="#o" x="85"/>
+        <path d="M157 3H224V23H202V83H179V23H157Z"/>
+        <use xlink:href="#o" x="230"/>
+      </g>
+      <g fill="#d7ff45">
+        <path d="M317 3H340V63H374V83H317ZM380 3H403V83H380ZM409 3H431L453 42V3H475V83H454L431 45V83H409ZM481 3H542V22H504V34H535V51H504V64H542V83H481Z"/>
+      </g>
+    </g>
+  </defs>
+  <path fill="#10212b" d="M20 14H115L86 95H17L74 79L90 67 0 53 91 45Z"/>
+  <path fill="#fffbed" d="M36 21H90L88 31ZM20 53H83L80 60Z"/>
+  <use xlink:href="#word" stroke="#10212b" stroke-width="16" stroke-linejoin="round" y="11"/>
+  <use xlink:href="#word" stroke="#10212b" stroke-width="14" stroke-linejoin="round"/>
+  <use xlink:href="#word" />
+</svg>

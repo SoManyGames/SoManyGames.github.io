@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Moto Line · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4Q5 1 8 3L21 11Q23 12 21 14L8 22Q5 23 5 20Z"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path fill="currentColor" d="M5 2h14v2h4v3q0 6-7 7l-2.5 2v3H18v3H6v-3h4.5v-3L8 14Q1 13 1 7V4h4Zm0 4H3q0 5 3.5 5.5ZM19 6l-1.5 5.5Q21 11 21 6Z" fill-rule="evenodd"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22L3 13C-5 5 5-3 12 5C19-3 29 5 21 13Z"/></symbol>
+  <symbol id="rise" viewBox="0 0 24 24"><path d="M3 19L19 4M6 4H20V18" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<nav class="game-nav" data-game-nav="moto-line" aria-label="Меню игр">
+  <button id="tune" aria-label="Чувствительность" title="Чувствительность" aria-haspopup="dialog">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+  </button>
+  <button id="sound" aria-label="Звук"></button>
+  <button id="help" aria-label="Как играть" title="Как играть" aria-haspopup="dialog">?</button>
+</nav>
+<main id="stage" data-state="menu">
+  <canvas id="valley" aria-label="Мотоцикл на горной трассе"></canvas>
+  <section id="intro">
+    <div class="record chip"><svg><use href="#cup"/></svg>Рекорд <b id="best">0 м</b></div>
+    <div class="heading">
+      <h1><img src="logo.svg" alt="Moto Line"></h1>
+      <p>Рисуй трассу наклонами головы</p>
+    </div>
+    <div class="launch">
+      <button id="start" data-game-start class="primary"><svg aria-hidden="true"><use href="#play"/></svg>Старт</button>
+      <div class="tips"><span><svg class="down"><use href="#rise"/></svg>Влево — спуск</span><span>Вправо — подъём<svg><use href="#rise"/></svg></span></div>
+    </div>
+  </section>
+  <section id="hud" hidden>
+    <div class="stats chip">
+      <b id="distance">0 м</b>
+      <div id="hearts"><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg></div>
+    </div>
+    <div id="speed" class="chip"></div>
+    <div id="buffs"><span class="chip" id="boost" hidden>Турбо</span><span class="chip" id="shield" hidden>Щит</span></div>
+    <button id="pause" class="chip" aria-label="Пауза" title="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke="currentColor" stroke-width="5"/></svg></button>
+    <div id="gauge">
+      <button id="lower" aria-label="Спуск"><svg class="down"><use href="#rise"/></svg>Спуск</button>
+      <div id="meter"><i></i><b id="needle"></b></div>
+      <button id="raise" aria-label="Подъём">Подъём<svg><use href="#rise"/></svg></button>
+    </div>
+  </section>
+  <div id="flash" hidden></div>
+  <div id="count" hidden></div>
+  <div id="shade" hidden>
+    <section class="panel" role="status">
+      <h2 id="title"></h2>
+      <div id="holder"></div>
+      <p id="subtitle"></p>
+      <progress id="calibration" aria-label="Калибровка" value="0" max="1" hidden></progress>
+      <div class="actions">
+        <button id="resume" class="primary">Продолжить</button>
+        <button id="retry">Заново</button>
+        <button id="fallback" class="primary">Без камеры</button>
+        <button id="exit">К старту</button>
+      </div>
+    </section>
+  </div>
+  <video id="video" muted playsinline hidden></video>
+</main>
+<dialog id="settings" aria-labelledby="settingTitle">
+  <h2 id="settingTitle">Чувствительность</h2>
+  <label for="sensitivity">Наклон головы <b id="level"></b></label>
+  <input type="range" min="1" max="10" value="5" id="sensitivity" aria-describedby="hint">
+  <p id="hint"></p>
+  <label class="check"><input id="reverse" type="checkbox"> Поменять направления местами</label>
+  <button class="primary" id="apply">Готово</button>
+</dialog>
+<dialog id="how" aria-labelledby="howTitle">
+  <h2 id="howTitle">Как играть</h2>
+  <p>Поставь камеру перед собой и смотри прямо. Дождись заполнения шкалы.</p>
+  <p id="guide"></p>
+  <p>Светящаяся точка рисует дорогу впереди байка. Пунктир показывает продолжение. На вершине байк может взлететь.</p>
+  <p>Объезжай полосатые барьеры. Молния даёт ускорение, щит защищает от одного удара. У тебя три жизни.</p>
+  <p>Без камеры удерживай кнопки внизу экрана или стрелки на клавиатуре. Пробел ставит заезд на паузу.</p>
+  <div class="actions"><button id="close" class="primary">Понятно</button><button id="manual" data-game-start>Без камеры</button></div>
+</dialog>
+<script src="../../games.js?v=10"></script>
+<script src="../nav.js?v=play1"></script>
+<script src="../arcade-audio.js?v=3"></script>
+<script type="module" src="game.js?v=1"></script>
+</body>
+</html>

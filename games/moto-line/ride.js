@@ -1,0 +1,204 @@
+// Metres, seconds, positive Y up. The pen adds samples only ahead of the front wheel.
+export const step = 1 / 120, spacing = .075, lead = 3.15, limit = 2.8;
+export const radius = .34, axle = .72, extension = .39, gateWidth = 1.65;
+const gravity = 9.81, spring = 52, travel = .255, inertia = .46, maxSlope = .62;
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+export function inclination(angle, fullTilt) {
+  // Leave a small dead zone for face landmark noise at rest.
+  const fraction = clamp((Math.abs(angle) - 1) / (fullTilt - 1), 0, 1);
+  return fraction ? Math.sign(angle) * fraction : 0;
+}
+
+export function ride(random = Math.random) {
+  const bike = {
+    x: 0, y: radius + extension - gravity / (2 * spring),
+    vx: 4.65, vy: 0, pitch: 0, spin: 0, contact: true,
+    wheels: [-axle, axle].map(x => ({ x, y: radius, rotation: 0, rate: 0, grounded: true }))
+  };
+  const first = -160;
+  const path = { first, heights: Array(Math.round(lead / spacing) - first + 1).fill(0), slope: 0 };
+  const game = {
+    bike, path, random, time: 0, hearts: 3, collected: 0, boost: 0, shield: false,
+    invincible: 0, objects: [], next: 12.5, index: 0, ground: true
+  };
+  populate(game);
+  return game;
+}
+
+export function surface(path, x) {
+  const u = clamp(x / spacing - path.first, 0, path.heights.length - 1);
+  const i = Math.min(Math.floor(u), path.heights.length - 2);
+  const a = path.heights[i], b = path.heights[i + 1];
+  return { y: a + (b - a) * (u - i), slope: (b - a) / spacing };
+}
+
+export function pen(path) {
+  return { x: (path.first + path.heights.length - 1) * spacing, y: path.heights.at(-1), slope: path.slope };
+}
+
+function draw(path, end, input) {
+  let { x, y, slope } = pen(path);
+  const target = maxSlope * clamp(input, -1, 1);
+  while (x < end) {
+    // Limit curvature and round off the crests at both height limits.
+    const room = limit - Math.sign(target) * y;
+    const goal = target * clamp(room / .85, 0, 1);
+    slope += clamp((goal - slope) * .16, -.038, .038);
+    if (Math.abs(slope) < .001) slope = 0;
+    y = clamp(y + spacing * slope, -limit, limit);
+    path.heights.push(y);
+    x += spacing;
+  }
+  path.slope = slope;
+  if (end - path.first * spacing > 24) {
+    path.heights.splice(0, 80);
+    path.first += 80;
+  }
+}
+
+export function projection(path, input) {
+  const tip = pen(path);
+  const ahead = { first: path.first + path.heights.length - 1, heights: [tip.y], slope: tip.slope };
+  draw(ahead, tip.x + 4.4, input);
+  return ahead.heights;
+}
+
+// The shock absorbers move along the local vertical of the frame. Measure the
+// clearance of a round tyre along the terrain normal, not just at its bottom.
+function suspension(b, path, i) {
+  const c = Math.cos(b.pitch), s = Math.sin(b.pitch), fork = i ? axle : -axle;
+  const x = b.x + c * fork + s * extension, y = b.y + s * fork - c * extension;
+  const road = surface(path, x);
+  const norm = Math.hypot(1, road.slope);
+  const nx = -road.slope / norm, ny = 1 / norm;
+  const alignment = Math.max(.45, c * ny - s * nx);
+  const depth = (radius - (y - road.y) * ny) / alignment;
+  const compression = clamp(depth, 0, travel);
+  const rx = x - b.x - s * compression, ry = y - b.y + c * compression;
+  const moment = rx * ny - ry * nx;
+  const velocity = (b.vx * nx + b.vy * ny + b.spin * moment) / alignment;
+  const force = depth > 0 ? Math.max(0, spring * compression - 7.4 * velocity) : 0;
+  return { nx, ny, moment, force, rx, ry, depth };
+}
+
+// A hard landing may use up the suspension travel. Transfer the remaining
+// impulse to the frame at the axle, so the wheel cannot pass through the tank.
+function bumpStop(b, path, i) {
+  const { nx, ny, moment, depth } = suspension(b, path, i);
+  if (depth <= travel) return;
+  const mass = 1 / (1 + moment * moment / inertia);
+  const impulse = Math.max(0, -(b.vx * nx + b.vy * ny + b.spin * moment)) * mass;
+  b.vx += nx * impulse;
+  b.vy += ny * impulse;
+  b.spin += moment * impulse / inertia;
+  const correction = (depth - travel) * mass;
+  b.y += correction * ny;
+  b.pitch += correction * moment / inertia;
+}
+
+function move(b, path, boost) {
+  let ax = 0, ay = -gravity, torque = 0, load = 0;
+  let tx = 1, ty = 0;
+  for (let i = 0; i < 2; i++) {
+    const { nx, ny, force, moment } = suspension(b, path, i);
+    ax += nx * force;
+    ay += ny * force;
+    torque += moment * force;
+    if (force > 0 && !load) { tx = ny; ty = -nx }
+    load += force;
+  }
+  // Traction vanishes in flight. Hill starts and braking transfer weight.
+  if (load) {
+    const cruise = 5.25 + 1.6 * Math.min(1, b.x / 480) + (boost ? 1.45 : 0);
+    const drive = clamp((cruise - (b.vx * tx + b.vy * ty)) * 4 + gravity * ty * .72,
+      -Math.min(7, load * .65), Math.min(9, load * .95));
+    ax += drive * tx;
+    ay += drive * ty;
+    torque += .36 * drive;
+  } else {
+    // The rider shifts forward in the air to bring the front wheel down.
+    torque -= b.pitch * 2.3 + .24;
+  }
+  b.spin += (torque / inertia - b.spin * (load ? 1.6 : 3.5)) * step;
+  b.pitch = clamp(b.pitch + b.spin * step, -.96, .96);
+  b.vx += ax * step;
+  b.vy += ay * step;
+  b.x += b.vx * step;
+  b.y += b.vy * step;
+  bumpStop(b, path, 0);
+  bumpStop(b, path, 1);
+  b.contact = false;
+  for (let i = 0; i < 2; i++) {
+    const w = b.wheels[i];
+    const { rx, ry, depth, ny } = suspension(b, path, i);
+    w.x = b.x + rx;
+    // At full compression the remaining travel is taken up by the tyre.
+    w.y = b.y + ry + Math.max(0, depth - travel) * ny;
+    w.grounded = depth > 0;
+    b.contact ||= w.grounded;
+    if (w.grounded) w.rate = Math.hypot(b.vx, b.vy) / radius;
+    w.rotation += w.rate * step;
+  }
+}
+
+// Place a pickup on the safe side of each obstacle. Keep the first pair
+// predictable, then vary both the clearance and the distance between gates.
+function populate(g) {
+  while (g.next < g.bike.x + 48) {
+    const up = g.ground, x = g.next;
+    const difficulty = Math.min(1, g.index / 18);
+    const height = g.index < 2 ? .4 : .3 + g.random() * (.65 + difficulty * .6);
+    const edge = up ? height : 1.6 - height;
+    const kind = g.index % 5 === 2 ? 'shield' : 'bolt';
+    g.objects.push({ kind, x: x - 1.8, y: edge + (up ? 1.78 : -1.78) },
+      { kind: 'gate', x, edge, up });
+    g.next += 13.7 + g.random() * 2.8 - difficulty * 2.4;
+    g.index++;
+    if (g.index < 3 || g.random() < .76) g.ground = !up;
+  }
+}
+
+function touches(item, x, y, r) {
+  if (item.kind !== 'gate') return Math.hypot(item.x - x, item.y - y) < r + .42;
+  const dx = Math.max(0, Math.abs(x - item.x) - gateWidth / 2);
+  const dy = Math.max(0, item.up ? y - item.edge : item.edge - y);
+  return dx * dx + dy * dy < r * r;
+}
+
+function hit(item, b) {
+  const c = Math.cos(b.pitch), s = Math.sin(b.pitch);
+  return b.wheels.some(w => touches(item, w.x, w.y, radius * .94))
+    || touches(item, b.x, b.y, .37)
+    || touches(item, b.x - .2 * c - .35 * s, b.y - .2 * s + .35 * c, .29)
+    || touches(item, b.x + .14 * c - .76 * s, b.y + .14 * s + .76 * c, .235);
+}
+
+export function advance(g, input) {
+  if (!g.hearts) return;
+  g.time += step;
+  g.boost = Math.max(0, g.boost - step);
+  g.invincible = Math.max(0, g.invincible - step);
+  const b = g.bike;
+  move(b, g.path, g.boost > 0);
+  draw(g.path, b.x + lead, input);
+  populate(g);
+  while (g.objects[0].x < b.x - 16) g.objects.shift();
+  for (const item of g.objects) {
+    if (item.used || item.x < b.x - 2 || item.x > b.x + 2 || !hit(item, b)) continue;
+    item.used = true;
+    if (item.kind !== 'gate') {
+      g.collected++;
+      if (item.kind === 'bolt') g.boost = 2.3;
+      else g.shield = true;
+      return item.kind;
+    }
+    if (g.invincible) continue;
+    g.invincible = 1.25;
+    if (g.shield) { g.shield = false; return 'block' }
+    g.hearts--;
+    g.boost = 0;
+    b.vx *= .68;
+    return 'crash';
+  }
+}
