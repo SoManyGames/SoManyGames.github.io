@@ -6,7 +6,7 @@
 <title>Face Racing — гонки наклонами головы · SoManyGames</title>
 <link rel="stylesheet" href="../../assets/fonts.css">
 <link rel="stylesheet" href="../nav.css?v=bar1">
-<link rel="stylesheet" href="style.css?v=track1">
+<link rel="stylesheet" href="style.css?v=track2">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -37,6 +37,7 @@
 <div id="hud" hidden>
  <div class="top"><div class="chip"><span id="hearts"></span><span id="points">0</span></div><div class="chip" id="meters"></div></div>
  <div id="bonus" hidden></div>
+ <div id="stats" hidden></div>
  <div class="speed"><b id="speed"></b> км/ч</div>
 </div>
 <div id="shade" hidden>
@@ -68,7 +69,7 @@
  <p id="turnHint"></p>
  <label id="filterRow" class="setting-row">
   <span>Адаптивное сглаживание<small>Меньше дрожания в покое, быстрее отклик при резком наклоне.</small></span>
-  <input type="checkbox" role="switch" id="adaptive">
+  <input type="checkbox" role="switch" id="adaptive" checked>
  </label>
  <div id="trial" hidden>
   <div class="track"><i></i><i></i><i></i><b id="trialCursor"></b></div>
@@ -90,5 +91,5 @@
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
 <script src="scene.js?v=flow1"></script>
-<script type="module" src="race.js?v=track1"></script>
+<script type="module" src="race.js?v=track2"></script>
 </body></html>

@@ -100,8 +100,11 @@ export function racingScanner(video){
     callback=video.requestVideoFrameCallback(onFrame);
    }
    const current=callback===undefined?video.currentTime:frame;
-   // Leave time for the road renderer on slower devices. Never queue old frames.
-   if(current===lastFrame||now-lastScan<(cost>10?32:16))return;
+   // A 60 Hz camera on a 144 Hz display can deliver two frames just 13.9 ms apart.
+   // Trust video frame callbacks. Only pace polling or slow inference by wall time.
+   if(current===lastFrame)return;
+   const interval=cost>14?32:callback===undefined?16:0;
+   if(now-lastScan<interval)return;
    lastFrame=current;lastScan=now;
    const start=performance.now();
    const k=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));

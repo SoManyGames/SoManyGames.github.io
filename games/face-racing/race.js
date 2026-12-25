@@ -1,11 +1,11 @@
 import {Calibration,drive,edge,points,race} from './endless.js?v=tilt1';
-import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt1';
+import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt2';
 import {laneAngles,smoothTilt,steering} from '../head-control.js?v=1';
-import {makeTracker,racingScanner,TiltFilter} from './tracking.js?v=1';
+import {makeTracker,racingScanner,TiltFilter} from './tracking.js?v=2';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const params=new URLSearchParams(window.frameElement?parent.location.search:location.search);
-const wheelMode=params.get('steering')==='wheel';
+const wheelMode=window.frameElement?.dataset.variant==='v2'||params.get('steering')==='wheel';
 const storage=wheelMode?'smg-face-racing-wheel':'smg-face-racing';
 const key=storage+'-best';
 const scene=makeScene($('road'),wheelMode),sound=arcadeAudio($('sound'));
@@ -16,15 +16,14 @@ let lastFrame=0,lastSeen=0,lastTick=0,zero=0,steer=0;
 let countdown=0,shown=-1,noticeTimer,fromPause=false;
 if(wheelMode){
  const chip=document.querySelector('#intro .chip:last-child');
- chip.innerHTML='<svg><use href="#wheelIcon"/></svg>Новый руль';
- document.querySelector('.instruction p').textContent='Держи наклон, чтобы смещаться в сторону';
+ chip.innerHTML='<svg><use href="#wheelIcon"/></svg>Руль V2';
+ document.querySelector('.instruction p').textContent='Держи наклон для поворота. Выпрямись, чтобы ехать прямо.';
  say('steeringHelp','Пока голова наклонена, машина продолжает смещаться в эту сторону. Чем сильнее наклон, тем быстрее смещение. Выпрями голову, чтобы ехать прямо на новом месте.');
 }
 try{best=Number(localStorage.getItem(key))||0}catch{}
 const settings=$('settings'),sensitivity=$('sensitivity');
 const adaptive=$('adaptive'),filterKey=storage+'-filter';
-$('filterRow').hidden=wheelMode;
-try{adaptive.checked=localStorage.getItem(filterKey)==='adaptive'}catch{}
+try{adaptive.checked=localStorage.getItem(filterKey)!=='classic'}catch{}
 const variant=params.get('filter');
 if(variant==='classic'||variant==='adaptive')adaptive.checked=variant==='adaptive';
 adaptive.onchange=()=>{
@@ -133,7 +132,27 @@ async function startCamera(){
   menu(e.name==='NotAllowedError'?'Разреши доступ к камере в браузере.':e.message==='model'?'Не загрузилась модель. Попробуй ещё раз.':'Камера недоступна. Проверь подключение.');
  }
 }
+// Optional local diagnostics. Only count frames in active play.
+const stats=params.get('stats')==='1'?$('stats'):null;
+let windowStart,frames=0,scans=0,scanMs=0;
+function measureFrame(now,duration){
+ if(windowStart===undefined){windowStart=now;return}
+ frames++;
+ if(duration!==undefined){scans++;scanMs+=duration}
+ const elapsed=now-windowStart;
+ if(elapsed<1000)return;
+ const rate=count=>Math.round(count*1000/elapsed);
+ stats.textContent='Игра  '+rate(frames)+' FPS\nНаклон  '+rate(scans)+'/с\nОбработка  '+(scans?Math.round(scanMs/scans)+' мс':'—');
+ stats.hidden=false;
+ windowStart=now;
+ frames=scans=scanMs=0;
+}
 function begin(resume){
+ if(stats){
+  stats.hidden=true;
+  windowStart=undefined;
+  frames=scans=scanMs=0;
+ }
  state='count';countdown=resume?2.4:3;shown=-1;
  show('calibration',false);show('retry',false);show('restart',true);
  $('preview').classList.remove('large');show('shade',false);show('hud',true);
@@ -213,17 +232,20 @@ function angleInput(angle,now){
  if(angle===null){if(wheelMode)steer=0;return}
  if(state==='lost')begin(true);
  const degrees=angles[sensitivity.valueAsNumber-1];
- if(wheelMode){steer=wheelInput(angle-zero,degrees);return}
+ if(wheelMode){steer=wheelInput(angle-zero,degrees,adaptive.checked?filter:null,dt);return}
  steer=adaptive.checked?steering(filter.sample(angle-zero,dt),degrees):smoothTilt(steer,angle-zero,degrees,dt);
 }
 function scan(now){
  if(!stream)return;
+ const measuring=stats&&state==='play'&&!settings.open;
+ const start=measuring?performance.now():0;
  let angle;
  try{angle=camera.scan(model,now)}
  catch(error){
   loader=model=null;
   throw error;
  }
+ if(measuring)measureFrame(now,angle===undefined?undefined:performance.now()-start);
  if(angle!==undefined)angleInput(angle,now);
 }
 function frame(now){

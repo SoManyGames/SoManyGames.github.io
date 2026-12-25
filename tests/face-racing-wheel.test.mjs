@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { edge, race, speedAt } from '../games/face-racing/endless.js';
 import { driveWheel, wheelAngles, wheelInput } from '../games/face-racing/wheel.js';
+import { TiltFilter } from '../games/face-racing/tracking.js';
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' ≠ '+expected);
 const lock=wheelAngles[5];
@@ -23,6 +24,25 @@ test('Слабый наклон ведёт машину в сторону всё
   assert.equal(g.x,stopped);
   hold(g,-sign*1.5);
   assert.ok(Math.abs(g.x)<Math.abs(stopped));
+ }
+});
+
+test('V2 с адаптивным фильтром сразу выпрямляет руль и сохраняет положение машины',()=>{
+ for(const hz of [30,60]){
+  const g=race(),filter=new TiltFilter(),dt=1/hz;
+  const tick=a=>driveWheel(g,dt,wheelInput(a,lock,filter,dt),.75);
+  for(let i=0;i<hz;i++)tick(-1.5);
+  const left=g.x;
+  assert.ok(left<-.2);
+  for(let i=0;i<hz;i++)tick(-1.5);
+  const stopped=g.x;
+  assert.ok(stopped<left-.2);
+  for(const a of [-.4,0,.2,0])tick(a);
+  assert.equal(g.turn,0);
+  assert.equal(g.x,stopped);
+  tick(1.5);
+  assert.ok(g.x>stopped);
+  assert.ok(wheelInput(-1,lock,filter,dt)<=0);
  }
 });
 

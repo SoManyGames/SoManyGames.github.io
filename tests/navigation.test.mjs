@@ -22,7 +22,7 @@ test('На стартовом экране каждой игры одна кно
   }
 });
 
-for (const id of ['star-rush', 'moto-line']) {
+for (const id of ['star-rush', 'moto-line', 'face-racing']) {
   test(id + ' V2 открывается по отдельной ссылке с тем же каталогом и плеером', () => {
     const page = read('games/' + id + '/v2/index.html');
     assert.ok(page.includes('href="../../' + playerStyle + '"'));

@@ -2,9 +2,19 @@ import {advance,edge} from './endless.js?v=tilt1';
 
 // Degrees of head roll for full lock.
 export const wheelAngles=[25,20,16,13,10,8,7,6,4.5,3];
-export function wheelInput(degrees,fullLock){
+export function wheelInput(degrees,fullLock,filter,dt){
  // Ignore small movements around the calibrated neutral, then ease into steering.
  const neutral=.5;
+ // Stop immediately at neutral, even if the filter still remembers a turn.
+ if(Math.abs(degrees)<=neutral){
+  filter?.reset();
+  return 0;
+ }
+ if(filter){
+  const smoothed=filter.sample(degrees,dt);
+  if(smoothed*degrees<0){filter.reset();return 0}
+  degrees=smoothed;
+ }
  const x=Math.min(1,Math.max(0,(Math.abs(degrees)-neutral)/(fullLock-neutral)));
  return x===0?0:Math.sign(degrees)*x*(.55+.45*x);
 }

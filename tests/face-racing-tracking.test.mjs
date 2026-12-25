@@ -83,8 +83,9 @@ test('Камера обрабатывает 60 разных кадров без 
  assert.equal(camera.scan(model,0),undefined);
  for(let i=1;i<=60;i++){
   notify(null,{mediaTime:i/60});
-  assert.equal(camera.scan(model,i*1000/60),0);
-  assert.equal(camera.scan(model,i*1000/60+1),undefined);
+  const now=Math.ceil(i*144/60)*1000/144;
+  assert.equal(camera.scan(model,now),0);
+  assert.equal(camera.scan(model,now+1),undefined);
  }
  assert.equal(calls,60);
  camera.reset();
