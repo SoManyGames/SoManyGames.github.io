@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { edge, race, speedAt } from '../games/face-racing/endless.js';
-import { driveWheel, phoneRoll, wheelAngles, wheelInput } from '../games/face-racing/wheel.js';
+import { driveWheel, wheelAngles, wheelInput } from '../games/face-racing/wheel.js';
 
 const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' ≠ '+expected);
 const lock=wheelAngles[5];
@@ -65,18 +65,4 @@ test('Быстрый манёвр успевает сменить полосу, 
  other.distance=87;
  assert.equal(driveWheel(other,.04,0,.75),'crash');
  assert.equal(other.hearts,2);
-});
-
-test('Датчик отслеживает опускание правого и левого края при развороте экрана',()=>{
- for(const sign of [-1,1]){
-  close(phoneRoll(0,sign*8,0),sign*8);
-  close(phoneRoll(0,sign*8,180),-sign*8);
-  close(phoneRoll(sign*8,-60,90),sign*8);
-  close(phoneRoll(sign*8,60,270),-sign*8);
-  close(phoneRoll(sign*8,60,-90),-sign*8);
-  close(phoneRoll(90,sign*85,0),0);
- }
- assert.equal(phoneRoll(null,0,0),null);
- assert.equal(phoneRoll(0,null,0),null);
- assert.equal(phoneRoll(4,NaN,90),null);
 });

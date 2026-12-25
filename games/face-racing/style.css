@@ -134,21 +134,4 @@ footer{font-size:11px;margin-top:10px}.chip{padding:4px 9px;min-height:30px}
  #actions:has(#retry:not([hidden])) button:not(.circle){font-size:13px;padding:0 7px}
  #actions:has(#retry:not([hidden])) button:not(.circle) svg{display:none}
 }
-#actions:has(#phone:not([hidden])){
- display:grid;grid-template-columns:1fr 1.15fr auto;gap:clamp(5px,1.4vw,10px)
-}
-#actions:has(#phone:not([hidden])) button{padding:0 6px;gap:5px;font-size:clamp(13px,3.55vw,16px)}
-#phone{background:var(--glass);color:var(--lime);border-color:var(--lime)}
-#phone:hover{background:#332750}
-@media(orientation:landscape),(min-width:740px){
- #actions:has(#phone:not([hidden])){width:min(47vw,410px)}
- #actions:has(#phone:not([hidden])) button{font-size:clamp(13px,1.8vw,16px)}
-}
-@media(max-width:385px),(orientation:landscape) and (max-width:780px){
- #actions:has(#phone:not([hidden])) button{font-size:13px;padding:0 7px}
- #actions:has(#phone:not([hidden])) #demo svg{display:none}
-}
-@media(max-width:345px),(orientation:landscape) and (max-width:640px){
- #actions:has(#phone:not([hidden])) button svg{display:none}
-}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
