@@ -11,5 +11,17 @@ const games = [
     players: '1 игрок',
     controls: 'Мимика',
     badge: 'Новинка'
+  },
+  {
+    id: 'pautina',
+    title: 'Паутина',
+    aliases: ['Паутина AR', 'Web shooter'],
+    url: './games/pautina/',
+    cover: './assets/pautina.jpg',
+    description: 'Наведи кисть на цель и согни средний и безымянный пальцы, чтобы выстрелить паутиной!',
+    genre: 'На меткость',
+    players: '1 игрок',
+    controls: 'Жесты',
+    badge: 'Демо'
   }
 ];
