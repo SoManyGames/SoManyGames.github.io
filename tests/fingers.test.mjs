@@ -1,15 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Gesture, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
+import { Gesture, MAX_ANSWER, TOTAL, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
 
-test('В раунде все ответы от 1 до 10, первые два можно показать одной рукой', () => {
+test('Десять разных примеров в пределах пяти, каждый ответ встречается дважды', () => {
+  assert.equal(MAX_ANSWER, 5);
+  assert.equal(TOTAL, 10);
   for (let i = 0; i < 500; i++) {
     const tasks = questions();
+    assert.equal(tasks.length, TOTAL);
     assert.ok(tasks[0].answer < 5); // Стартовый жест с пятью пальцами ещё удерживается.
-    assert.ok(tasks[1].answer <= 5);
-    assert.deepEqual(tasks.map(t => t.answer).sort((a, b) => a - b), [1,2,3,4,5,6,7,8,9,10]);
+    assert.equal(new Set(tasks.map(t => t.left + t.sign + t.right)).size, TOTAL);
+    assert.equal(tasks.filter(t => t.sign === '+').length, 5);
+    assert.equal(tasks.filter(t => t.sign === '−').length, 5);
+    assert.deepEqual(tasks.map(t => t.answer).sort(), [1,1,2,2,3,3,4,4,5,5]);
+    let previous = 5;
     for (const { left, sign, right, answer } of tasks) {
-      assert.ok(left > 0 && right > 0);
+      assert.notEqual(answer, previous);
+      previous = answer;
+      assert.ok(left > 0 && left <= 5 && right > 0 && right <= 5);
       assert.equal(sign === '+' ? left + right : left - right, answer);
     }
   }
@@ -74,32 +82,32 @@ test('Открытая ладонь запускает игру за 500 мс и
   for (let t = 900; t <= 4100; t += 200) assert.equal(gesture.update(5, t, 3), 0);
 });
 
-test('Пока игрок подбирает жест двумя руками, штрафа нет. Верный ответ занимает 350 мс', () => {
+test('Пока игрок подбирает жест, штрафа нет. Верный ответ занимает 350 мс', () => {
   const gesture = new Gesture();
-  for (const [value, start] of [[5, 0], [7, 3000]]) {
+  for (const [value, start] of [[2, 0], [3, 3000]]) {
     for (let ms = 0; ms < 3000; ms += 250) {
-      assert.equal(gesture.update(value, start + ms, 8), ms / 3000);
+      assert.equal(gesture.update(value, start + ms, 4), ms / 3000);
     }
-    assert.ok(gesture.update(value, start + 2999, 8) < 1);
+    assert.ok(gesture.update(value, start + 2999, 4) < 1);
   }
   assert.equal(gesture.blocked, 0);
-  assert.equal(gesture.update(8, 6000, 8), 0);
-  assert.equal(gesture.update(8, 6175, 8), 0.5);
-  assert.ok(gesture.update(8, 6349, 8) < 1);
-  assert.equal(gesture.update(8, 6350, 8), 1);
-  assert.equal(gesture.update(8, 6400, 8), 0);
+  assert.equal(gesture.update(4, 6000, 4), 0);
+  assert.equal(gesture.update(4, 6175, 4), 0.5);
+  assert.ok(gesture.update(4, 6349, 4) < 1);
+  assert.equal(gesture.update(4, 6350, 4), 1);
+  assert.equal(gesture.update(4, 6400, 4), 0);
 });
 
 test('Неверный жест засчитывается один раз через 3 секунды и сразу допускает исправление', () => {
   const gesture = new Gesture();
   const attempts = [];
   for (let t = 0; t <= 6300; t += 100) {
-    if (gesture.update(6, t, 9) === 1) attempts.push(t);
+    if (gesture.update(1, t, 3) === 1) attempts.push(t);
   }
   assert.deepEqual(attempts, [3000]);
-  assert.equal(gesture.update(9, 6400, 9), 0);
-  assert.equal(gesture.update(9, 6575, 9), 0.5);
-  assert.equal(gesture.update(9, 6750, 9), 1);
+  assert.equal(gesture.update(3, 6400, 3), 0);
+  assert.equal(gesture.update(3, 6575, 3), 0.5);
+  assert.equal(gesture.update(3, 6750, 3), 1);
 });
 
 test('Кулаки не отправляют ответ, краткий сбой не дублирует прежний жест', () => {

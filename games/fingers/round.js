@@ -1,19 +1,29 @@
 import { classify } from '../pautina/gesture.js';
 
+export const MAX_ANSWER = 5;
 export const TOTAL = 10;
-const random = max => Math.floor(Math.random() * max);
-const take = (list, count = list.length) => list.splice(random(count), 1)[0];
+const numbers = Array.from({ length: MAX_ANSWER }, (_, i) => i + 1);
+const pick = list => list[Math.floor(Math.random() * list.length)];
 
 export function questions() {
-  // Start with two one-handed answers. No repeated gesture across questions.
-  const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const answers = [take(numbers, 4), take(numbers, 4)];
-  while (numbers.length) answers.push(take(numbers));
-  return answers.map((answer, i) => {
-    const plus = answer > 1 && (i === 0 || random(2) === 0);
-    const right = 1 + random(plus ? answer - 1 : Math.min(i < 2 ? 5 : 9, 15 - answer));
-    return { left: plus ? answer - right : answer + right, sign: plus ? '+' : '−', right, answer };
-  });
+  // Use each gesture once per five questions. The starting palm counts as 5.
+  const tasks = [];
+  const remaining = [];
+  while (tasks.length < TOTAL) {
+    if (!remaining.length) remaining.push(...numbers);
+    const last = tasks.at(-1)?.answer ?? MAX_ANSWER;
+    const answer = pick(remaining.filter(n => n !== last));
+    remaining.splice(remaining.indexOf(answer), 1);
+
+    // Choose the other operation on the second visit where possible.
+    const previous = tasks.find(task => task.answer === answer);
+    const options = numbers.filter(n => n !== answer && n !== previous?.left);
+    const alternate = previous && options.filter(n => (n < answer) !== (previous.left < answer));
+    const left = pick(alternate?.length ? alternate : options);
+    const sign = left < answer ? '+' : '−';
+    tasks.push({ left, sign, right: Math.abs(left - answer), answer });
+  }
+  return tasks;
 }
 
 export function speedBonus(ms) {
@@ -82,7 +92,7 @@ export class Gesture {
       return 0;
     }
     if (value === this.blocked) return 0;
-    // Give the player time to bring the second hand into position.
+    // Allow time to adjust a gesture before counting a mistake.
     const duration = starting ? START_MS : value === expected ? CORRECT_MS : WRONG_MS;
     if (elapsed < duration) return elapsed / duration;
     this.blocked = value;

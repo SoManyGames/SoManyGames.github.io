@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e6e1ff">
-  <meta name="description" content="Решай примеры и показывай ответы на пальцах. Камера считает пальцы на обеих руках. Сможешь побить свой рекорд?">
+  <meta name="description" content="Решай примеры в пределах пяти и показывай ответы пальцами одной руки. Сможешь побить свой рекорд?">
   <meta property="og:image" content="https://somanygames.github.io/assets/fingers.webp">
   <title>На пальцах! · SoManyGames</title>
   <link rel="icon" href="../../assets/logo.svg">
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="game.css?v=bar1">
   <script defer src="../../games.js?v=7"></script>
   <script defer src="../nav.js?v=bar1"></script>
-  <script type="module" src="game.js?v=5"></script>
+  <script type="module" src="game.js?v=6"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -52,7 +52,7 @@
         <img class="cover" src="../../assets/fingers.webp" width="1536" height="1024" alt="">
         <div class="welcome">
           <h1>На пальцах!</h1>
-          <p>Реши 10 примеров. Покажи ответ пальцами одной или двух рук.</p>
+          <p>Реши 10 примеров в пределах пяти. Покажи ответ пальцами одной руки.</p>
           <div class="actions">
             <button id="start" class="primary"><svg><use href="#camera"/></svg>Играть с камерой</button>
             <button id="manual"><svg><use href="#keys"/></svg>Без камеры</button>
@@ -104,11 +104,11 @@
   </main>
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
-    <p>Покажи раскрытую ладонь для старта. Ответы от 1 до 10 показывай пальцами одной или двух рук.</p>
-    <p>Обе руки можно оставить в кадре. Четыре пальца и кулак дают 4. Два кулака дают 0 и не отправляют ответ.</p>
+    <p>Для старта покажи раскрытую ладонь. Реши 10 примеров на сложение и вычитание в пределах пяти.</p>
+    <p>Показывай от 1 до 5 пальцев одной руки. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
     <p>Для верного ответа полоска заполнится за 0,35 секунды. Для неверного — за 3 секунды. Успеешь сменить жест — сохранишь первую попытку.</p>
     <p>Зелёный ответ открывает следующий пример. Если ответ красный, смени жест и попробуй ещё раз.</p>
-    <p>Без камеры нажимай кнопки или цифры на клавиатуре. Клавиша 0 означает 10.</p>
+    <p>Без камеры нажимай кнопки на экране или клавиши от 1 до 5.</p>
     <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
     <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>
     <p>Рекорды с камерой и без неё хранятся в этом браузере отдельно.</p>

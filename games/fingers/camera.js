@@ -1,4 +1,4 @@
-import { raisedTips } from './round.js?v=5';
+import { raisedTips } from './round.js?v=6';
 
 const feed = document.getElementById('feed');
 const marks = document.getElementById('marks');
@@ -36,31 +36,28 @@ function drawCount(wrist, count, width, height) {
   ctx.restore();
 }
 
-function drawHands(result) {
+function drawHand(result) {
   if (marks.width !== feed.videoWidth || marks.height !== feed.videoHeight) {
     marks.width = feed.videoWidth;
     marks.height = feed.videoHeight;
   }
   const { width, height } = marks;
   ctx.clearRect(0, 0, width, height);
-  if (!result.landmarks.length) return null;
-  let count = 0;
-  result.landmarks.forEach((points, i) => {
-    const tips = raisedTips(result.worldLandmarks[i], points, width / height);
-    count += tips.length;
-    for (const index of tips) {
-      const {x, y} = points[index];
-      ctx.beginPath();
-      ctx.arc(x * width, y * height, Math.min(width, height) * .017, 0, 2 * Math.PI);
-      ctx.fillStyle = '#d5fa58';
-      ctx.fill();
-      ctx.lineWidth = Math.max(2, height / 230);
-      ctx.strokeStyle = '#22183e';
-      ctx.stroke();
-    }
-    if (result.landmarks.length === 2) drawCount(points[0], tips.length, width, height);
-  });
-  return count;
+  const points = result.landmarks[0];
+  if (!points) return null;
+  const tips = raisedTips(result.worldLandmarks[0], points, width / height);
+  for (const index of tips) {
+    const {x, y} = points[index];
+    ctx.beginPath();
+    ctx.arc(x * width, y * height, Math.min(width, height) * .017, 0, 2 * Math.PI);
+    ctx.fillStyle = '#d5fa58';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, height / 230);
+    ctx.strokeStyle = '#22183e';
+    ctx.stroke();
+  }
+  drawCount(points[0], tips.length, width, height);
+  return tips.length;
 }
 
 export async function startCamera(ready, onCount, fail) {
@@ -84,7 +81,7 @@ export async function startCamera(ready, onCount, fail) {
     feed.srcObject = stream;
     await feed.play();
     if (session !== token) return;
-    tracker ??= import('../pautina/vision.js?v=2').then(module => module.makeTracker(2))
+    tracker ??= import('../pautina/vision.js?v=2').then(module => module.makeTracker(1))
       .catch(error => { tracker = null; throw error; });
     const detector = await tracker;
     if (session !== token) return;
@@ -97,7 +94,7 @@ export async function startCamera(ready, onCount, fail) {
         last = t;
         try {
           const result = detector.detectForVideo(feed, t);
-          onCount(drawHands(result), t);
+          onCount(drawHand(result), t);
         } catch {
           fail('Не удалось распознать руки. Попробуй снова или играй без камеры.');
           return;

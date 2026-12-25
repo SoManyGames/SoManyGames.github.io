@@ -1,5 +1,5 @@
-import { Gesture, TOTAL, points, questions } from './round.js?v=5';
-import { startCamera, stopCamera } from './camera.js?v=5';
+import { Gesture, MAX_ANSWER, TOTAL, points, questions } from './round.js?v=6';
+import { startCamera, stopCamera } from './camera.js?v=6';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -20,11 +20,13 @@ for (const name of ['cam', 'keys']) {
   text(name + 'Best', records[name].best);
 }
 
-for (let n = 1; n <= TOTAL; n++) {
+for (let n = 1; n <= MAX_ANSWER; n++) {
   const button = document.createElement('button');
   button.textContent = n;
   button.onclick = () => answer(n);
   $('pad').append(button);
+}
+for (let i = 0; i < TOTAL; i++) {
   $('progress').append(document.createElement('i'));
 }
 
@@ -210,7 +212,8 @@ $('rules').onclose = pause;
 document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || $('rules').open) return;
   if (event.key === 'Escape') home();
-  if (mode === 'keys' && /^[0-9]$/.test(event.key)) answer(Number(event.key) || 10);
+  const value = Number(event.key);
+  if (mode === 'keys' && value >= 1 && value <= MAX_ANSWER) answer(value);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'cam' && !$('play').hidden) home('Камера выключена при сворачивании.');
