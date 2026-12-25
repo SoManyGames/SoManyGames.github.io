@@ -1,6 +1,6 @@
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
 import { startCamera, stopCamera } from './camera.js?v=9';
-import { VoiceInput } from './voice.js?v=1';
+import { VoiceInput } from './voice.js?v=2';
 import { cue, soundtrack } from './sound.js?v=8';
 import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';
 
@@ -18,7 +18,6 @@ const cameraInstructions = $('instructions').textContent;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const voice = new VoiceInput(Recognition, voiceState, readVoice);
 let voiceReady = false;
-let heard = null;
 
 const progressKey = 'smg-fingers-levels';
 function load(key) {
@@ -163,13 +162,6 @@ function start(input) {
 
 function voiceState(state, message = '') {
   voiceReady = state === 'listening' || state === 'speaking';
-  if (!voiceReady && heard) {
-    if (phase === 'answer') {
-      text('answer', '?');
-      text('feedback', 'Скажи число от 1 до 5');
-    }
-    heard = null;
-  }
   $('voiceBox').dataset.state = state;
   text('voiceStatus', message);
   show('voiceRetry', state === 'error');
@@ -183,24 +175,12 @@ function voiceState(state, message = '') {
   }
 }
 
-function readVoice(value, final) {
-  const question = phase === 'answer' && paused === null ? tasks[index] : null;
-  // A word first heard during the celebration must not answer the next question.
-  const previous = heard;
-  heard = final ? null : previous ?? { question };
-  if (!question || (previous && previous.question !== question)) return;
-  if (final && value !== null) {
-    return answer(value, previous?.value === value ? previous.time : performance.now());
-  }
+function readVoice(value) {
+  if (phase !== 'answer' || paused !== null) return;
+  if (value !== null) return answer(value);
   delete $('play').dataset.mark;
-  text('answer', value ?? '?');
-  if (final) text('feedback', 'Повтори одно число от 1 до 5');
-  else {
-    // Show a preview, but award points only when the browser confirms the word.
-    if (heard.value !== value) heard.time = performance.now();
-    heard.value = value;
-    text('feedback', 'Слушаю…');
-  }
+  text('answer', '?');
+  text('feedback', 'Повтори одно число от 1 до 5');
 }
 
 function readHands(count, now) {
@@ -264,8 +244,9 @@ function endFeedback(t) {
   }
 }
 
-function answer(value, answeredAt = performance.now()) {
+function answer(value) {
   if (phase !== 'answer' || paused !== null) return;
+  const now = performance.now();
   const correct = value === tasks[index].answer;
   const mark = correct ? 'good' : 'bad';
   $('play').dataset.mark = mark;
@@ -281,9 +262,9 @@ function answer(value, answeredAt = performance.now()) {
     return;
   }
   phase = 'good';
-  advance = performance.now() + 220;
+  advance = now + (mode === 'voice' ? 160 : 220);
   frame = requestAnimationFrame(endFeedback);
-  const reward = points(answeredAt - started, misses);
+  const reward = points(now - started, misses);
   score += reward;
   if (!misses) first++;
   cue(misses ? 'hit' : 'first');

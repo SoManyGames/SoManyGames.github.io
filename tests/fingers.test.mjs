@@ -198,28 +198,61 @@ class Recognition {
 
 const speech = (transcript, isFinal = true) => ({ 0: { transcript }, isFinal });
 
-test('Черновик можно исправить, повторное событие не дублирует готовые ответы', () => {
+test('Первое распознанное число засчитывается сразу, уточнения браузера не дублируют ответ', () => {
   const answers = [];
-  const voice = new VoiceInput(Recognition, () => {}, (value, final) => {
-    if (final) answers.push(value);
-  });
+  const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));
   voice.start();
   const mic = voice.current;
   assert.equal(mic.lang, 'ru-RU');
   assert.equal(mic.continuous, true);
   assert.equal(mic.interimResults, true);
-  mic.onresult({ resultIndex: 0, results: [speech('два', false)] });
+  mic.onresult({ resultIndex: 0, results: [speech('дв', false)] });
   assert.deepEqual(answers, []);
+  mic.onresult({ resultIndex: 0, results: [speech('два', false)] });
+  assert.deepEqual(answers, [2]);
+  mic.onresult({ resultIndex: 0, results: [speech('2', false)] });
   const results = [speech('три')];
   mic.onresult({ resultIndex: 0, results });
   mic.onresult({ resultIndex: 0, results });
+  assert.deepEqual(answers, [2]);
   results.push(speech(' 5'), speech('один', false));
   mic.onresult({ resultIndex: 1, results });
-  assert.deepEqual(answers, [3, 5]);
+  assert.deepEqual(answers, [2, 5, 1]);
   voice.stop();
   assert.ok(mic.aborted);
-  mic.onresult({ resultIndex: 2, results: [...results.slice(0, 2), speech('один')] });
+  mic.onresult({ resultIndex: 2, results: [...results.slice(0, 2), speech('один'), speech('три')] });
+  assert.deepEqual(answers, [2, 5, 1]);
+});
+
+test('Можно назвать следующее число до подтверждения первого, даже если браузер объединил их', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));
+  voice.start();
+  const emit = (...results) => voice.current.onresult({ results });
+  emit(speech('три', false));
+  assert.deepEqual(answers, [3]);
+  emit(speech('3 пять', false));
   assert.deepEqual(answers, [3, 5]);
+  emit(speech('3', false), speech('пять', false));
+  emit(speech('три'), speech('5 один', false));
+  assert.deepEqual(answers, [3, 5, 1]);
+  emit(speech('три'), speech('пять один'));
+  emit(speech('три'), speech('пять один'), speech('четыре'));
+  assert.deepEqual(answers, [3, 5, 1, 4]);
+  voice.stop();
+});
+
+test('Лишние слова и несколько чисел сразу не отправляют случайный ответ', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));
+  voice.start();
+  const results = [speech('у меня пять'), speech('три четыре'), speech('два', false)];
+  voice.current.onresult({ results });
+  assert.deepEqual(answers, [null, null, 2]);
+  results[2] = speech('два');
+  voice.current.onresult({ results });
+  assert.deepEqual(answers, [null, null, 2]);
+  voice.stop();
 });
 
 test('После тишины голос включается сам, после запрета микрофона и выхода — нет', t => {
