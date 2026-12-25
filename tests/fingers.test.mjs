@@ -242,6 +242,76 @@ test('Можно назвать следующее число до подтве�
   voice.stop();
 });
 
+test('Быстрые повторы, пропущенные обновления и склеенные цифры не блокируют следующий ответ', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));
+  voice.start();
+  const emit = (...results) => voice.current.onresult({ results });
+  emit(speech('пять', false));
+  emit(speech('пять, пять, пять', false));
+  assert.deepEqual(answers, [5, 5, 5]);
+  emit(speech('5553', false));
+  emit(speech('55', false), speech('53 54', false));
+  assert.deepEqual(answers, [5, 5, 5, 3, 5, 4]);
+  emit(speech('555'), speech('35-41', false));
+  assert.deepEqual(answers, [5, 5, 5, 3, 5, 4, 1]);
+  emit(speech('555'), speech('три пять четыре один'));
+  emit(speech('555'), speech('три пять четыре один'), speech('два', false));
+  assert.deepEqual(answers, [5, 5, 5, 3, 5, 4, 1, 2]);
+  voice.stop();
+});
+
+test('Изменения в начале фразы и неполные слова не мешают новым числам', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));
+  voice.start();
+  const say = (text, final = false) => voice.current.onresult({ results: [speech(text, final)] });
+  say('пять');
+  say('5 пять');
+  say('пять три четы');
+  say('пять три четыре');
+  say('пять три четыре э');
+  say('пять три четыре э один');
+  say('5 3 4 э 1', true);
+  assert.deepEqual(answers, [5, 5, 4, 1]);
+  voice.stop();
+});
+
+test('После ошибки можно исправить число на том же месте, после верного ответа уточнения игнорируются', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, (value, replacement) => {
+    answers.push([value, replacement]);
+    if (value !== 1) return 'retry';
+  });
+  voice.start();
+  const say = (text, final = false) => voice.current.onresult({ results: [speech(text, final)] });
+  say('пять');
+  say('5');
+  say('555');
+  say('четыре');
+  say('один');
+  say('2');
+  say('три', true);
+  assert.deepEqual(answers, [[5, false], [5, false], [5, false], [4, true], [1, true]]);
+  voice.stop();
+});
+
+test('Новая группа цифр после подтверждённой ошибки продолжает тот же пример', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, value => {
+    answers.push(value);
+    if (value !== 1) return 'retry';
+  });
+  voice.start();
+  const emit = (...results) => voice.current.onresult({ results });
+  emit(speech('пять'));
+  emit(speech('пять'), speech('55 35 4', false));
+  emit(speech('пять'), speech('55 35 4'), speech('один'));
+  emit(speech('пять'), speech('55 35 4'), speech('один'));
+  assert.deepEqual(answers, [5, 5, 5, 3, 5, 4, 1]);
+  voice.stop();
+});
+
 test('Лишние слова и несколько чисел сразу не отправляют случайный ответ', () => {
   const answers = [];
   const voice = new VoiceInput(Recognition, () => {}, value => answers.push(value));

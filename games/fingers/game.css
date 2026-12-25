@@ -68,7 +68,7 @@ h2{font-size:clamp(23px,5.6vw,33px)}
 #play[data-mark=good]{--accent:#116650;--glow:#21cf87}
 #play[data-mark=bad]{--accent:#b3233c;--glow:#ff5362}
 #play[data-mark] #cameraBox{box-shadow:0 0 0 4px var(--glow)}
-#play[data-mark] #answer{animation:pop .16s ease-out;border-style:solid}
+#play[data-mark] #answer{animation:pop .16s ease-out both;border-style:solid}
 #play[data-mark=good] .score{color:var(--accent);animation:pop .2s ease-out}
 #play[data-mark=good] #answer,#pad button.good{background:#a2f6d5}
 #play[data-mark=bad] #answer,#pad button.bad{background:#ffc9c9}

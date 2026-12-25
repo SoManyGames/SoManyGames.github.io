@@ -1,6 +1,6 @@
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
 import { startCamera, stopCamera } from './camera.js?v=9';
-import { VoiceInput } from './voice.js?v=2';
+import { VoiceInput } from './voice.js?v=3';
 import { cue, soundtrack } from './sound.js?v=8';
 import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';
 
@@ -18,6 +18,7 @@ const cameraInstructions = $('instructions').textContent;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const voice = new VoiceInput(Recognition, voiceState, readVoice);
 let voiceReady = false;
+let lastVoiceMiss = -Infinity;
 
 const progressKey = 'smg-fingers-levels';
 function load(key) {
@@ -175,9 +176,9 @@ function voiceState(state, message = '') {
   }
 }
 
-function readVoice(value) {
+function readVoice(value, replacement) {
   if (phase !== 'answer' || paused !== null) return;
-  if (value !== null) return answer(value);
+  if (value !== null) return answer(value, replacement);
   delete $('play').dataset.mark;
   text('answer', '?');
   text('feedback', 'Повтори одно число от 1 до 5');
@@ -244,11 +245,15 @@ function endFeedback(t) {
   }
 }
 
-function answer(value) {
+function answer(value, replacement = false) {
   if (phase !== 'answer' || paused !== null) return;
   const now = performance.now();
   const correct = value === tasks[index].answer;
   const mark = correct ? 'good' : 'bad';
+  // Replay the feedback even when the player repeats the same wrong number.
+  if (mode === 'voice' && $('play').dataset.mark === 'bad') {
+    for (const animation of $('answer').getAnimations()) animation.currentTime = 0;
+  }
   $('play').dataset.mark = mark;
   text('answer', value);
   if (mode === 'keys') {
@@ -256,10 +261,15 @@ function answer(value) {
     $('pad').children[value - 1].className = mark;
   }
   if (!correct) {
-    misses++;
-    cue('miss');
+    if (!replacement) misses++;
+    // Several attempts may arrive in the same recognition event. Avoid
+    // playing a stack of identical sounds at full volume all at once.
+    if (mode !== 'voice' || now - lastVoiceMiss >= 60) {
+      cue('miss');
+      if (mode === 'voice') lastVoiceMiss = now;
+    }
     text('feedback', mode === 'cam' ? 'Неверно. Смени жест' : 'Неверно. Попробуй ещё!');
-    return;
+    return 'retry';
   }
   phase = 'good';
   advance = now + (mode === 'voice' ? 160 : 220);
