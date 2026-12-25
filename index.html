@@ -1,14 +1,127 @@
-<!DOCTYPE html>
-<html lang="en-us">
-
+<!doctype html>
+<html lang="ru">
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>SoManyGames </title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fc">
+  <title>SoManyGames — студия AR-игр</title>
+  <meta name="description" content="Бесплатные AR-игры в браузере. Включай камеру, управляй мимикой и движениями. Попробуй собрать смешное селфи в игре «Моргни!»">
+  <meta property="og:title" content="SoManyGames — игры с камерой">
+  <meta property="og:description" content="Твоя камера — твой геймпад. Играй прямо в браузере.">
+  <meta property="og:image" content="https://somanygames.github.io/assets/cover.webp">
+  <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <link rel="stylesheet" href="./style.css">
+  <script>try {document.documentElement.dataset.theme = localStorage.getItem('smg-theme') || 'light'} catch {}</script>
+  <script defer src="./games.js"></script>
+  <script defer src="./app.js"></script>
 </head>
-
 <body>
-    <h1>SoManyGames</h1>
-</body>
-
-</html>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="grid" viewBox="0 0 24 24"><g stroke-width="2.1"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></g></symbol>
+    <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.6C10.8 19.8 2 14.4 2 8.5 2 3.6 8.1 1 12 6c3.9-5 10-2.4 10 2.5 0 5.9-8.8 11.3-10 12.1Z"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4.6 11C2.1 13.9.4 16.9 1.6 18.3c1.8 2.2 7.8-.2 13.2-3.5s9-7.5 7.5-9.2c-.7-.8-2.2-.8-4.1-.3"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.9 14.2A9.1 9.1 0 0 1 9.8 3.1a9.1 9.1 0 1 0 11.1 11.1Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.5 1.5m11.2 11.2 1.5 1.5m0-14.2-1.5 1.5M6.4 17.6l-1.5 1.5"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="M8 10.5 15 6.6M8 13.5l7 3.9"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 4.6Q5 1 8 2.9L21 10q3 2 0 4L8 21.1Q5 23 5 19Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="scan" viewBox="0 0 24 24"><path d="M2.5 8V5a2.5 2.5 0 0 1 2.5-2.5h3m8 0h3A2.5 2.5 0 0 1 21.5 5v3m0 8v3a2.5 2.5 0 0 1-2.5 2.5h-3m-8 0H5A2.5 2.5 0 0 1 2.5 19v-3M8 9v1m8-1v1m-8 4q4 4 8 0"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.3"/><path d="M4.6 21v-1a6 6 0 0 1 6-5.5h2.8a6 6 0 0 1 6 5.5v1Z"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 13h7l-1 9L20 9.7h-7Z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.5"/><path d="m16.5 16.5 5 5"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9.3c0-3.6 6-3.6 6-.3 0 2.6-3 2.3-3 4.3m0 3.3v.1"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v1"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2v-10q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  </defs></svg>
+  <header class="site-header">
+   <div class="wrap bar">
+    <a class="brand" href="./" aria-label="SoManyGames, главная"><img src="./assets/logo.svg" alt="" width="47" height="41"><span>SoMany<b>Games</b></span></a>
+    <nav aria-label="Разделы сайта">
+      <a href="#games" id="nav-games" aria-current="page"><svg><use href="#grid"/></svg>Игры</a>
+      <a href="#favorites" id="nav-favorites"><svg><use href="#heart"/></svg>Избранное</a>
+      <button data-open="studio"><svg><use href="#orbit"/></svg>О студии</button>
+    </nav>
+    <div class="tools">
+     <button id="theme" class="round" aria-label="Включить тёмную тему"><svg><use href="#moon"/></svg></button>
+     <button class="share-site" data-share="site" aria-label="Поделиться сайтом"><svg><use href="#share"/></svg><span>Поделиться</span></button>
+    </div>
+   </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <div class="art" aria-hidden="true">
+        <div class="rays"></div>
+        <div class="brackets"><i></i><i></i><i></i><i></i></div>
+        <img class="mascot" src="./assets/mascot.webp" fetchpriority="high" alt="" width="1536" height="1024">
+        <svg class="spark" viewBox="0 0 90 90"><path d="M42 3Q44 40 86 43Q47 47 44 87Q42 47 3 45Q39 42 42 3Z" fill="currentColor"/></svg>
+        <svg class="spark second" viewBox="0 0 90 90"><path d="M42 3Q44 40 86 43Q47 47 44 87Q42 47 3 45Q39 42 42 3Z" fill="currentColor"/></svg>
+        <svg class="scribble" viewBox="0 0 110 68"><path d="M5 53 C20 55 17 10 33 11 S27 64 49 59 S53 9 67 11 S70 59 82 56 Q94 53 102 20" /></svg>
+        <i class="ring"></i><b class="plus"></b>
+      </div>
+      <div class="hero-copy">
+        <div class="eyebrow"><svg><use href="#scan"/></svg>Студия AR-игр</div>
+        <h1 id="headline">Камера —<br>твой <em>геймпад</em></h1>
+        <p>Управляй игрой мимикой и движениями. Прямо в браузере, без установки.</p>
+        <div class="actions">
+          <a class="action lime" id="featured" href="./games/morgni/"><svg><use href="#play"/></svg>Играть</a>
+          <button class="action glass" data-open="help"><svg><use href="#question"/></svg>Как играть</button>
+        </div>
+      </div>
+    </section>
+    <section class="catalog" id="games" aria-labelledby="catalog-title">
+      <div class="shelf">
+        <h2 id="catalog-title">Все игры</h2>
+        <label class="search"><svg><use href="#search"/></svg><input id="query" type="search" placeholder="Поиск игр" autocomplete="off" aria-label="Поиск по названию или жанру"></label>
+      </div>
+      <div id="games-list"></div>
+      <div class="empty" hidden><h3></h3><p></p><button class="action primary" id="reset"></button></div>
+      <noscript><a class="action primary" href="games/morgni/">Играть в «Моргни!»</a> Для игры нужен JavaScript.</noscript>
+    </section>
+  </main>
+  <footer class="wrap">
+    <span>© 2026 SoManyGames</span><div><button data-open="privacy"><svg><use href="#lock"/></svg>Камера и приватность</button><button data-open="studio">О студии</button></div>
+  </footer>
+  <dialog id="panel" aria-labelledby="dialog-title">
+    <button class="round x" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button>
+    <section id="panel-content"></section>
+  </dialog>
+  <template id="help">
+    <div class="symbol"><svg><use href="#scan"/></svg></div>
+    <h2>Как играть</h2>
+    <ol><li><b>Выбери игру</b>Открой её в Chrome или Safari на телефоне или компьютере.</li>
+    <li><b>Разреши доступ к камере</b>Поставь устройство перед собой. Свет должен падать на лицо. Если ты в очках, проверь, нет ли бликов.</li>
+    <li><b>Следуй подсказкам на экране</b>В «Моргни!» посмотри прямо в камеру и медленно моргни для настройки. Потом лови детали лица морганием.</li></ol>
+    <a class="action primary play-now" href="./games/morgni/"><svg><use href="#play"/></svg>Играть в «Моргни!»</a>
+  </template>
+  <template id="studio">
+    <div class="symbol"><svg><use href="#orbit"/></svg></div>
+    <h2>О студии</h2><p>Мы — SoManyGames. Делаем браузерные игры с дополненной реальностью. Камера превращает твои движения и мимику в команды для игры.</p>
+    <p>В нашей первой игре «Моргни!» ты собираешь собственное селфи. Один глаз может оказаться на лбу, а улыбка — чуть выше носа.</p>
+    <p>Здесь будем выпускать новые AR-игры. Для старта хватит телефона или компьютера с камерой.</p>
+    <button class="action primary go-games">К играм</button>
+  </template>
+  <template id="privacy">
+    <div class="symbol"><svg><use href="#lock"/></svg></div>
+    <h2>Камера и приватность</h2>
+    <p>Каталог работает без камеры. В «Моргни!» камера включается только после выбора режима с камерой и разрешения браузера.</p>
+    <p>Кадры и точки лица обрабатываются на твоём устройстве. Игра не отправляет их на сервер. Камера выключается после раунда или выхода в меню. Картинку можно сохранить самостоятельно.</p>
+    <p>Избранное и тема хранятся в этом браузере. Кнопка «Поделиться» передаёт только ссылку и название.</p>
+  </template>
+  <template id="card">
+   <article class="card">
+    <a class="cover" tabindex="-1" aria-hidden="true"><img alt="" width="1536" height="1024" loading="lazy"><span class="badge"></span></a>
+    <div class="summary">
+      <h3><a></a></h3>
+      <p></p>
+      <ul class="tags"></ul>
+    </div>
+    <div class="card-actions">
+      <a class="action primary"><svg><use href="#play"/></svg>Играть</a>
+      <button class="round favorite" aria-pressed="false"><svg><use href="#heart"/></svg></button>
+      <button class="round share-game" aria-label="Поделиться игрой"><svg><use href="#share"/></svg></button>
+    </div>
+   </article>
+  </template>
+  <div id="notice" role="status" hidden></div>
+</body></html>
