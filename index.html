@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fc">
-  <title>SoManyGames — студия AR-игр</title>
-  <meta name="description" content="Бесплатные AR-игры в браузере. Решай примеры на пальцах, управляй машиной наклонами головы, собирай смешное селфи и стреляй паутиной.">
-  <meta property="og:title" content="SoManyGames — игры с камерой">
-  <meta property="og:description" content="Твоя камера — твой геймпад. Играй прямо в браузере.">
+  <title>SoManyGames — игры с камерой и голосом</title>
+  <meta name="description" content="Бесплатные игры в браузере. Веди ракету голосом, решай примеры на пальцах, управляй машиной наклонами головы и стреляй паутиной.">
+  <meta property="og:title" content="SoManyGames — игры с камерой и голосом">
+  <meta property="og:description" content="Управляй голосом, жестами и мимикой. Играй прямо в браузере.">
   <meta property="og:image" content="https://somanygames.github.io/assets/cover.webp">
   <link rel="icon" href="./assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./assets/fonts.css">
   <link rel="stylesheet" href="./style.css?v=4">
   <script>try {document.documentElement.dataset.theme = localStorage.getItem('smg-theme') || 'light'} catch {}</script>
-  <script defer src="./games.js?v=5"></script>
-  <script defer src="./app.js?v=4"></script>
+  <script defer src="./games.js?v=6"></script>
+  <script defer src="./app.js?v=5"></script>
 </head>
 <body>
   <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -26,6 +26,7 @@
     <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><circle cx="5" cy="12" r="3"/><path d="M8 10.5 15 6.6M8 13.5l7 3.9"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="M5 4.6Q5 1 8 2.9L21 10q3 2 0 4L8 21.1Q5 23 5 19Z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="scan" viewBox="0 0 24 24"><path d="M2.5 8V5a2.5 2.5 0 0 1 2.5-2.5h3m8 0h3A2.5 2.5 0 0 1 21.5 5v3m0 8v3a2.5 2.5 0 0 1-2.5 2.5h-3m-8 0H5A2.5 2.5 0 0 1 2.5 19v-3M8 9v1m8-1v1m-8 4q4 4 8 0"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></symbol>
     <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.3"/><path d="M4.6 21v-1a6 6 0 0 1 6-5.5h2.8a6 6 0 0 1 6 5.5v1Z"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M13.5 2 4 13h7l-1 9L20 9.7h-7Z"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.5"/><path d="m16.5 16.5 5 5"/></symbol>
@@ -82,7 +83,7 @@
     </section>
   </main>
   <footer class="wrap">
-    <span>© 2026 SoManyGames</span><div><button data-open="help"><svg><use href="#question"/></svg>Как играть</button><button data-open="privacy"><svg><use href="#lock"/></svg>Камера и приватность</button><button data-open="studio">О студии</button></div>
+    <span>© 2026 SoManyGames</span><div><button data-open="help"><svg><use href="#question"/></svg>Как играть</button><button data-open="privacy"><svg><use href="#lock"/></svg>Приватность</button><button data-open="studio">О студии</button></div>
   </footer>
   <dialog id="panel" aria-labelledby="dialog-title">
     <button class="round x" aria-label="Закрыть" autofocus><svg><use href="#close"/></svg></button>
@@ -92,21 +93,23 @@
     <div class="symbol"><svg><use href="#scan"/></svg></div>
     <h2>Как играть</h2>
     <ol><li><b>Выбери игру</b>Открой её в Chrome или Safari на телефоне или компьютере.</li>
-    <li><b>Выбери режим</b>Разреши доступ к камере или попробуй без неё. В «Хаски, танцуй!» наведи камеру на стол. В остальных играх поставь устройство перед собой при хорошем освещении.</li>
+    <li><b>Выбери режим</b>В «Котолёте» разреши доступ к микрофону и потяни «м-м-м». Чем выше нота, тем выше полёт. Можно играть и пальцем.</li>
+    <li><b>Для игр с камерой</b>В «Хаски, танцуй!» наведи камеру на стол. В остальных играх с камерой поставь устройство перед собой при хорошем освещении.</li>
     <li><b>Следуй подсказкам на экране</b>В «На пальцах!» покажи ответ одной или двумя руками. В Face Racing наклоняй голову к плечу, чтобы перестроиться. В «Моргни!» лови детали лица морганием. В «Паутине» стреляй жестом.</li></ol>
     <button class="action primary go-games">К играм</button>
   </template>
   <template id="studio">
     <div class="symbol"><svg><use href="#orbit"/></svg></div>
-    <h2>О студии</h2><p>Мы — SoManyGames. Делаем браузерные игры с дополненной реальностью. Камера превращает твои движения и мимику в команды для игры.</p>
+    <h2>О студии</h2><p>Мы — SoManyGames. Делаем браузерные игры с камерой и микрофоном. Управляй движениями, мимикой или голосом.</p>
     <p>В нашей первой игре «Моргни!» ты собираешь собственное селфи. Один глаз может оказаться на лбу, а улыбка — чуть выше носа.</p>
-    <p>Здесь будем выпускать новые AR-игры. Для старта хватит телефона или компьютера с камерой.</p>
+    <p>А в «Котолёте» ты управляешь ракетой, меняя высоту голоса.</p>
     <button class="action primary go-games">К играм</button>
   </template>
   <template id="privacy">
     <div class="symbol"><svg><use href="#lock"/></svg></div>
-    <h2>Камера и приватность</h2>
-    <p>Каталог работает без камеры. В играх камера включается только после выбора этого режима и разрешения браузера.</p>
+    <h2>Камера и микрофон</h2>
+    <p>Каталогу не нужны камера и микрофон. Игры запрашивают доступ к ним только после выбора соответствующего режима.</p>
+    <p>«Котолёт» определяет высоту голоса на устройстве. Игра не сохраняет и не отправляет звук. На паузе и при выходе микрофон отключается.</p>
     <p>Кадры, точки лица и рук обрабатываются на твоём устройстве. Игры не отправляют их на сервер. При выходе из игры камера выключается.</p>
     <p>Избранное, настройки и личные результаты хранятся в этом браузере. Кнопка «Поделиться» передаёт только ссылку и название.</p>
   </template>

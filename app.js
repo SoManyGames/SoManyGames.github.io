@@ -75,7 +75,7 @@ async function share(url, title) {
     field.select();
   }
 }
-$('[data-share]').onclick = () => share('./', 'SoManyGames — студия AR-игр');
+$('[data-share]').onclick = () => share('./', 'SoManyGames — игры с камерой и голосом');
 
 function gameCard(game) {
   const card = $('#card').content.firstElementChild.cloneNode(true);
@@ -86,7 +86,7 @@ function gameCard(game) {
   card.querySelector('h3 a').textContent = game.title;
   card.querySelector('.summary p').textContent = game.description;
   card.querySelector('.primary').setAttribute('aria-label','Играть в «'+game.title+'»');
-  for(const [name,value] of [['bolt',game.genre], ['user',game.players], ['scan',game.controls]]) {
+  for(const [name,value] of [['bolt',game.genre], ['user',game.players], [game.controlIcon || 'scan',game.controls]]) {
     if (!value) continue;
     const tag = document.createElement('li');
     tag.innerHTML = icon(name);
