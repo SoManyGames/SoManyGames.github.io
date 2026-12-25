@@ -10,7 +10,7 @@
   <link rel="icon" href="rocket.webp">
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css">
-  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="game.css?v=2">
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true">
@@ -39,11 +39,25 @@
         <button id="touch" class="minor"><svg aria-hidden="true"><use href="#hand"/></svg>Без микрофона</button>
       </div>
     </section>
-    <section id="setup" hidden aria-live="polite">
+    <section id="setup" hidden>
       <h2 id="setupTitle"></h2>
-      <p id="setupText"></p>
-      <progress id="progress" max="1" value="0" hidden aria-label="Настройка голоса"></progress>
-      <button id="cancel" class="minor">Отмена</button>
+      <p id="setupText" role="status"></p>
+      <div id="monitor" hidden>
+        <div class="readings">
+          <label for="volume">Звук</label>
+          <meter id="volume" min="0" max="1" value="0"></meter>
+          <span id="frequency" aria-label="Высота звука">— Гц</span>
+        </div>
+        <div class="readings">
+          <label for="progress">Настройка</label>
+          <progress id="progress" max="1" value="0"></progress>
+        </div>
+        <select id="device" aria-label="Микрофон" hidden></select>
+      </div>
+      <div class="setup-actions">
+        <button id="retry" class="minor" hidden>Переподключить</button>
+        <button id="cancel" class="minor">Отмена</button>
+      </div>
     </section>
     <section id="dialog" hidden aria-labelledby="heading" role="dialog" aria-modal="true">
       <div class="sheet">
@@ -66,8 +80,8 @@
   <script src="../nav.js"></script>
   <script src="../arcade-audio.js?v=2"></script>
   <script src="flight.js"></script>
-  <script src="voice.js"></script>
+  <script src="voice.js?v=2"></script>
   <script src="render.js"></script>
-  <script src="game.js"></script>
+  <script src="game.js?v=mic2"></script>
 </body>
 </html>

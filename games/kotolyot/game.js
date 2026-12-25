@@ -9,6 +9,7 @@ let flight = new Flight();
 let screen = 'home', mode = 'voice', input = null, center = 0;
 let last = 0, clock = 0, elapsed = 0, pointer = null, resumeFlight = false;
 let best = 0, newBest = false;
+let deviceId = '';
 
 function release() {
   input?.close();
@@ -34,7 +35,8 @@ function switchScreen(next) {
   $('hud').hidden = !flying;
   $('dialog').hidden = !dialog;
   $('setup').hidden = !setup;
-  $('progress').hidden = next !== 'tuning';
+  $('monitor').hidden = next !== 'tuning';
+  $('retry').hidden = true;
   $('sound').hidden = nav.hidden = !(dialog || next === 'home');
   $('meter').hidden = !(flying || next === 'tuning');
   $('inputIcon').setAttribute('href', mode === 'voice' ? '#mic' : '#hand');
@@ -62,10 +64,32 @@ function modal(title, details, primary, action, secondary, alternative) {
 function micError(error) {
   let text = 'Проверь, подключён ли микрофон. Можно играть пальцем или стрелками.';
   if (error?.name === 'NotAllowedError') text = 'Разреши доступ к микрофону в настройках браузера или играй пальцем.';
+  if (error?.name === 'OverconstrainedError' || error?.name === 'NotFoundError' || !error) {
+    deviceId = '';
+    text = 'Микрофон отключён. Попробуй снова с микрофоном по умолчанию.';
+  }
   if (error?.message === 'unsupported') text = 'Для микрофона открой игру по HTTPS в Chrome или Safari. Можно играть и пальцем.';
   modal('Нет микрофона', text, 'Попробовать ещё', () => start('voice', resumeFlight),
     'Без микрофона', () => start('touch'));
   switchScreen('error');
+}
+
+async function listInputs(mic) {
+  const select = $('device');
+  select.hidden = true;
+  select.replaceChildren();
+  if (!navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    if (mic !== input || screen !== 'tuning') return;
+    const current = deviceId || mic.track.getSettings().deviceId;
+    for (const d of devices) {
+      if (d.kind !== 'audioinput' || !d.deviceId) continue;
+      const label = d.label || 'Микрофон ' + (select.length + 1);
+      select.add(new Option(label, d.deviceId, false, d.deviceId === current));
+    }
+    select.hidden = select.length < 2;
+  } catch { /* The active input still works if enumeration is blocked. */ }
 }
 
 async function start(control, resume = false, tune = false) {
@@ -94,15 +118,18 @@ async function start(control, resume = false, tune = false) {
     micError();
   });
   try {
-    await mic.open();
+    await mic.open(deviceId);
     if (input !== mic) return;
     if (center) {
       switchScreen('ready');
     } else {
       $('setupTitle').textContent = 'Потяни «м-м-м»';
-      $('setupText').textContent = 'Удерживай удобный звук одну секунду. Он задаст середину полёта.';
+      $('setupText').textContent = 'Удерживай удобную ноту. Она задаст середину полёта.';
+      $('volume').value = 0;
+      $('frequency').textContent = '— Гц';
       $('progress').value = 0;
       switchScreen('tuning');
+      listInputs(mic);
     }
   } catch (error) {
     if (input === mic) micError(error);
@@ -145,19 +172,42 @@ function hint(message) {
   $('hint').hidden = !message;
 }
 
+function monitor(now, dt) {
+  const { pitch, level, lastSound, muted } = input;
+  const audible = now - lastSound < 1000;
+  const pitched = now - pitch.lastTone < 240;
+  $('volume').value = level;
+  $('progress').value = pitch.progress;
+  const frequency = pitched ? Math.round(pitch.hz) + ' Гц' : '— Гц';
+  if ($('frequency').textContent !== frequency) $('frequency').textContent = frequency;
+  // Preview pitch on a broad logarithmic scale before a reference note exists.
+  const preview = pitched ? clamp(Math.log2(pitch.hz / 180) / 1.65, -1, 1) : 0;
+  flight.target = CENTER - .085 * preview;
+  flight.steer(dt);
+  $('indicator').style.top = (50 - 46 * preview) + '%';
+  if (pitch.center) {
+    center = pitch.center;
+    flight.target = CENTER;
+    switchScreen('ready');
+    return;
+  }
+  const stalled = elapsed > 2;
+  $('retry').hidden = !stalled;
+  let message = 'Удерживай удобную ноту. Она задаст середину полёта.';
+  if (stalled && muted) message = 'Вход приостановлен. Нажми «Переподключить».';
+  else if (stalled && !audible) message = $('device').hidden
+    ? 'Нет звука. Проверь, включён ли микрофон, и переподключи его.'
+    : 'Нет звука. Проверь микрофон или выбери другой в списке.';
+  else if (stalled && !pitched) message = 'Слышу звук, но не различаю ноту. Потяни «у-у-у» без пауз.';
+  else if (pitched) message = 'Слышу ноту! Подержи её ещё немного.';
+  if ($('setupText').textContent !== message) $('setupText').textContent = message;
+}
+
 function control(now, dt) {
   const pitch = input?.pitch;
   if (pitch) {
     const value = input.read(now);
-    if (screen === 'tuning') {
-      $('progress').value = pitch.progress;
-      if (pitch.center) {
-        center = pitch.center;
-        switchScreen('ready');
-      } else if (elapsed > 6 && elapsed - dt <= 6) {
-        $('setupText').textContent = 'Попробуй тянуть ровное «у-у-у» ближе к микрофону. Крик не нужен.';
-      }
-    }
+    if (screen === 'tuning') monitor(now, dt);
     if (value !== null) flight.target = CENTER - value * TRAVEL;
   } else {
     const direction = Number(pressed.has('ArrowDown')) - Number(pressed.has('ArrowUp'));
@@ -176,7 +226,7 @@ function control(now, dt) {
     if (!flight.lives) return finish();
     hint(quiet && elapsed > 2.5 && now - pitch.lastTone > 3000 ? 'Потяни «м-м-м», чтобы сменить высоту' : '');
   }
-  $('indicator').style.top = (50 + 46 * (flight.y - CENTER) / TRAVEL) + '%';
+  if (screen !== 'tuning') $('indicator').style.top = (50 + 46 * (flight.y - CENTER) / TRAVEL) + '%';
 }
 
 function frame(now) {
@@ -195,6 +245,12 @@ function frame(now) {
 
 $('impact').onanimationend = () => $('impact').classList.remove('hit');
 $('voice').onclick = () => start('voice', false, true);
+$('device').onchange = () => {
+  if (screen !== 'tuning') return;
+  deviceId = $('device').value;
+  start('voice', resumeFlight, true);
+};
+$('retry').onclick = () => start('voice', resumeFlight, true);
 $('touch').onclick = () => start('touch');
 $('pause').onclick = pause;
 $('cancel').onclick = () => {

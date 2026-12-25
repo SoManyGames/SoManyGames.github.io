@@ -25,6 +25,39 @@ test('Анализатор различает высоту и громкость
   }
 });
 
+test('Индикатор видит шум без ноты, тихий и зашумлённый голос проходят настройку', () => {
+  const detect = makeDetector(48000, 2048);
+  const samples = new Float32Array(2048);
+  let seed = 5;
+  for (const [volume, noise] of [[0, .02], [.001, 0], [.01, .017]]) {
+    const pitch = new VoicePitch();
+    for (let frame=0; frame<25; frame++) {
+      for (let i=0; i<samples.length; i++) {
+        const phase = 2 * Math.PI * 138 * (i + frame*1440) / 48000;
+        const random = (seed = seed*16807%2147483647) / 2147483647;
+        samples[i] = volume*(Math.sin(phase)+.33*Math.sin(2*phase)) + noise*(random*2-1);
+      }
+      pitch.update(detect(samples), frame*30);
+      assert.ok(detect.rms > .0005);
+    }
+    if (volume) assert.ok(Math.abs(pitch.center-138) < 5);
+    else assert.equal(pitch.center, 0);
+  }
+  assert.equal(detect(samples.fill(.02)), 0);
+  assert.ok(detect.rms < .00001);
+});
+
+test('До старта видна частота, короткие пропуски не сбрасывают настройку', () => {
+  const pitch = new VoicePitch();
+  for (let i=0; i<8; i++) pitch.update(145, i*30);
+  assert.equal(pitch.hz, 145);
+  assert.equal(pitch.center, 0);
+  pitch.update(0, 490);
+  assert.ok(pitch.progress > 0);
+  for (let i=0; i<8; i++) pitch.update(150, 530+i*30);
+  assert.ok(pitch.center >= 145 && pitch.center <= 150);
+});
+
 test('Калибровка требует устойчивого тона, короткий всплеск не сдвигает ракету', () => {
   const pitch = new VoicePitch();
   for (let i=0; i<30; i++) pitch.update(i%2 ? 110 : 250, i*30);

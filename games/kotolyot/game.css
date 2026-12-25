@@ -50,10 +50,21 @@ p{font-size:4.15cqw;line-height:1.35;text-wrap:balance;text-shadow:0 .35cqw .5cq
 #stage .game-nav a{background:#1b104a70;color:white;border:1px solid #ffffff57;box-shadow:none;font-size:3.18cqw;min-height:8.9cqw;padding:0 3cqw;border-radius:8cqw;gap:1.8cqw}
 #stage .game-nav a:first-child:before{transform:scale(.8)}
 #stage .game-nav svg{width:4cqw;height:4cqw}
-#setup{position:absolute;bottom:calc(var(--bottom) + 2cqh);left:5%;width:90%;padding:5cqw 4cqw 2cqw;gap:2.7cqw;background:linear-gradient(#301a79ee,#211152f5);border:1px solid #aea4ff88;border-radius:6cqw;box-shadow:0 2cqw 5cqw #11043466}
+#setup{position:absolute;bottom:var(--bottom);left:5%;width:90%;padding:3.4cqw 4cqw 1cqw;gap:1.55cqw;background:linear-gradient(#301a79f5,#211152fa);border:1px solid #aea4ff88;border-radius:6cqw;box-shadow:0 2cqw 5cqw #11043466}
 h2{font:850 6.7cqw/1.15 var(--display);letter-spacing:-.01em;color:#fff5d9}
 #setup h2{font-size:5.7cqw}
-progress{appearance:none;border:0;width:75%;height:2.5cqw;background:#130b43;border-radius:2cqw;overflow:hidden}
+#setupText{font-size:3.75cqw;min-height:2.7em;display:grid;align-items:center}
+#monitor{width:100%;display:grid;gap:1.5cqw}
+.readings,.setup-actions{display:flex;align-items:center;gap:2cqw}
+.readings{font-size:3.45cqw;text-align:left}
+.readings label{width:20cqw}
+#frequency{min-width:13cqw;text-align:right;font-variant-numeric:tabular-nums;color:#84fff8}
+#device{width:100%;min-width:0;color:white;background:#211354;border:1px solid #9985e8;border-radius:2.4cqw;padding:1.5cqw;font:700 3.65cqw Manrope,Arial,sans-serif;text-overflow:ellipsis}
+#retry{color:#8ffffb}
+meter,progress{appearance:none;border:0;min-width:0;flex:1;height:2.5cqw;background:#130b43;border-radius:2cqw;overflow:hidden}
+meter::-webkit-meter-bar{height:100%;border:0;background:#130b43}
+meter::-webkit-meter-optimum-value{background:#54ede9;border-radius:2cqw}
+meter::-moz-meter-bar{background:#54ede9;border-radius:2cqw}
 progress::-webkit-progress-bar{background:#130b43}
 progress::-webkit-progress-value{background:#b4ff53;border-radius:2cqw}
 progress::-moz-progress-bar{background:#b4ff53}
@@ -76,5 +87,11 @@ progress::-moz-progress-bar{background:#b4ff53}
   .minor{min-height:8cqw}
   .gold{min-height:11cqw;padding:2cqw 3cqw}
   .sheet{gap:1.2cqh}
+}
+@media(min-aspect-ratio:3/5){
+  #setup{padding-top:2cqw;gap:1cqw}
+  #setup h2{font-size:4.7cqw}
+  #setupText{font-size:3.45cqw}
+  #monitor{gap:1cqw}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
