@@ -1,0 +1,11 @@
+.game-nav{display:flex;align-items:center;justify-content:center;gap:10px;font:800 14px/1.2 Manrope,Arial,sans-serif}
+.game-nav a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border:2px solid currentColor;border-radius:15px;background:var(--paper,#fff);color:var(--ink,#211838);box-shadow:0 3px var(--ink,#211838);text-decoration:none;white-space:nowrap;touch-action:manipulation;transition:transform .15s,background .15s}
+.game-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.game-nav a:first-child:before{content:"";width:6px;height:6px;border-radius:1.5px;background:currentColor;box-shadow:8px 0,0 8px,8px 8px;margin:0 8px 8px 0}
+.game-nav a:focus-visible{outline:3px solid #ff7b32;outline-offset:3px}
+@media(hover:hover){.game-nav a:hover{transform:translateY(-2px);background:var(--lime,#e2fb79)}}
+.game-nav a:active{transform:translateY(2px)}
+@media(max-width:370px),(max-height:700px){
+  .game-nav{gap:8px;font-size:13px}
+  .game-nav a{min-height:38px;padding:0 11px;gap:7px}
+}

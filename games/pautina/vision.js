@@ -5,16 +5,16 @@ function bytes(id) {
  for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
  return a;
 }
-export async function makeTracker(){
+export async function makeTracker(numHands=1){
  const embedded=!!document.getElementById('loader');
- const url=(id,type,file)=>embedded?URL.createObjectURL(new Blob([bytes(id)],{type})):new URL('lib/'+file,document.baseURI).href;
+ const url=(id,type,file)=>embedded?URL.createObjectURL(new Blob([bytes(id)],{type})):new URL('lib/'+file,import.meta.url).href;
  const wasmLoaderPath=url('loader','text/javascript','vision_wasm_internal.js');
  const wasmBinaryPath=url('wasm','application/wasm','vision_wasm_internal.wasm');
- const baseOptions=embedded?{modelAssetBuffer:bytes('model')}:{modelAssetPath:new URL('lib/hand_landmarker.task',document.baseURI).href};
+ const baseOptions=embedded?{modelAssetBuffer:bytes('model')}:{modelAssetPath:new URL('lib/hand_landmarker.task',import.meta.url).href};
  try{
   return await HandLandmarker.createFromOptions({wasmLoaderPath,wasmBinaryPath},{
     baseOptions:{...baseOptions,delegate:'CPU'},
-    numHands:1,runningMode:'VIDEO',minHandDetectionConfidence:.46,
+    numHands,runningMode:'VIDEO',minHandDetectionConfidence:.46,
     minTrackingConfidence:.45,minHandPresenceConfidence:.46
   });
  }finally{

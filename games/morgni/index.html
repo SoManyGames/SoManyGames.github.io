@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e1dcff"><title>Моргни! — Собери лицо</title>
-<link rel="icon" href="../../assets/logo.svg"><link rel="stylesheet" href="../../assets/fonts.css"><link rel="stylesheet" href="game.css?v=3"><meta name="description" content="Моргай вовремя, чтобы собрать лицо из четырёх деталей. AR-игра SoManyGames."><meta property="og:image" content="https://somanygames.github.io/assets/cover.webp"></head>
+<link rel="icon" href="../../assets/logo.svg"><link rel="stylesheet" href="../../assets/fonts.css"><link rel="stylesheet" href="game.css?v=4"><meta name="description" content="Моргай вовремя, чтобы собрать лицо из четырёх деталей. AR-игра SoManyGames."><meta property="og:image" content="https://somanygames.github.io/assets/cover.webp"></head>
 <body>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
 <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2v-10q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
@@ -18,7 +18,7 @@
 <svg viewBox="0 0 90 106"><path fill="#f88cd1" d="M36 5l15 19L80 12 68 41 86 55 59 61 61 92 38 72 16 87 19 61 3 47 28 38Z"/><path d="M28 52Q40 67 54 46M34 38v4m12-5v4"/></svg>
 <svg viewBox="0 0 100 120"><path fill="#e4fa60" d="M45 6h44L62 47l27 2L15 115l18-53H10Z"/></svg>
 <svg style="fill:#9975ff"><use href="#star"/></svg><svg style="fill:white"><use href="#star"/></svg></div>
-<header><a class="home" href="../../" aria-label="Все игры" title="Все игры"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><h1><svg viewBox="0 0 62 46" style="stroke-width:3"><ellipse cx="17" cy="23" rx="14" ry="19" fill="white"/><ellipse cx="44" cy="23" rx="14" ry="19" fill="white"/><ellipse cx="21" cy="26" rx="6" ry="10" fill="currentColor"/><path d="M36 26q7-11 16 0" stroke-width="4"/><circle cx="22" cy="22" r="2" fill="white" stroke="none"/></svg>МОРГНИ!</h1>
+<header><h1><svg viewBox="0 0 62 46" style="stroke-width:3"><ellipse cx="17" cy="23" rx="14" ry="19" fill="white"/><ellipse cx="44" cy="23" rx="14" ry="19" fill="white"/><ellipse cx="21" cy="26" rx="6" ry="10" fill="currentColor"/><path d="M36 26q7-11 16 0" stroke-width="4"/><circle cx="22" cy="22" r="2" fill="white" stroke="none"/></svg>МОРГНИ!</h1>
 <button id="sound" class="round" aria-label="Звук"></button>
 <button id="help" class="round" aria-label="Как играть">?</button></header>
 <div id="window">
@@ -29,6 +29,7 @@
 <div id="hint" hidden role="status"></div><div id="toast" role="status" hidden><span></span><b></b></div><div id="flash"></div></div>
 <div class="row"><button id="go"><svg><use href="#camera"/></svg>Играть с камерой</button><div id="readout" hidden><svg><use href="#eye"/></svg><span id="status"></span><span id="meter"><i></i></span></div><button id="extra"><svg><use href="#play"/></svg>Демо</button></div>
 <div class="foot" id="footer"><svg><use href="#lock"/></svg>Фото остаётся на устройстве</div>
+<nav class="game-nav" data-game-nav="morgni" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
 </main>
 <dialog id="info"><h2>Как играть</h2>
 <ol><li>Включи камеру. Смотри прямо в объектив, игра сама сделает селфи. По подсказке медленно моргни один раз для настройки.</li>
@@ -242,5 +243,6 @@
 </pre></details>
 <button id="okay">Понятно</button></dialog>
 <img id="sample" hidden alt="" src="demo.jpg"><video muted playsinline id="webcam"></video>
-<script src="../arcade-audio.js"></script><script src="eyes.js?v=2"></script><script src="game.js?v=3"></script>
+<script src="../../games.js?v=4"></script><script src="../nav.js"></script>
+<script src="../arcade-audio.js"></script><script src="eyes.js?v=2"></script><script src="game.js?v=4"></script>
 </body></html>

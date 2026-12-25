@@ -147,7 +147,7 @@ function round(s,cam){
  hint.style.top='';hint.style.bottom='';original=s;cameraGame=cam;
  if(prepared!==s){prepare(s);prepared=s}
  positions=[];marks=[];step=0;setMode('play');setStep();tick=0;py=67;prevTime=clock();stopUntil=prevTime+380;
- controls('',cam?'':icon('camera')+'Играть','<button class="link" id="back">В меню</button>'+(cam?'·<button class="link" id="calibrate">Настроить заново</button>':'· Пример без камеры'));
+ controls('',cam?'':icon('camera')+'Играть','<button class="link" id="back">К началу</button>'+(cam?'·<button class="link" id="calibrate">Настроить заново</button>':'· Пример без камеры'));
  $('status').textContent=cam?'Моргни, чтобы поймать':'Демо · Автопоказ';
  $('meter').hidden=!cam;meter(0);
  paint()
@@ -199,7 +199,7 @@ function finish(){
  sound.effect(avg>=80?'win':avg>=55?'good':'near');
  $('result').firstElementChild.textContent='Точность '+avg+'%';
  $('result').animate([{opacity:0,translate:'0 -30px'},{opacity:1,translate:'0 0'}],{duration:300});
- controls(cameraGame?icon('again')+'Ещё раз':icon('camera')+'Играть с камерой',cameraGame?icon('save')+'Сохранить':icon('again')+'Демо','<button class="link" id="back">В меню</button>·<button class="link" id="compare">Показать оригинал</button>');
+ controls(cameraGame?icon('again')+'Ещё раз':icon('camera')+'Играть с камерой',cameraGame?icon('save')+'Сохранить':icon('again')+'Демо','<button class="link" id="back">К началу</button>·<button class="link" id="compare">Показать оригинал</button>');
  if(!cameraGame)return;
  extra.title='Скачать фотографию';extra.setAttribute('aria-label','Сохранить результат')
 }

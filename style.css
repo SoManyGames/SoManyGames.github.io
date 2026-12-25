@@ -61,9 +61,9 @@ h1 em{font-style:normal;color:var(--lime);white-space:nowrap}
 .plus:before,.plus:after{content:'';position:absolute;border-radius:30px;inset:36% 0;background:#ceff52}
 .plus:after{rotate:90deg}
 .ring{position:absolute;left:1.5%;bottom:16%;width:12%;aspect-ratio:1.45;rotate:-38deg;background:linear-gradient(175deg,#ffd7ee,#ff80d9 35%,#e8359f 80%);mask:radial-gradient(ellipse closest-side,transparent 53%,black 55% 97%,transparent 100%)}
-.catalog{margin:37px 0 42px;scroll-margin-top:22px}
+.catalog{margin:32px 0 42px;scroll-margin-top:150px}
 .shelf{justify-content:space-between;gap:12px;margin-bottom:20px}
-h2{font-size:clamp(1.47rem,2.1vw,1.9rem);font-weight:800;letter-spacing:-.022em}
+h2,.shelf h1{font-size:clamp(1.47rem,2.1vw,1.9rem);font-weight:800;letter-spacing:-.022em;margin:0}
 .search{width:264px;gap:11px;padding:0 16px;height:45px;border-radius:15px;background:var(--surface);color:var(--sub);border:1px solid var(--edge)}
 .search svg{width:19px;height:19px}
 .search input{border:none;background:none;min-width:0;width:100%;font-size:.92rem;color:var(--text);padding:0;outline:none}
@@ -94,7 +94,7 @@ h3{font-size:clamp(1.35rem,1.95vw,1.8rem);letter-spacing:-.022em;font-weight:800
 footer{padding:25px 0 32px;border-top:1px solid var(--edge);color:var(--sub);justify-content:space-between;font-size:.86rem;font-weight:700}
 footer button{gap:6px}
 footer svg{width:16px;height:16px}
-footer div{gap:24px}
+footer div{gap:12px 24px;flex-wrap:wrap;justify-content:center}
 dialog{background:var(--surface);color:var(--text);border:0;padding:32px;border-radius:30px;width:min(470px,calc(100% - 32px));max-height:88dvh;box-shadow:0 16px 80px #15063d30}
 body:has(dialog[open]){overflow:hidden}
 dialog::backdrop{background:#14093791;backdrop-filter:blur(7px)}
@@ -177,7 +177,7 @@ button:active,.action:active{transform:scale(.97)}
  .catalog{margin:26px 0 28px}.shelf{margin-bottom:14px}
  .search{width:max(137px,43%);height:40px;padding-inline:10px;gap:6px;border-radius:13px}
  .search input{font-size:1rem}.search input::placeholder{font-size:.88rem}
- h2{font-size:clamp(1.17rem,5vw,1.45rem)}
+ h2,.shelf h1{font-size:clamp(1.17rem,5vw,1.45rem)}
  .card{padding:11px 11px 16px;display:block;border-radius:24px}
  .cover{width:100%;aspect-ratio:1.84;border-radius:16px}
  .summary{padding:0 8px;margin:17px 0 18px}.summary p{margin-top:8px}

@@ -9,6 +9,7 @@
 <meta property="og:image" content="https://somanygames.github.io/assets/racing.webp">
 <link rel="icon" href="../../assets/logo.svg">
 <link rel="stylesheet" href="../../assets/fonts.css">
+<link rel="stylesheet" href="../nav.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -55,10 +56,10 @@
 <div id="driving" hidden>
  <button class="circle" id="pause" aria-label="Пауза"><svg><use href="#stop"/></svg></button>
  <div id="gauge"><div class="track"><i></i><i></i><i></i><b id="cursor"></b></div><span id="guide">Наклон головы</span></div>
- <button id="exit" class="circle" aria-label="В меню"><svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
+ <button id="exit" class="circle" aria-label="К старту гонки"><svg viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></svg></button>
 </div>
 <footer><svg><use href="#lock"/></svg><span id="notice">Камера работает только на устройстве</span></footer>
-<nav class="game-nav" data-game-nav="face-racing" aria-label="Другие игры"><a href="../../#games">В меню</a><a id="next" href="../morgni/">Следующая игра <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></nav>
+<nav class="game-nav" data-game-nav="face-racing" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
 </main>
 <dialog id="how">
  <h2>Как играть</h2>
@@ -68,8 +69,9 @@
  <p>Демо ведёт машину само. Рекорды сохраняются только в заездах с камерой на этом устройстве.</p>
  <button class="start" id="close">Понятно</button>
 </dialog>
-<script src="../../games.js"></script>
+<script src="../../games.js?v=4"></script>
+<script src="../nav.js"></script>
 <script src="../arcade-audio.js"></script>
 <script src="scene.js"></script>
-<script src="race.js"></script>
+<script src="race.js?v=2"></script>
 </body></html>

@@ -3,11 +3,6 @@ const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const scene=makeScene($('road')),sound=arcadeAudio($('sound'));
 const video=$('video'),camera=document.createElement('canvas'),feed=camera.getContext('2d',{alpha:false});
-const nextGame=games[(games.findIndex(g=>g.id==='face-racing')+1)%games.length];
-if(nextGame){
- $('next').href=new URL(nextGame.url,document.querySelector('.game-nav a').href);
- $('next').setAttribute('aria-label','Следующая игра — '+nextGame.title);
-}
 const lengthM=1500, key='smg-face-racing-best';
 let state='menu',stream=null,model,loader,token=0,painted=false,demo=false,best=0;
 let lastFrame=0,lastSeen=0,lastVideo=-1,lastScan=0,lastTick=0,zero=0,steer=0;
@@ -111,7 +106,7 @@ function pause(){
  if(!['play','count','lost'].includes(state))return;
  state='pause';show('count',false);show('bonus',false);show('driving',false);show('actions',true);
  message('Face Racing','Пауза','Пройдено '+Math.floor(game.distance)+' из 1 500 м');
- sound.pause(true);button('start','play','Продолжить');button('demo','back','В меню');
+ sound.pause(true);button('start','play','Продолжить');button('demo','back','К старту');
  label('Заезд приостановлен');
 }
 function points(){return Math.floor(game.distance)+100*game.energy}
@@ -122,7 +117,7 @@ function finish(won){
  show('actions',true);show('driving',false);show('hud',false);show('count',false);
  message(record?'Новый рекорд!':demo?'Демо завершено':'Face Racing',won?'Финиш!':'Заезд окончен',
   Math.floor(game.distance)+' м  ·  Молнии × '+game.energy+'  ·  Очки '+score);
- button('start','camera',demo?'С камерой':'Ещё заезд');button('demo','back','В меню');
+ button('start','camera',demo?'С камерой':'Ещё заезд');button('demo','back','К старту');
  label(demo?'Автопилот · Рекорд не сохраняется':'Личный рекорд — '+best.toLocaleString('ru-RU'));
 }
 function updateHUD(){

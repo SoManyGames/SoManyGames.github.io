@@ -121,7 +121,6 @@ function render() {
   const saved = isFavorites();
   const listed = games.filter(game => !saved || favorites.has(game.id));
   const results = listed.filter(game => normal([game.title,game.genre,game.controls,game.id,game.description,...(game.aliases || [])].join(' ')).includes(query));
-  $('.hero').hidden = saved;
   $('#catalog-title').textContent = saved ? 'Избранное' : 'Все игры';
   $('#nav-games').setAttribute('aria-current',saved ? 'false' : 'page');
   $('#nav-favorites').setAttribute('aria-current',saved ? 'page' : 'false');
@@ -142,14 +141,11 @@ function goTo(section) {
 function navigate() {
   search.value = '';
   render();
-  if (location.hash==='#games') $('#games').scrollIntoView({block:'start'});
-  else window.scrollTo(0,0);
+  window.scrollTo(0,0);
 }
 for (const tab of ['games','favorites']) {
   $('#nav-'+tab).onclick = e => {e.preventDefault();goTo(tab)};
 }
 search.addEventListener('input',render);
 window.addEventListener('hashchange',navigate);
-$('#featured').href = games[0].url;
-$('#featured').setAttribute('aria-label','Играть в «'+games[0].title+'»');
 render();

@@ -5,7 +5,8 @@
 <meta name="theme-color" content="#06131f">
 <meta name="description" content="Стреляй паутиной движением пальцев. Включи камеру или попробуй тренировочный тир без камеры.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23091b2b' rx='11'/%3E%3Cpath d='M24 5L41 15V33L24 43L7 33V15ZM7 15L41 33M7 33L41 15M24 5V43' fill='none' stroke='%23ff672b' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="lib/fonts.css"><style>
+<link rel="stylesheet" href="lib/fonts.css">
+<link rel="stylesheet" href="../nav.css"><style>
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 :root{color-scheme:dark;--hot:#ff672b;--base:#0b141ee6;--pad:clamp(16px,3.8vw,60px)}
@@ -83,6 +84,15 @@ body:not(.live) #fingers{display:none}
  #demoText{font-size:10px}.help{gap:9px}#gesture{height:42px;width:40px}h2{font-size:20px}p{font-size:11px;margin-top:3px}
  .stat,button.icon{height:38px;min-width:38px}.brand{gap:7px}.logo{width:29px}h1{font-size:20px}
 }
+.game-nav{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;pointer-events:none}
+.game-nav a{pointer-events:auto;color:#fff;background:#091724ed;border:1px solid #ffffff45;box-shadow:0 2px 6px #0003}
+.game-nav a:hover{background:#243746}
+footer,.live footer{bottom:calc(74px + env(safe-area-inset-bottom))}
+@media(min-width:1160px){footer,.live footer{bottom:calc(40px + env(safe-area-inset-bottom))}.help{max-width:min(530px,calc(46vw - 165px))}}
+@media(max-height:520px) and (orientation:landscape){
+ .game-nav{bottom:calc(6px + env(safe-area-inset-bottom))}
+ footer,.live footer{bottom:calc(51px + env(safe-area-inset-bottom));gap:8px}
+}
 </style></head>
 <body>
 <div id="stage" aria-label="Тир. Нажми в любом месте для выстрела">
@@ -147,7 +157,9 @@ body:not(.live) #fingers{display:none}
   <button id="exit" class="onlyLive">Выйти из камеры</button>
  </div>
 </footer>
+<nav class="game-nav" data-game-nav="pautina" aria-label="Другие игры"><a href="../../#games">В меню</a></nav>
 <div id="notice" role="status"></div>
 
+<script src="../../games.js?v=4"></script><script src="../nav.js"></script>
 <script type="module" src="app.js"></script>
 </body></html>
