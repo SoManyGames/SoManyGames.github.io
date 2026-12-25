@@ -1,7 +1,7 @@
 'use strict';
 // A single user-activated context per game. Music is decoded once; effects follow game events.
 function arcadeAudio(button, track) {
-  let ac, master, music, buffer, loading, motor, engineGain, enabled=true, running=false, paused=false;
+  let ac, master, music, started, buffer, loading, motor, engineGain, enabled=true, running=false, paused=false;
   try { enabled=localStorage.getItem('smg-audio')!=='off' } catch {}
   function icon(){
     const label=enabled?'Выключить звук':'Включить звук';
@@ -38,7 +38,7 @@ function arcadeAudio(button, track) {
     if(buffer&&!music){
       music=ac.createBufferSource();music.buffer=buffer;music.loop=true;
       const gain=ac.createGain();gain.gain.value=.46;
-      music.connect(gain).connect(master);music.start();
+      music.connect(gain).connect(master);started=ac.currentTime;music.start(started);
     }
     if(!track&&!motor){
       motor=ac.createOscillator();motor.type='sawtooth';motor.frequency.value=50;
@@ -81,5 +81,6 @@ function arcadeAudio(button, track) {
   window.addEventListener('pagehide',()=>{running=false;sync()});
   icon();
   return {activate,effect,run(value){running=value;sync()},pause(value){paused=value;sync()},
+    elapsed(){return enabled&&music?ac.currentTime-started:null},
     rev(speed){if(motor)motor.frequency.setTargetAtTime(43+speed*.43,ac.currentTime,.11)}};
 }
