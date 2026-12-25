@@ -1,5 +1,6 @@
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
 import { startCamera, stopCamera } from './camera.js?v=9';
+import { VoiceInput } from './voice.js?v=1';
 import { cue, soundtrack } from './sound.js?v=8';
 import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';
 
@@ -12,6 +13,12 @@ function text(id, value) {
 const holdBar = $('hold').firstElementChild;
 const RESULT_MS = 2667;
 let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
+const modeNames = { cam: 'С камерой', voice: 'Голосом', keys: 'Кнопками' };
+const cameraInstructions = $('instructions').textContent;
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const voice = new VoiceInput(Recognition, voiceState, readVoice);
+let voiceReady = false;
+let heard = null;
 
 const progressKey = 'smg-fingers-levels';
 function load(key) {
@@ -21,7 +28,7 @@ const saved = load(progressKey);
 let level = Number.isInteger(saved?.level) && levels[saved.level] ? saved.level : 0;
 const records = levels.map((_, i) => {
   const record = { done: saved?.records?.[i]?.done === true };
-  for (const name of ['cam', 'keys']) {
+  for (const name of Object.keys(modeNames)) {
     // Keep the old mixed-operation scores with the mixed level.
     const data = saved?.records?.[i]?.[name] ?? (i === 2 ? load('smg-fingers-' + name + '-scores') : null);
     record[name] = { best: Number(data?.best) || 0, last: Number(data?.last) || 0 };
@@ -42,7 +49,7 @@ function selectLevel(i) {
   text('levelName', levels[i].name);
   text('levelIcon', levels[i].icon);
   text('activeLevel', 'Уровень ' + (i + 1) + ' · ' + levels[i].name);
-  for (const name of ['cam', 'keys']) text(name + 'Best', records[i][name].best);
+  for (const name of Object.keys(modeNames)) text(name + 'Best', records[i][name].best);
 }
 
 function openLevels() {
@@ -94,6 +101,8 @@ function stop() {
   cancelAnimationFrame(frame);
   clearCelebration();
   stopCamera();
+  voice.stop();
+  voiceReady = false;
   soundtrack(false);
   paused = null;
 }
@@ -103,8 +112,18 @@ function home(message = '') {
   selectLevel(phase === 'result' ? nextLevelIndex(level) : level);
   phase = 'home';
   screen('home');
+  updateMode();
   text('notice', message);
   show('notice', !!message);
+}
+
+function updateMode() {
+  const spoken = $('byVoice').checked;
+  $('start').disabled = spoken && !Recognition;
+  show('notice', false);
+  text('instructions', !spoken ? cameraInstructions : !Recognition ?
+    'Здесь нет распознавания речи. Попробуй Chrome или выбери «Пальцами».' :
+    'Назови число от 1 до 5. Браузер может отправлять звук в сервис распознавания.');
 }
 
 function setupRound(waitingForPalm) {
@@ -114,20 +133,24 @@ function setupRound(waitingForPalm) {
   screen('play');
   delete $('play').dataset.mark;
   show('cameraBox', mode === 'cam');
+  show('voiceBox', mode === 'voice');
+  const waitingForVoice = mode === 'voice' && !voiceReady;
   show('prepare', waitingForPalm);
-  show('hud', !waitingForPalm);
+  show('hud', !waitingForPalm && !waitingForVoice);
+  show('feedback', !waitingForVoice);
   show('pad', mode === 'keys');
   show('fallback', waitingForPalm);
-  if (!waitingForPalm) nextQuestion();
+  if (waitingForPalm || waitingForVoice) phase = 'loading';
+  else nextQuestion();
 }
 
 function start(input) {
   stop();
   mode = input;
-  phase = 'loading';
   gesture = new Gesture();
   setupRound(mode === 'cam');
   soundtrack(true);
+  if (mode === 'voice') return voice.start();
   if (mode !== 'cam') return;
   text('cameraTitle', 'Включаю камеру…');
   text('feedback', 'Разреши доступ к камере в браузере');
@@ -136,6 +159,48 @@ function start(input) {
     text('cameraTitle', 'Покажи пять пальцев');
     text('feedback', 'Задержи ладонь, пока заполнится полоска');
   }, readHands, home);
+}
+
+function voiceState(state, message = '') {
+  voiceReady = state === 'listening' || state === 'speaking';
+  if (!voiceReady && heard) {
+    if (phase === 'answer') {
+      text('answer', '?');
+      text('feedback', 'Скажи число от 1 до 5');
+    }
+    heard = null;
+  }
+  $('voiceBox').dataset.state = state;
+  text('voiceStatus', message);
+  show('voiceRetry', state === 'error');
+  show('feedback', voiceReady);
+  if (phase === 'loading' && voiceReady) {
+    show('hud', true);
+    nextQuestion();
+  } else if (phase === 'answer') {
+    // Exclude reconnects and permission prompts from the speed bonus.
+    pause();
+  }
+}
+
+function readVoice(value, final) {
+  const question = phase === 'answer' && paused === null ? tasks[index] : null;
+  // A word first heard during the celebration must not answer the next question.
+  const previous = heard;
+  heard = final ? null : previous ?? { question };
+  if (!question || (previous && previous.question !== question)) return;
+  if (final && value !== null) {
+    return answer(value, previous?.value === value ? previous.time : performance.now());
+  }
+  delete $('play').dataset.mark;
+  text('answer', value ?? '?');
+  if (final) text('feedback', 'Повтори одно число от 1 до 5');
+  else {
+    // Show a preview, but award points only when the browser confirms the word.
+    if (heard.value !== value) heard.time = performance.now();
+    heard.value = value;
+    text('feedback', 'Слушаю…');
+  }
 }
 
 function readHands(count, now) {
@@ -180,10 +245,11 @@ function nextQuestion() {
   delete $('play').dataset.mark;
   for (const button of $('pad').children) button.className = '';
   text('answer', '?');
-  text('feedback', mode === 'cam' ? 'Смени жест' : 'Выбери ответ');
+  text('feedback', mode === 'cam' ? 'Смени жест' : mode === 'voice' ? 'Скажи число от 1 до 5' : 'Выбери ответ');
   misses = 0;
   phase = 'answer';
   started = performance.now();
+  if (mode === 'voice' && !voiceReady) pause();
 }
 
 function endFeedback(t) {
@@ -198,9 +264,8 @@ function endFeedback(t) {
   }
 }
 
-function answer(value) {
+function answer(value, answeredAt = performance.now()) {
   if (phase !== 'answer' || paused !== null) return;
-  const now = performance.now();
   const correct = value === tasks[index].answer;
   const mark = correct ? 'good' : 'bad';
   $('play').dataset.mark = mark;
@@ -216,9 +281,9 @@ function answer(value) {
     return;
   }
   phase = 'good';
-  advance = now + 220;
+  advance = performance.now() + 220;
   frame = requestAnimationFrame(endFeedback);
-  const reward = points(now - started, misses);
+  const reward = points(answeredAt - started, misses);
   score += reward;
   if (!misses) first++;
   cue(misses ? 'hit' : 'first');
@@ -261,7 +326,7 @@ function finish() {
     score > best && best ? 'Новый рекорд!' : first === TOTAL ? 'Без ошибок!' : 'Уровень пройден!');
   text('total', score + ' очк' + (score % 100 >= 11 && score % 100 <= 14 ? 'ов' :
     score % 10 === 1 ? 'о' : [2,3,4].includes(score % 10) ? 'а' : 'ов'));
-  text('compare', (mode === 'cam' ? 'С камерой' : 'Без камеры') + ' · ' +
+  text('compare', modeNames[mode] + ' · ' +
     (last ? 'Прошлый раунд ' + last + ' (' + (delta > 0 ? '+' : '') + delta + ')' : 'Первый результат'));
   text('first', first + ' из ' + TOTAL);
   text('best', record.best);
@@ -273,7 +338,7 @@ function finish() {
 }
 
 function pause() {
-  if ($('rules').open || document.hidden) {
+  if ($('rules').open || document.hidden || (mode === 'voice' && phase === 'answer' && !voiceReady)) {
     if (paused === null) paused = performance.now();
     soundtrack(false);
   } else if (paused !== null) {
@@ -289,7 +354,9 @@ function pause() {
   }
 }
 
-$('start').onclick = () => start('cam');
+$('modes').onchange = updateMode;
+$('start').onclick = () => start($('byVoice').checked ? 'voice' : 'cam');
+$('voiceRetry').onclick = () => voice.start();
 $('manual').onclick = () => { $('rules').close(); start('keys'); };
 $('fallback').onclick = () => start('keys');
 $('backBtn').onclick = () => home();
@@ -298,9 +365,20 @@ $('closeLevels').onclick = () => $('levels').close();
 $('choose').onclick = () => { home(); openLevels(); };
 $('nextLevel').onclick = () => continueGame(nextLevelIndex(level));
 $('retry').onclick = () => continueGame(level);
-$('help').onclick = () => { $('manual').hidden = phase !== 'home'; $('rules').showModal(); pause(); };
+$('help').onclick = () => {
+  $('manual').hidden = phase !== 'home';
+  $('rules').showModal();
+  if (mode === 'voice' && phase !== 'home') {
+    voice.stop();
+    voiceReady = false;
+  }
+  pause();
+};
 $('close').onclick = () => $('rules').close();
-$('rules').onclose = pause;
+$('rules').onclose = () => {
+  if (mode === 'voice' && phase !== 'home' && $('voiceRetry').hidden) voice.start();
+  pause();
+};
 document.addEventListener('keydown', event => {
   if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || $('rules').open || $('levels').open) return;
   if (event.key === 'Escape') home();
@@ -309,6 +387,7 @@ document.addEventListener('keydown', event => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode === 'cam' && phase !== 'home') home('Камера выключена при сворачивании.');
+  else if (document.hidden && mode === 'voice' && phase !== 'home') home('Микрофон выключен при сворачивании.');
   else pause();
 });
 window.addEventListener('pagehide', () => home());

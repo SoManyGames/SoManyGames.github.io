@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
+import { VoiceInput, spokenNumber } from '../games/fingers/voice.js';
 
 function solve(expression) {
   function term(token) {
@@ -174,4 +175,71 @@ test('Пропуски кадров и пауза сбрасывают неза�
   gesture.update(3, 800, 3);
   gesture.resetCandidate();
   assert.equal(gesture.update(3, 950, 3), 0);
+});
+
+test('Голосом принимаются только отдельные числа от одного до пяти', () => {
+  for (const [i, word] of ['Один', 'два', 'ТРИ', 'четыре', 'пять'].entries()) {
+    assert.equal(spokenNumber('  ' + word + '! '), i + 1);
+    assert.equal(spokenNumber(' ' + (i + 1) + '.'), i + 1);
+  }
+  for (const text of ['', '0', '6', '15', '1.5', '-2', 'одиннадцать', 'дважды', 'пятьдесят', 'три четыре', 'мне 5 лет']) {
+    assert.equal(spokenNumber(text), null);
+  }
+});
+
+class Recognition {
+  start() { this.onstart(); }
+  abort() {
+    this.aborted = true;
+    this.onerror({ error: 'aborted' });
+    this.onend();
+  }
+}
+
+const speech = (transcript, isFinal = true) => ({ 0: { transcript }, isFinal });
+
+test('Черновик можно исправить, повторное событие не дублирует готовые ответы', () => {
+  const answers = [];
+  const voice = new VoiceInput(Recognition, () => {}, (value, final) => {
+    if (final) answers.push(value);
+  });
+  voice.start();
+  const mic = voice.current;
+  assert.equal(mic.lang, 'ru-RU');
+  assert.equal(mic.continuous, true);
+  assert.equal(mic.interimResults, true);
+  mic.onresult({ resultIndex: 0, results: [speech('два', false)] });
+  assert.deepEqual(answers, []);
+  const results = [speech('три')];
+  mic.onresult({ resultIndex: 0, results });
+  mic.onresult({ resultIndex: 0, results });
+  results.push(speech(' 5'), speech('один', false));
+  mic.onresult({ resultIndex: 1, results });
+  assert.deepEqual(answers, [3, 5]);
+  voice.stop();
+  assert.ok(mic.aborted);
+  mic.onresult({ resultIndex: 2, results: [...results.slice(0, 2), speech('один')] });
+  assert.deepEqual(answers, [3, 5]);
+});
+
+test('После тишины голос включается сам, после запрета микрофона и выхода — нет', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const states = [];
+  const voice = new VoiceInput(Recognition, state => states.push(state), () => {});
+  voice.start();
+  const first = voice.current;
+  first.onerror({ error: 'no-speech' });
+  first.onend();
+  t.mock.timers.tick(500);
+  assert.ok(voice.current && voice.current !== first);
+  assert.equal(states.at(-1), 'listening');
+  voice.current.onerror({ error: 'not-allowed' });
+  t.mock.timers.tick(500);
+  assert.equal(states.at(-1), 'error');
+  assert.equal(voice.current, null);
+  voice.start();
+  voice.current.onend();
+  voice.stop();
+  t.mock.timers.tick(500);
+  assert.equal(voice.current, null);
 });

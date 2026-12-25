@@ -6,11 +6,11 @@
   <title>На пальцах! · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=9">
+  <link rel="stylesheet" href="game.css?v=10">
   <link rel="stylesheet" href="victory.css?v=8">
-  <script defer src="../../games.js?v=11"></script>
+  <script defer src="../../games.js?v=12"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=10"></script>
+  <script type="module" src="game.js?v=11"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -30,6 +30,7 @@
       </g>
     </symbol>
     <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.5h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2v-10q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 19v3m-3 0h6"/></symbol>
     <symbol id="keys" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12.5h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 16h6"/></symbol>
     <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3H2v3q0 5 6 5m10-8h4v3q0 5-6 5m-4 4v4m-5 2h10" /><path fill="#ffc33e" d="M6 2h12v5c0 11-12 11-12 0Z"/></symbol>
     <symbol id="music" viewBox="0 0 24 24"><path d="M9 16V5l12-2v11M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3.2" ry="2.8" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3.2" ry="2.8" fill="currentColor"/></symbol>
@@ -52,10 +53,11 @@
       <svg viewBox="0 0 90 90"><path fill="#fffdf5" d="M45 3Q47 42 86 45Q48 48 45 87Q42 48 4 45Q42 42 45 3Z"/></svg>
     </div>
     <header>
-      <div id="records" title="Рекорды выбранного уровня с камерой и без неё">
+      <div id="records" title="Рекорды уровня по способам управления">
         <svg><use href="#cup"/></svg>
         <span><svg aria-label="С камерой"><use href="#camera"/></svg><b id="camBest">0</b></span>
-        <span><svg aria-label="Без камеры"><use href="#keys"/></svg><b id="keysBest">0</b></span>
+        <span><svg aria-label="Голосом"><use href="#mic"/></svg><b id="voiceBest">0</b></span>
+        <span><svg aria-label="Кнопками"><use href="#keys"/></svg><b id="keysBest">0</b></span>
       </div>
       <button id="backBtn" class="round" title="К старту" aria-label="К старту" hidden><svg><use href="#back"/></svg></button>
       <div id="activeLevel" hidden></div>
@@ -65,12 +67,16 @@
         <img class="cover" src="../../assets/fingers.webp" width="1536" height="1024" alt="">
         <div class="welcome">
           <h1>На пальцах!</h1>
-          <p>Реши 10 примеров. Показывай от 1 до 5 пальцев одной руки.</p>
+          <p id="instructions" aria-live="polite">Реши 10 примеров. Показывай от 1 до 5 пальцев одной руки.</p>
           <button id="selectLevel" aria-haspopup="dialog" aria-controls="levels">
             <span id="levelIcon" aria-hidden="true"></span>
             <span class="level-copy"><small id="levelNumber"></small><b id="levelName"></b></span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
+          <div id="modes" role="radiogroup" aria-label="Как отвечать">
+            <label><input type="radio" name="mode" value="cam" checked><svg aria-hidden="true"><use href="#camera"/></svg>Пальцами</label>
+            <label><input type="radio" name="mode" value="voice" id="byVoice"><svg aria-hidden="true"><use href="#mic"/></svg>Голосом</label>
+          </div>
           <div class="actions">
             <button id="start" data-game-start class="primary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="currentColor" stroke="none"/></svg>Старт</button>
           </div>
@@ -96,6 +102,15 @@
             <h2 id="cameraTitle">Включаю камеру…</h2>
           </div>
           <div id="hold" aria-hidden="true"><i></i></div>
+        </div>
+        <div id="voiceBox" hidden>
+          <div class="wave" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+            <span><svg><use href="#mic"/></svg></span>
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div id="voiceStatus" role="status"></div>
+          <button id="voiceRetry" hidden>Попробовать снова</button>
         </div>
         <div id="feedback" role="status"></div>
         <div id="pad" aria-label="Выбери ответ"></div>
@@ -142,16 +157,17 @@
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
     <p>Выбери один из 10 уровней. На каждом по 10 примеров. Начни со сложения или сразу попробуй корни и степени.</p>
-    <p>После победы следующий уровень начнётся сам через 2,67 секунды. Камера останется включённой. После десятого уровня начнётся новый круг.</p>
-    <p>Для старта покажи раскрытую ладонь. Даже у самых сложных примеров ответ от 1 до 5.</p>
-    <p>Показывай от 1 до 5 пальцев одной руки. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
+    <p>После победы следующий уровень начнётся сам через 2,67 секунды. После десятого уровня начнётся новый круг.</p>
+    <p><b>Голосом.</b> Выбери «Голосом» и нажми «Старт». Разреши доступ к микрофону. На каждый пример скажи одно число по-русски — «один», «два», «три», «четыре» или «пять». Если ответ красный, назови другое число.</p>
+    <p>Браузер может передавать звук в сервис распознавания. Игра не сохраняет записи и текст ответов. Микрофон выключается при выходе.</p>
+    <p><b>Пальцами.</b> Для старта покажи раскрытую ладонь. Отвечай одной рукой. Если хочешь подумать, сожми кулак. Он даёт 0 и не отправляет ответ.</p>
     <p>Для верного ответа полоска заполнится за 0,35 секунды. Для неверного — за 3 секунды. Успеешь сменить жест — сохранишь первую попытку.</p>
     <p>Зелёный ответ открывает следующий пример. Если ответ красный, смени жест и попробуй ещё раз.</p>
-    <p>Без камеры нажимай кнопки на экране или клавиши от 1 до 5.</p>
+    <p><b>Кнопками.</b> Нажимай кнопки на экране или клавиши от 1 до 5.</p>
     <button id="manual" data-game-start><svg><use href="#keys"/></svg>Играть без камеры</button>
     <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
     <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>
-    <p>Пройденные уровни сохраняются в этом браузере. На каждом уровне свои рекорды с камерой и без неё.</p>
+    <p>Пройденные уровни сохраняются в этом браузере. У каждого способа управления свои рекорды на каждом уровне.</p>
     <button id="close" class="primary">Понятно</button>
   </dialog>
 </body>

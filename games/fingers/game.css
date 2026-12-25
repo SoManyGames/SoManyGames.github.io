@@ -31,7 +31,7 @@ button.primary{background:var(--lime)}
 #records span+span{border-left:2px solid #d6cfe3;padding-left:11px}
 #records span svg{color:#665786}
 .panel,dialog{background:var(--paper);border:var(--line);border-radius:32px;overflow:hidden;box-shadow:0 7px var(--ink),0 16px 40px #42258c1a;text-align:center}
-.cover{display:block;width:100%;height:clamp(150px,min(53vw,100dvh - 500px),310px);object-fit:cover;object-position:50% 48%;border-bottom:var(--line)}
+.cover{display:block;width:100%;height:clamp(130px,min(53vw,100dvh - 565px),310px);object-fit:cover;object-position:50% 48%;border-bottom:var(--line)}
 .welcome{padding:0 6% 6%}
 h1,h2,#total,.equation{font-family:var(--display);font-weight:900;letter-spacing:-.05em;line-height:1.15}
 h1{font-size:clamp(28px,8vw,52px);color:var(--purple);transform:rotate(-4deg) skew(-7deg);margin:-.56em auto .4em;-webkit-text-stroke:.05em var(--ink);paint-order:stroke fill;filter:drop-shadow(0 .075em var(--ink));text-shadow:0 -.075em var(--paper),.075em 0 var(--paper),0 .085em var(--paper),-.075em 0 var(--paper),.06em .06em var(--paper),-.06em .06em var(--paper),.06em -.06em var(--paper),-.06em -.06em var(--paper)}
@@ -157,8 +157,30 @@ dialog button{margin:20px auto 6px;width:100%}
 .level-copy{display:grid;gap:3px;flex:1}
 .level-copy small{color:#5d3ec9;font-size:13px;font-weight:800}
 .level-copy b{font-size:19px;letter-spacing:-.02em}
-#selectLevel + .actions{margin-top:16px}
+#modes{display:flex;gap:4px;padding:4px;margin-top:16px;border-radius:17px;background:#eeeaff}
+#modes label{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;border-radius:13px;font-weight:800;cursor:pointer;color:#584185}
+#modes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#modes label:has(:checked){background:var(--purple);color:white;box-shadow:0 2px var(--ink)}
+#modes label:has(:focus-visible){outline:3px solid #ff743b;outline-offset:2px}
+#modes + .actions{margin-top:14px}
+#start:disabled{background:#e8e4ed;color:#6b627e;cursor:not-allowed;transform:none}
 #home #start{font-size:clamp(17px,4.4vw,20px)}
+#voiceBox{padding:10px 0}
+.wave{display:flex;align-items:center;justify-content:center;gap:clamp(4px,1vw,8px);color:var(--accent)}
+.wave span{display:grid;place-items:center;width:clamp(72px,20vw,98px);aspect-ratio:1;margin:0 10px;background:var(--lime);color:var(--ink);border:var(--line);border-radius:50%;box-shadow:0 5px var(--ink)}
+.wave svg{width:55%;height:55%}
+.wave i{width:clamp(5px,1.4vw,8px);height:12px;border-radius:8px;background:currentColor;animation:pulse 1.4s ease-in-out infinite alternate}
+.wave i:nth-child(2n){height:29px;animation-delay:-.8s}
+.wave i:nth-child(3n){height:46px;animation-delay:-.4s}
+.wave i:nth-child(5n){height:21px;animation-delay:-1.1s}
+#voiceBox[data-state=speaking] .wave span{background:#54e7d1}
+#voiceBox[data-state=speaking] i{animation-duration:.21s}
+#voiceBox:is([data-state=starting],[data-state=error]) .wave{color:#bab1d3}
+#voiceBox:is([data-state=starting],[data-state=error]) .wave span{background:#eeeaff}
+#voiceBox[data-state=error] i{animation:none;height:6px}
+#voiceStatus:not(:empty){margin:20px auto 0;text-wrap:balance}
+#voiceRetry{margin:16px auto 0;min-height:44px;background:var(--lime)}
+@keyframes pulse{from{transform:scaleY(.5)}to{transform:scaleY(1.45)}}
 #levels{width:min(510px,calc(100% - 24px));padding:20px 22px 24px;max-height:min(90dvh,100dvh - 60px)}
 .level-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .level-heading h2{font-size:clamp(19px,5.4vw,27px)}
@@ -178,6 +200,7 @@ dialog button{margin:20px auto 6px;width:100%}
 #equation[data-size=medium]{font-size:min(10cqi,54px)}
 #equation[data-size=long]{font-size:min(7.5cqi,42px)}
 @media(max-width:535px){
+  #modes label{font-size:14px;gap:5px}
   #selectLevel{margin-top:12px;padding:8px 10px;gap:10px}
   .level-copy b{font-size:16px}
   .level-copy small{font-size:12px}
@@ -189,6 +212,8 @@ dialog button{margin:20px auto 6px;width:100%}
   #activeLevel{padding:0 12px}
 }
 @media(max-height:740px){
+  #modes{margin-top:12px}
+  #modes label{min-height:36px}
   #levelList{gap:5px}
   #levelList button{min-height:40px;padding-block:4px}
   #levelList b{width:28px;height:28px}
@@ -196,6 +221,13 @@ dialog button{margin:20px auto 6px;width:100%}
   #home .actions button{min-height:44px}
 }
 @media(max-height:520px) and (orientation:landscape){
+  #modes{margin-top:9px;padding:3px}
+  #modes label{min-height:32px;font-size:13px;gap:4px}
+  #voiceBox{grid-column:2;grid-row:1/3;padding:6px}
+  #play:has(#hud[hidden]) #voiceBox{grid-column:1/-1}
+  .wave{gap:4px}
+  .wave span{width:68px;margin:0 4px}
+  .wave i{width:5px}
   #selectLevel{padding:4px 8px;margin-top:8px;min-height:40px}
   #levelIcon{width:36px;height:36px;font-size:14px}
   .level-copy b{font-size:14px}
