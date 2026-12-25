@@ -46,7 +46,13 @@ canvas{display:block;width:100%;aspect-ratio:4/5}
 #hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border-radius:30px;color:white;background:rgba(31,20,53,.86);font-size:14px;padding:9px 16px;width:max-content;max-width:95%;text-align:center;pointer-events:none}
 #result{position:absolute;inset:14px 0 auto;display:flex;justify-content:center}
 .score{background:var(--lime);font-size:19px;gap:8px;transform:rotate(-3deg);padding:10px 18px;font-weight:800}
-#toast{position:absolute;bottom:12%;color:var(--ink);background:var(--lime);border:2px solid;box-shadow:0 4px var(--ink);padding:8px 15px;border-radius:18px;left:50%;transform:translateX(-50%) rotate(-5deg);font:800 18px unbounded;white-space:nowrap;pointer-events:none}
+#sound{flex:none;margin-left:auto;margin-right:8px}#sound svg{width:21px;height:21px}
+#toast{position:absolute;bottom:11%;display:flex;align-items:center;gap:9px;color:var(--ink);background:var(--lime);border:3px solid;box-shadow:0 5px var(--ink);padding:8px 10px 8px 15px;border-radius:18px;left:50%;transform:translateX(-50%) rotate(-4deg);font:900 clamp(15px,4.3vw,21px)/1.1 unbounded;letter-spacing:-.03em;white-space:nowrap;pointer-events:none}
+#toast b{color:white;background:var(--ink);padding:7px 9px;border-radius:11px;font-size:.81em}
+#toast.good{background:#75ffdb}#toast.near{background:#ffcb66}#toast.miss{background:#ff8cbb}
+#toast:before,#toast:after{content:'';position:absolute;top:-19px;left:-13px;background:#fffef0;clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%);width:29px;height:29px}
+#toast:after{top:auto;bottom:-10px;left:auto;right:-16px;width:23px;height:23px}
+@media(max-width:440px),(max-height:700px){header h1{font-size:clamp(17px,5.3vw,23px);gap:4px}header .round{width:34px;height:34px;flex-shrink:0}#sound{margin-right:5px}}
 #flash{background:white;position:absolute;inset:0;pointer-events:none;opacity:0}
 @keyframes flash{0%{opacity:.65}100%{opacity:0}}
 @keyframes bounce{0%{scale:.85}40%{scale:1.12}100%{scale:1}}

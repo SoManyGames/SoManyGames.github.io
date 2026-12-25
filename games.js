@@ -1,6 +1,18 @@
 // Порядок карточек соответствует порядку в списке. Первая игра открывается с главного баннера.
 const games = [
   {
+    id: 'face-racing',
+    title: 'Face Racing',
+    aliases: ['Фейс рейсинг', 'автомобили', 'машины'],
+    url: './games/face-racing/',
+    cover: './assets/racing.webp',
+    description: 'Наклоняй голову, обгоняй машины и собирай молнии на трассе у моря.',
+    genre: 'Гонки',
+    players: '1 игрок',
+    controls: 'Наклоны головы',
+    badge: 'Новинка'
+  },
+  {
     id: 'morgni',
     title: 'Моргни!',
     aliases: ['Mogni'],
