@@ -1,5 +1,5 @@
-import { Hold, TOTAL, points, questions, speedBonus } from './round.js';
-import { startCamera, stopCamera } from './camera.js';
+import { Hold, TOTAL, points, questions } from './round.js?v=2';
+import { startCamera, stopCamera } from './camera.js?v=2';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -10,7 +10,7 @@ function text(id, value) {
 }
 const records = {};
 const key = mode => 'smg-fingers-' + mode + '-scores';
-let mode, phase, tasks, index, misses, score, first, elapsed, started, advance, frame, hold, paused;
+let mode, phase, tasks, index, misses, score, first, started, advance, frame, hold, paused;
 const holdBar = $('hold').firstElementChild;
 
 for (const name of ['cam', 'keys']) {
@@ -55,7 +55,7 @@ function start(input) {
   phase = 'loading';
   hold = new Hold();
   holdBar.style.transform = 'scaleX(0)';
-  index = score = first = elapsed = 0;
+  index = score = first = 0;
   tasks = questions();
   screen('play');
   resetMark();
@@ -121,39 +121,30 @@ function nextQuestion() {
   misses = 0;
   phase = 'answer';
   started = performance.now();
-  updateBonus(0);
-  frame = requestAnimationFrame(tick);
 }
 
-function updateBonus(ms) {
-  const bonus = speedBonus(ms);
-  text('bonus', '+' + bonus);
-  $('speed').style.transform = 'scaleX(' + bonus / 100 + ')';
-}
-
-function tick(t) {
-  if (paused === null) {
-    if (phase === 'answer') updateBonus(Math.max(0, t - started));
-    if ((phase === 'good' || phase === 'bad') && t >= advance) {
-      if (phase === 'good') {
-        if (++index === TOTAL) finish();
-        else nextQuestion();
-        return;
-      }
-      resetMark();
-      phase = 'answer';
-    }
+function endFeedback(t) {
+  if (paused !== null || t < advance) {
+    frame = requestAnimationFrame(endFeedback);
+    return;
   }
-  frame = requestAnimationFrame(tick);
+  if (phase === 'bad') {
+    resetMark();
+    phase = 'answer';
+  } else if (++index === TOTAL) {
+    finish();
+  } else {
+    nextQuestion();
+  }
 }
 
 function answer(value) {
   if (phase !== 'answer' || paused !== null) return;
   const now = performance.now();
-  const ms = now - started;
   const correct = value === tasks[index].answer;
   phase = correct ? 'good' : 'bad';
   advance = now + (correct ? 780 : 650);
+  frame = requestAnimationFrame(endFeedback);
   $('play').dataset.mark = phase;
   text('answer', value);
   if (mode === 'keys') $('pad').children[value - 1].className = phase;
@@ -163,10 +154,8 @@ function answer(value) {
     text('feedback', 'Пока неверно. Попробуй ещё!');
     return;
   }
-  const reward = points(ms, misses);
-  updateBonus(ms);
+  const reward = points(now - started, misses);
   score += reward;
-  elapsed += ms;
   if (!misses) first++;
   cue(misses ? 'hit' : 'first');
   text('score', score);
@@ -188,7 +177,6 @@ function finish() {
   text('compare', (mode === 'cam' ? 'С камерой' : 'Без камеры') + ' · ' +
     (last ? 'Прошлый раунд ' + last + ' (' + (delta > 0 ? '+' : '') + delta + ')' : 'Первый результат'));
   text('first', first + ' из ' + TOTAL);
-  text('time', (elapsed / 1000).toFixed(1).replace('.', ',') + ' с');
   text('best', record.best);
   text(mode + 'Best', record.best);
   show('storage', false);

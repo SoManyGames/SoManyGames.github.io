@@ -1,4 +1,4 @@
-import { raisedTips } from './round.js';
+import { raisedTips } from './round.js?v=2';
 
 const feed = document.getElementById('feed');
 const marks = document.getElementById('marks');

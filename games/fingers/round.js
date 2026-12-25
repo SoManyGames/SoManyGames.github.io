@@ -17,7 +17,8 @@ export function questions() {
 }
 
 export function speedBonus(ms) {
-  return Math.round(100 * Math.max(0, 1 - ms / 8000));
+  // No deadline. Only the extra points depend on how quickly the player answers.
+  return Math.round(100 / (1 + ms / 4000));
 }
 
 export function points(ms, misses) {

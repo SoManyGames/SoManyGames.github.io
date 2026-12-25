@@ -20,9 +20,14 @@ test('Бонусы за скорость, точность и первую по�
   assert.equal(points(4000, 0), 200);
   assert.equal(points(4000, 1), 135);
   assert.equal(points(4000, 2), 120);
-  assert.equal(speedBonus(8000), 0);
-  assert.equal(points(16000, 0), 150);
-  assert.equal(points(16000, 20), 25);
+});
+
+test('Можно думать сколько угодно, скорость влияет только на бонус', () => {
+  assert.ok(speedBonus(8000) > speedBonus(16000));
+  assert.ok(speedBonus(16000) > 0);
+  assert.equal(points(3600000, 0), 150);
+  assert.equal(points(3600000, 1), 85);
+  assert.equal(points(3600000, 20), 25);
 });
 
 test('Смена жеста и пропуск кадров сбрасывают время удержания', () => {

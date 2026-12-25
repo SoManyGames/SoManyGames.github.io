@@ -10,10 +10,10 @@
   <link rel="icon" href="../../assets/logo.svg">
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css">
-  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="game.css?v=2">
   <script defer src="../../games.js?v=4"></script>
   <script defer src="../nav.js"></script>
-  <script type="module" src="game.js"></script>
+  <script type="module" src="game.js?v=2"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -23,7 +23,6 @@
     <symbol id="music" viewBox="0 0 24 24"><path d="M9 16V5l12-2v11M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3.2" ry="2.8" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3.2" ry="2.8" fill="currentColor"/></symbol>
     <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/></symbol>
     <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
-    <symbol id="bolt" viewBox="0 0 24 24"><path fill="#ffce39" d="M14 1 4 14h7l-1 9L21 9h-8Z"/></symbol>
     <symbol id="replay" viewBox="0 0 24 24"><path d="M4 9a8.6 8.6 0 1 1 .6 7M4 3v6h6"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path fill="#ffcd3f" d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></symbol>
@@ -71,10 +70,6 @@
           <div class="equation" aria-live="polite">
             <span id="problem"></span><span id="answer">?</span>
           </div>
-          <div class="bonus" title="Бонус за скорость">
-            <svg><use href="#bolt"/></svg>
-            <span class="bar"><i id="speed"></i></span><b id="bonus"></b>
-          </div>
         </div>
         <div id="cameraBox" hidden>
           <video id="feed" autoplay playsinline muted></video>
@@ -83,7 +78,7 @@
             <div class="hand" aria-hidden="true"><svg viewBox="0 0 56 60"><path d="M14 34V14a4 4 0 0 1 8 0v13V7a4 4 0 0 1 8 0v19V10a4 4 0 0 1 8 0v18V17a4 4 0 0 1 8 0v18c0 28-25 23-31 16L4 36c-4-6 1-10 6-6l8 9"/></svg></div>
             <h2 id="cameraTitle">Включаю камеру…</h2>
           </div>
-          <div id="hold" class="bar"><i></i></div>
+          <div id="hold"><i></i></div>
         </div>
         <div id="feedback" role="status"></div>
         <div id="pad" aria-label="Выбери ответ"></div>
@@ -96,7 +91,6 @@
         <p id="compare"></p>
         <dl>
           <div><dt>С первой попытки</dt><dd id="first"></dd></div>
-          <div><dt>Время</dt><dd id="time"></dd></div>
           <div><dt>Личный рекорд</dt><dd id="best"></dd></div>
         </dl>
         <div class="actions">
@@ -114,7 +108,8 @@
     <p>Покажи раскрытую ладонь для старта. Ответы от 1 до 10 показывай пальцами одной или двух рук.</p>
     <p>Держи кисти целиком в кадре, ладонями к камере. Разведи пальцы и замри, пока заполняется полоска. Для следующего ответа смени жест.</p>
     <p>Без камеры нажимай кнопки или цифры на клавиатуре. Клавиша 0 означает 10.</p>
-    <p>Верный ответ даёт 100 очков. С первой попытки получишь ещё 50. Бонус за скорость уменьшается со 100 до 0 за 8 секунд. Каждая ошибка снижает базу на 15, минимум до 25.</p>
+    <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
+    <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>
     <p>Рекорды с камерой и без неё хранятся в этом браузере отдельно.</p>
     <button id="close" class="primary">Понятно</button>
   </dialog>
