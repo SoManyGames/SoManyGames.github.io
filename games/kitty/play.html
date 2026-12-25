@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Я котик! · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="../../games.js?v=11"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="kitty" aria-label="Меню игр">
+    <button id="stop" aria-label="Выключить камеру" title="Выключить камеру" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 18M9 5h4q2 0 2 2v3l6-3v10l-2-1M15 17q0 2-2 2H5q-2 0-2-2V7q0-2 2-2"/></svg>
+    </button>
+    <button id="help" aria-label="Как играть" title="Как играть" aria-haspopup="dialog">?</button>
+  </nav>
+  <main id="stage" data-state="menu">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <canvas id="hero" aria-hidden="true"></canvas>
+    <section id="intro">
+      <h1><img src="logo.svg" alt="Я котик!"></h1>
+      <p>Улыбнись или подмигни.<br>Котик повторит за тобой!</p>
+      <button id="start" data-game-start class="primary">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5Q5 1 9 3L21 10Q24 12 21 14L9 21Q5 23 5 19Z"/></svg>
+        Старт
+      </button>
+      <span id="notice" role="status"></span>
+    </section>
+    <video id="video" muted playsinline hidden></video>
+    <canvas id="backdrop" width="32" height="32" aria-hidden="true" hidden></canvas>
+    <canvas id="mirror" aria-label="Зеркало с маской котика" hidden></canvas>
+    <div id="hint" role="status" hidden></div>
+    <section id="tools" hidden>
+      <div id="task" class="glass" hidden>
+        <span id="goal" role="status"></span>
+        <span id="score"></span>
+        <button id="closeTask" aria-label="Завершить задания" title="Завершить задания">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+        </button>
+      </div>
+      <div id="tray" class="glass">
+        <div id="coats" role="group" aria-label="Выбери котика"></div>
+        <button id="photo" aria-label="Скачать фото с котиком" title="Скачать фото с котиком" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4q1 0 1 1v11q0 1-1 1H3q-1 0-1-1V8q0-1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button id="challenge" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.4 7 1-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-1Z"/></svg>
+          <span>Задания</span>
+        </button>
+      </div>
+    </section>
+  </main>
+  <dialog aria-labelledby="tips">
+    <h2 id="tips">Как играть</h2>
+    <p>Нажми «Старт» и разреши доступ к камере. Держи лицо в кадре при хорошем освещении.</p>
+    <p>Улыбнись, подмигни или удивись. Меняй котиков внизу и нажимай на фотоаппарат, чтобы сохранить снимок.</p>
+    <p>В «Заданиях» покажи пять выражений и движений. Для возврата к зеркалу закрой задание крестиком.</p>
+    <p>Камера работает только в браузере. Чтобы выключить её, нажми на перечёркнутую камеру вверху.</p>
+    <form method="dialog"><button class="primary">Понятно</button></form>
+  </dialog>
+</body>
+</html>
