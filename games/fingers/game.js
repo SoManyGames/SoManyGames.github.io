@@ -1,5 +1,5 @@
-import { Gesture, TOTAL, points, questions } from './round.js?v=3';
-import { startCamera, stopCamera } from './camera.js?v=3';
+import { Gesture, TOTAL, points, questions } from './round.js?v=4';
+import { startCamera, stopCamera } from './camera.js?v=4';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +9,7 @@ function text(id, value) {
   if (el.textContent !== String(value)) el.textContent = value;
 }
 const records = {};
+const holdBar = $('hold').firstElementChild;
 const key = mode => 'smg-fingers-' + mode + '-scores';
 let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
 
@@ -53,6 +54,7 @@ function start(input) {
   mode = input;
   phase = 'loading';
   gesture = new Gesture();
+  holdBar.style.transform = 'scaleX(0)';
   index = score = first = 0;
   tasks = questions();
   screen('play');
@@ -73,29 +75,36 @@ function start(input) {
   startCamera(() => {
     phase = 'ready';
     text('cameraTitle', 'Покажи пять пальцев');
-    text('feedback', 'Поверни ладонь к камере');
+    text('feedback', 'Задержи ладонь, пока заполнится полоска');
   }, readHands, home);
 }
 
 function readHands(count, now) {
-  if (paused !== null) return;
+  if (paused !== null || (phase !== 'ready' && phase !== 'answer')) return;
   const ready = phase === 'ready';
-  // Keep sampling through the green flash without submitting to the old question.
-  const accepted = gesture.update(ready && count !== 5 ? 0 : count, now, ready || phase === 'answer');
-  if (ready && accepted) {
+  const value = ready && count !== 5 ? 0 : count ?? 0;
+  const progress = gesture.update(value, now);
+  holdBar.style.transform = 'scaleX(' + progress + ')';
+  if (ready) {
+    if (progress < 1) return;
     cue('start');
     show('prepare', false);
     show('fallback', false);
     show('hud', true);
     nextQuestion();
-  } else if (accepted) {
-    answer(count);
-  } else if (phase === 'answer' && !misses) {
-    text('feedback', count && count === gesture.blocked ? 'Смени жест' : 'Покажи ответ на пальцах');
+    return;
   }
+  if (progress === 1) return answer(value);
+  const repeated = value > 0 && value === gesture.blocked;
+  if (repeated && $('play').dataset.mark === 'bad') return;
+  delete $('play').dataset.mark;
+  text('answer', repeated ? '?' : count ?? '?');
+  text('feedback', repeated ? 'Смени жест' : value ? 'Задержи жест' : 'Покажи ответ на пальцах');
 }
 
 function nextQuestion() {
+  gesture.resetCandidate();
+  holdBar.style.transform = 'scaleX(0)';
   const {left, sign, right} = tasks[index];
   text('problem', left + ' ' + sign + ' ' + right + ' =');
   text('number', index + 1);
@@ -185,6 +194,7 @@ function pause() {
     paused = null;
     if (phase !== 'home' && phase !== 'result') {
       gesture.resetCandidate();
+      holdBar.style.transform = 'scaleX(0)';
       soundtrack(true);
     }
   }

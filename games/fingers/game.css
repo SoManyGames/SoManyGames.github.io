@@ -62,6 +62,8 @@ h2{font-size:clamp(23px,5.6vw,33px)}
 #prepare h2{padding:0 15px;text-shadow:0 2px 6px #14082a;font-size:clamp(18px,4.6vw,24px)}
 .hand{width:88px;height:88px;border-radius:50%;background:var(--lime);color:var(--ink);border:var(--line);box-shadow:0 4px var(--ink)}
 .hand svg{width:58px;height:58px;fill:white;stroke-width:3}
+#hold{position:absolute;bottom:12px;left:8%;width:84%;height:12px;border:1px solid #ffffff85;border-radius:10px;background:#120c2380;overflow:hidden}
+#hold i{display:block;height:100%;background:var(--lime);transform-origin:left;transform:scaleX(0)}
 #feedback{margin-top:16px;min-height:1.5em;color:var(--accent);font-size:clamp(14px,3.5vw,17px);font-weight:800}
 #pad{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 10px;margin:18px 0 6px}
 #pad button{padding:0;min-width:0;font:800 clamp(18px,5vw,28px) var(--display);height:clamp(54px,9dvh,76px);background:#eee9ff}

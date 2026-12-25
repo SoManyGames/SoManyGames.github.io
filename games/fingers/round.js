@@ -31,7 +31,7 @@ const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 
 // MediaPipe world coordinates. Project the thumb onto the palm's own lateral
 // axis, so mirroring the image or rotating the wrist doesn't change the count.
-export function raisedTips(hand) {
+export function raisedTips(hand, image = hand, aspect = 1) {
   const tips = [];
   const { fingers } = classify(hand);
   fingers.forEach((state, i) => { if (state === 1) tips.push(8 + 4*i); });
@@ -39,9 +39,19 @@ export function raisedTips(hand) {
   const outside = dot(vector(hand[5], hand[4]), across) / dot(across, across);
   const reach = dist(hand[4], hand[17]) / dist(hand[5], hand[17]);
   const straight = dist(hand[2], hand[4]) / (dist(hand[2], hand[3]) + dist(hand[3], hand[4]));
-  if (outside > .18 && reach > 1.28 && straight > .91) tips.push(4);
+  // A thumb resting on curled knuckles can look straight in 3D. Require a
+  // visible gap from the index finger, especially when it is the only digit.
+  const gap = Math.min(...[5, 6, 7, 8].map(i => dist(hand[4], hand[i]))) / dist(hand[0], hand[9]);
+  const alone = tips.length === 0;
+  const acrossX = (image[5].x - image[17].x) * aspect;
+  const acrossY = image[5].y - image[17].y;
+  const visible = (image[4].x - image[5].x) * aspect * acrossX + (image[4].y - image[5].y) * acrossY > 0;
+  if (visible && outside > (alone ? .35 : .18) && gap > (alone ? .4 : .28)
+      && reach > 1.28 && straight > .91) tips.push(4);
   return tips;
 }
+
+export const HOLD_MS = 350;
 
 // Count a settled pose once. A brief tracking dropout cannot resubmit it.
 export class Gesture {
@@ -52,26 +62,23 @@ export class Gesture {
   }
 
   resetCandidate() {
-    this.frames = 0;
     this.last = -Infinity;
   }
 
-  update(value, now, canSubmit = true) {
+  update(value, now) {
     if (this.value !== value || now - this.last > 320) {
       this.value = value;
       this.since = now;
-      this.frames = 0;
     }
     this.last = now;
-    this.frames++;
+    const elapsed = now - this.since;
     if (!value) {
-      if (now - this.since >= 180) this.blocked = 0;
-      return false;
+      if (elapsed >= 260) this.blocked = 0;
+      return 0;
     }
-    // At low frame rates two matching frames already span a stable gesture.
-    const stable = this.frames >= 3 || (this.frames === 2 && now - this.since >= 90);
-    if (!canSubmit || !stable || value === this.blocked) return false;
+    if (value === this.blocked) return 0;
+    if (elapsed < HOLD_MS) return elapsed / HOLD_MS;
     this.blocked = value;
-    return true;
+    return 1;
   }
 }

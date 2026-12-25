@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Gesture, points, questions, speedBonus } from '../games/fingers/round.js';
+import { Gesture, HOLD_MS, points, questions, raisedTips, speedBonus } from '../games/fingers/round.js';
 
 test('В раунде все ответы от 1 до 10, первые два можно показать одной рукой', () => {
   for (let i = 0; i < 500; i++) {
@@ -30,46 +30,66 @@ test('Можно думать сколько угодно, скорость вл
   assert.equal(points(3600000, 20), 25);
 });
 
-test('Быстрые жесты распознаются на третьем кадре без паузы между ними', () => {
-  const gesture = new Gesture();
-  let t = 0;
-  for (const n of [5, 10, 3, 4]) {
-    assert.equal(gesture.update(n, t), false);
-    assert.equal(gesture.update(n, t + 34), false);
-    assert.equal(gesture.update(n, t + 68), true);
-    t += 102;
+// MediaPipe world landmarks in millimetres from synthetic test images.
+// The old classifier counted the thumb of this side-on fist.
+const hand = coords => coords.map(([x, y, z]) => ({x, y, z}));
+const fist = hand([
+  [-68,47,39], [-45,36,8], [-8,28,-5], [28,22,-21], [42,11,-30],
+  [7,-13,-10], [24,1,-21], [28,17,-14], [14,21,-7],
+  [1,-5,0], [26,11,-16], [16,30,-14], [-2,30,-1],
+  [-1,4,6], [14,29,-10], [3,39,-7], [-10,40,7],
+  [-18,22,17], [-1,30,-5], [-10,43,-15], [-23,45,-8]
+]);
+const four = hand([
+  [2,99,10], [-26,74,-5], [-35,49,-21], [-31,22,-40], [-17,2,-50],
+  [-31,-1,0], [-32,-32,-6], [-32,-54,-13], [-37,-72,-38],
+  [-5,-4,6], [-5,-45,-3], [-10,-68,-20], [-15,-91,-37],
+  [19,-2,0], [22,-34,-11], [19,-58,-28], [16,-78,-42],
+  [34,15,-5], [44,-11,-7], [45,-34,-18], [42,-52,-31]
+]);
+
+test('Четыре пальца и кулак дают четыре в том числе в зеркале', () => {
+  for (const sign of [-1, 1]) {
+    const mirror = points => points.map(p => ({...p, x: sign * p.x}));
+    assert.deepEqual(raisedTips(mirror(fist)), []);
+    assert.deepEqual(raisedTips(mirror(four)), [8, 12, 16, 20]);
   }
 });
 
-test('При низкой частоте кадров достаточно двух совпадений, но одного кадра всегда мало', () => {
-  const gesture = new Gesture();
-  assert.equal(gesture.update(5, 0), false);
-  assert.equal(gesture.update(5, 90), true);
-  assert.equal(gesture.update(10, 200), false);
-  assert.equal(gesture.update(3, 300), false);
-  assert.equal(gesture.update(3, 410), true);
+test('Явно отведённый большой палец считается отдельно', () => {
+  const thumb = hand([[-26,74,-5], [-47,50,-7], [-68,35,-7], [-85,25,-8]]);
+  const open = [four[0], ...thumb, ...four.slice(5)];
+  assert.equal(raisedTips(open).length, 5);
+  assert.equal(raisedTips(open, four).length, 4);
 });
 
-test('Неподвижная рука не отправляет повторный ответ даже при краткой потере трекинга', () => {
+test('Короткие переходные жесты не засчитываются, ответ принимается через 350 мс', () => {
   const gesture = new Gesture();
-  const inputs = [5,5,5,5,5,0,5,5,5,4,4,5,5,5,4,4,4,4,4];
-  const submitted = inputs.filter((v, i) => gesture.update(v, 40 * i));
-  assert.deepEqual(submitted, [5,4]);
+  assert.equal(HOLD_MS, 350);
+  assert.equal(gesture.update(5, 0), 0);
+  assert.ok(gesture.update(5, 120) < 1);
+  assert.equal(gesture.update(4, 150), 0);
+  assert.equal(gesture.update(4, 325), 0.5);
+  assert.ok(gesture.update(4, 499) < 1);
+  assert.equal(gesture.update(4, 500), 1);
+  assert.equal(gesture.update(4, 550), 0);
+  assert.equal(gesture.update(3, 560), 0);
+  assert.equal(gesture.update(3, 735), 0.5);
+  assert.equal(gesture.update(3, 910), 1);
 });
 
-test('Случайные положения пальцев и прерванные серии кадров не считаются ответом', () => {
+test('Кулаки не отправляют ответ, краткий сбой не дублирует прежний жест', () => {
   const gesture = new Gesture();
-  const samples = [[1,0],[1,40],[2,80],[3,120],[3,160],[3,600],[3,640]];
-  for (const [n,t] of samples) assert.equal(gesture.update(n,t), false);
-  assert.equal(gesture.update(3,680), true);
-  for (const t of [720,810,910]) assert.equal(gesture.update(0,t), false);
-  for (const t of [950,990]) assert.equal(gesture.update(3,t), false);
-  assert.equal(gesture.update(3,1030), true);
+  const inputs = [5,5,5,5,5,0,5,5,5,5,5,0,0,0,0,0,5,5,5,5,5];
+  const submitted = inputs.filter((v, i) => gesture.update(v, 100 * i) === 1);
+  assert.deepEqual(submitted, [5,5]);
 });
 
-test('Новый жест можно начать во время зелёной подсветки', () => {
+test('Пропуски кадров и пауза сбрасывают незавершённое подтверждение', () => {
   const gesture = new Gesture();
-  for (const t of [0,40,80]) assert.equal(gesture.update(7,t,false), false);
-  assert.equal(gesture.update(7,120), true);
-  assert.equal(gesture.update(7,160), false);
+  gesture.update(3, 100);
+  assert.equal(gesture.update(3, 600), 0);
+  gesture.update(3, 800);
+  gesture.resetCandidate();
+  assert.equal(gesture.update(3, 950), 0);
 });
