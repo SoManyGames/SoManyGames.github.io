@@ -1,6 +1,6 @@
 import {advance,edge} from './endless.js?v=wheel1';
 
-// Degrees of head roll for full lock. A phone has more room to turn.
+// Degrees of head roll for full lock.
 export const wheelAngles=[25,20,16,13,10,8,7,6,4.5,3];
 export function wheelInput(degrees,fullLock){
  // Ignore small movements around the calibrated neutral, then ease into steering.
@@ -18,13 +18,4 @@ export function driveWheel(g,dt,input,carScale){
  if(input===0)g.turn=0;
  else g.x=Math.max(-edge,Math.min(edge,g.x+limit*(dt*input-delta/response)));
  return advance(g,dt,carScale);
-}
-
-// Project gravity onto the screen's horizontal axis. Positive means right edge down.
-// This stays continuous even near a vertical phone, where gamma alone can flip.
-export function phoneRoll(beta,gamma,orientation){
- if(!Number.isFinite(beta)||!Number.isFinite(gamma))return null;
- const rad=Math.PI/180,a=orientation*rad,b=beta*rad;
- const down=Math.cos(a)*Math.cos(b)*Math.sin(gamma*rad)+Math.sin(a)*Math.sin(b);
- return Math.asin(Math.max(-1,Math.min(1,down)))/rad;
 }
