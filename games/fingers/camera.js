@@ -1,4 +1,4 @@
-import { raisedTips } from './round.js?v=2';
+import { raisedTips } from './round.js?v=3';
 
 const feed = document.getElementById('feed');
 const marks = document.getElementById('marks');
@@ -68,7 +68,7 @@ export async function startCamera(ready, onCount, fail) {
     let last = -Infinity, time = -1;
     function detect(t) {
       if (session !== token) return;
-      if (feed.readyState >= 2 && feed.currentTime !== time && t - last >= 42) {
+      if (feed.readyState >= 2 && feed.currentTime !== time && t - last >= 30) {
         time = feed.currentTime;
         last = t;
         try {

@@ -44,30 +44,34 @@ export function raisedTips(hand) {
 }
 
 // Count a settled pose once. A brief tracking dropout cannot resubmit it.
-export class Hold {
+export class Gesture {
   constructor() {
     this.blocked = 0;
     this.value = 0;
-    this.since = 0;
+    this.resetCandidate();
+  }
+
+  resetCandidate() {
+    this.frames = 0;
     this.last = -Infinity;
   }
 
-  update(value, now, duration = 850) {
+  update(value, now, canSubmit = true) {
     if (this.value !== value || now - this.last > 320) {
       this.value = value;
       this.since = now;
+      this.frames = 0;
     }
     this.last = now;
-    const elapsed = now - this.since;
+    this.frames++;
     if (!value) {
-      if (elapsed >= 260) this.blocked = 0;
-      return 0;
+      if (now - this.since >= 180) this.blocked = 0;
+      return false;
     }
-    if (value === this.blocked) return 0;
-    if (elapsed >= duration) {
-      this.blocked = value;
-      return 1;
-    }
-    return elapsed / duration;
+    // At low frame rates two matching frames already span a stable gesture.
+    const stable = this.frames >= 3 || (this.frames === 2 && now - this.since >= 90);
+    if (!canSubmit || !stable || value === this.blocked) return false;
+    this.blocked = value;
+    return true;
   }
 }

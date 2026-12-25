@@ -1,5 +1,5 @@
-import { Hold, TOTAL, points, questions } from './round.js?v=2';
-import { startCamera, stopCamera } from './camera.js?v=2';
+import { Gesture, TOTAL, points, questions } from './round.js?v=3';
+import { startCamera, stopCamera } from './camera.js?v=3';
 import { cue, soundtrack } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -10,8 +10,7 @@ function text(id, value) {
 }
 const records = {};
 const key = mode => 'smg-fingers-' + mode + '-scores';
-let mode, phase, tasks, index, misses, score, first, started, advance, frame, hold, paused;
-const holdBar = $('hold').firstElementChild;
+let mode, phase, tasks, index, misses, score, first, started, advance, frame, gesture, paused;
 
 for (const name of ['cam', 'keys']) {
   let saved;
@@ -53,12 +52,11 @@ function start(input) {
   stop();
   mode = input;
   phase = 'loading';
-  hold = new Hold();
-  holdBar.style.transform = 'scaleX(0)';
+  gesture = new Gesture();
   index = score = first = 0;
   tasks = questions();
   screen('play');
-  resetMark();
+  delete $('play').dataset.mark;
   const camera = mode === 'cam';
   show('cameraBox', camera);
   show('prepare', camera);
@@ -75,38 +73,26 @@ function start(input) {
   startCamera(() => {
     phase = 'ready';
     text('cameraTitle', 'Покажи пять пальцев');
-    text('feedback', 'Удержи ладонь в кадре, чтобы начать');
+    text('feedback', 'Поверни ладонь к камере');
   }, readHands, home);
 }
 
 function readHands(count, now) {
-  if (paused !== null || (phase !== 'ready' && phase !== 'answer')) return;
+  if (paused !== null) return;
   const ready = phase === 'ready';
-  const progress = hold.update(ready && count !== 5 ? 0 : count, now, ready ? 500 : 850);
-  holdBar.style.transform = 'scaleX(' + progress + ')';
-  if (!ready) {
-    text('answer', count || '?');
-    const hint = !count ? 'Покажи ответ на пальцах' :
-      count === hold.blocked ? 'Смени жест' : 'Держи пальцы неподвижно';
-    text('feedback', hint);
+  // Keep sampling through the green flash without submitting to the old question.
+  const accepted = gesture.update(ready && count !== 5 ? 0 : count, now, ready || phase === 'answer');
+  if (ready && accepted) {
+    cue('start');
+    show('prepare', false);
+    show('fallback', false);
+    show('hud', true);
+    nextQuestion();
+  } else if (accepted) {
+    answer(count);
+  } else if (phase === 'answer' && !misses) {
+    text('feedback', count && count === gesture.blocked ? 'Смени жест' : 'Покажи ответ на пальцах');
   }
-  if (progress === 1) {
-    if (ready) {
-      cue('start');
-      show('prepare', false);
-      show('fallback', false);
-      show('hud', true);
-      nextQuestion();
-    } else answer(count);
-  }
-}
-
-function resetMark() {
-  delete $('play').dataset.mark;
-  for (const button of $('pad').children) button.className = '';
-  text('answer', '?');
-  text('feedback', mode === 'cam' ? 'Покажи ответ на пальцах' : 'Выбери ответ');
-  holdBar.style.transform = 'scaleX(0)';
 }
 
 function nextQuestion() {
@@ -117,7 +103,10 @@ function nextQuestion() {
   [...$('progress').children].forEach((el, i) => {
     el.className = i < index ? 'solved' : i === index ? 'now' : '';
   });
-  resetMark();
+  delete $('play').dataset.mark;
+  for (const button of $('pad').children) button.className = '';
+  text('answer', '?');
+  text('feedback', mode === 'cam' ? 'Смени жест' : 'Выбери ответ');
   misses = 0;
   phase = 'answer';
   started = performance.now();
@@ -128,10 +117,7 @@ function endFeedback(t) {
     frame = requestAnimationFrame(endFeedback);
     return;
   }
-  if (phase === 'bad') {
-    resetMark();
-    phase = 'answer';
-  } else if (++index === TOTAL) {
+  if (++index === TOTAL) {
     finish();
   } else {
     nextQuestion();
@@ -142,18 +128,22 @@ function answer(value) {
   if (phase !== 'answer' || paused !== null) return;
   const now = performance.now();
   const correct = value === tasks[index].answer;
-  phase = correct ? 'good' : 'bad';
-  advance = now + (correct ? 780 : 650);
-  frame = requestAnimationFrame(endFeedback);
-  $('play').dataset.mark = phase;
+  const mark = correct ? 'good' : 'bad';
+  $('play').dataset.mark = mark;
   text('answer', value);
-  if (mode === 'keys') $('pad').children[value - 1].className = phase;
+  if (mode === 'keys') {
+    $('pad').querySelector('.bad')?.classList.remove('bad');
+    $('pad').children[value - 1].className = mark;
+  }
   if (!correct) {
     misses++;
     cue('miss');
-    text('feedback', 'Пока неверно. Попробуй ещё!');
+    text('feedback', mode === 'cam' ? 'Неверно. Смени жест' : 'Неверно. Попробуй ещё!');
     return;
   }
+  phase = 'good';
+  advance = now + 220;
+  frame = requestAnimationFrame(endFeedback);
   const reward = points(now - started, misses);
   score += reward;
   if (!misses) first++;
@@ -194,7 +184,7 @@ function pause() {
     advance += delay;
     paused = null;
     if (phase !== 'home' && phase !== 'result') {
-      hold.last = -Infinity;
+      gesture.resetCandidate();
       soundtrack(true);
     }
   }

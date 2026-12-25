@@ -10,10 +10,10 @@
   <link rel="icon" href="../../assets/logo.svg">
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css">
-  <link rel="stylesheet" href="game.css?v=2">
+  <link rel="stylesheet" href="game.css?v=3">
   <script defer src="../../games.js?v=4"></script>
   <script defer src="../nav.js"></script>
-  <script type="module" src="game.js?v=2"></script>
+  <script type="module" src="game.js?v=3"></script>
 </head>
 <body>
   <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -78,7 +78,6 @@
             <div class="hand" aria-hidden="true"><svg viewBox="0 0 56 60"><path d="M14 34V14a4 4 0 0 1 8 0v13V7a4 4 0 0 1 8 0v19V10a4 4 0 0 1 8 0v18V17a4 4 0 0 1 8 0v18c0 28-25 23-31 16L4 36c-4-6 1-10 6-6l8 9"/></svg></div>
             <h2 id="cameraTitle">Включаю камеру…</h2>
           </div>
-          <div id="hold"><i></i></div>
         </div>
         <div id="feedback" role="status"></div>
         <div id="pad" aria-label="Выбери ответ"></div>
@@ -106,7 +105,7 @@
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
     <p>Покажи раскрытую ладонь для старта. Ответы от 1 до 10 показывай пальцами одной или двух рук.</p>
-    <p>Держи кисти целиком в кадре, ладонями к камере. Разведи пальцы и замри, пока заполняется полоска. Для следующего ответа смени жест.</p>
+    <p>Поверни ладони к камере. Игра примет первый чёткий жест. Зелёный ответ открывает следующий пример. Если ответ красный, смени жест и попробуй ещё раз.</p>
     <p>Без камеры нажимай кнопки или цифры на клавиатуре. Клавиша 0 означает 10.</p>
     <p>Думай сколько нужно. Чем быстрее ответишь правильно, тем больше бонус — до 100 очков.</p>
     <p>За верный ответ получишь 100 очков и ещё 50, если решишь с первой попытки. Каждая ошибка уменьшает награду за ответ на 15 очков, но ты всегда получишь хотя бы 25.</p>

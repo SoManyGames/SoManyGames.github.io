@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Hold, points, questions, speedBonus } from '../games/fingers/round.js';
+import { Gesture, points, questions, speedBonus } from '../games/fingers/round.js';
 
 test('В раунде все ответы от 1 до 10, первые два можно показать одной рукой', () => {
   for (let i = 0; i < 500; i++) {
@@ -30,19 +30,46 @@ test('Можно думать сколько угодно, скорость вл
   assert.equal(points(3600000, 20), 25);
 });
 
-test('Смена жеста и пропуск кадров сбрасывают время удержания', () => {
-  const hold = new Hold();
-  assert.equal(hold.update(2, 0), 0);
-  assert.ok(hold.update(2, 250) > 0);
-  assert.equal(hold.update(3, 400), 0);
-  assert.equal(hold.update(3, 1050), 0);
-  for (const t of [1350, 1650, 1899]) assert.ok(hold.update(3, t) < 1);
-  assert.equal(hold.update(3, 1900), 1);
+test('Быстрые жесты распознаются на третьем кадре без паузы между ними', () => {
+  const gesture = new Gesture();
+  let t = 0;
+  for (const n of [5, 10, 3, 4]) {
+    assert.equal(gesture.update(n, t), false);
+    assert.equal(gesture.update(n, t + 34), false);
+    assert.equal(gesture.update(n, t + 68), true);
+    t += 102;
+  }
+});
+
+test('При низкой частоте кадров достаточно двух совпадений, но одного кадра всегда мало', () => {
+  const gesture = new Gesture();
+  assert.equal(gesture.update(5, 0), false);
+  assert.equal(gesture.update(5, 90), true);
+  assert.equal(gesture.update(10, 200), false);
+  assert.equal(gesture.update(3, 300), false);
+  assert.equal(gesture.update(3, 410), true);
 });
 
 test('Неподвижная рука не отправляет повторный ответ даже при краткой потере трекинга', () => {
-  const hold = new Hold();
-  const inputs = [5,5,5,5,5,0,5,5,5,5,5,4,4,4,4,4];
-  const submitted = inputs.filter((v, i) => hold.update(v, 250 * i) === 1);
+  const gesture = new Gesture();
+  const inputs = [5,5,5,5,5,0,5,5,5,4,4,5,5,5,4,4,4,4,4];
+  const submitted = inputs.filter((v, i) => gesture.update(v, 40 * i));
   assert.deepEqual(submitted, [5,4]);
+});
+
+test('Случайные положения пальцев и прерванные серии кадров не считаются ответом', () => {
+  const gesture = new Gesture();
+  const samples = [[1,0],[1,40],[2,80],[3,120],[3,160],[3,600],[3,640]];
+  for (const [n,t] of samples) assert.equal(gesture.update(n,t), false);
+  assert.equal(gesture.update(3,680), true);
+  for (const t of [720,810,910]) assert.equal(gesture.update(0,t), false);
+  for (const t of [950,990]) assert.equal(gesture.update(3,t), false);
+  assert.equal(gesture.update(3,1030), true);
+});
+
+test('Новый жест можно начать во время зелёной подсветки', () => {
+  const gesture = new Gesture();
+  for (const t of [0,40,80]) assert.equal(gesture.update(7,t,false), false);
+  assert.equal(gesture.update(7,120), true);
+  assert.equal(gesture.update(7,160), false);
 });
