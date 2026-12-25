@@ -1,11 +1,11 @@
 'use strict';
-function makeScene(canvas){
+function makeScene(canvas,wheelMode){
  const api={carScale:1};
  api.ready=(async()=>{
   try{
    if(!canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'}))return fallback();
-   const {makeDrive}=await import('./drive3d.js?v=run1');
-   const drive=makeDrive(canvas);
+   const {makeDrive}=await import('./drive3d.js?v=wheel1');
+   const drive=makeDrive(canvas,wheelMode);
    Object.assign(api,drive);
    canvas.dataset.renderer='webgl2';
   }catch{

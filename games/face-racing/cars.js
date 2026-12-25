@@ -66,7 +66,7 @@ function wheel(b,s,z,detail){
  }
 }
 
-export function fleet(material){
+export function fleet(material,steerable=false){
  const contact=shadow();
  return paints.map((paint,kind)=>{
   const b=batch(),hero=!kind,van=kind===2,utility=kind===4||kind===6;
@@ -107,7 +107,8 @@ export function fleet(material){
    b.box(s*1.06,belt+.038,-.672,.173,.093,.017,alloy,.69);
    b.box(s*.946,.18,0,.088,.109,2.1,trim,.24);
    b.box(s*.968,belt-.174,.34,.031,.034,.18,alloy,.25);
-   wheel(b,s,-1.422,hero);wheel(b,s,1.404,hero);
+   if(!hero||!steerable)wheel(b,s,-1.422,hero);
+   wheel(b,s,1.404,hero);
    // Wraparound lamps, rear reflectors, tailpipes and splitter.
    const y=belt-.176;
    b.beam([s*.311,y,2.259],[s*.84,y+.014,2.259],.139,rubber,.28);
@@ -154,7 +155,21 @@ export function fleet(material){
   }
   if(utility)for(const s of [-1,1])b.box(.591*s,roof+.036,.56,.052,.082,1.734,trim,.4);
   const car=b.mesh(material);car.add(contact.clone());
-  if(hero)brakeLights(car);
+  if(hero){
+   brakeLights(car);
+   if(steerable){
+    // Pivot each tyre at its hub, keeping the rear axle fixed to the body.
+    car.frontWheels=[-1,1].map(side=>{
+     const parts=batch();
+     wheel(parts,side,0,true);
+     const tyre=parts.mesh(material);
+     tyre.position.set(side*.89,.348,-1.422);
+     tyre.geometry.translate(-tyre.position.x,-tyre.position.y,0);
+     car.add(tyre);
+     return tyre;
+    });
+   }
+  }
   else car.scale.set(.93,1,.94);
   return car;
  });

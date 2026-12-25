@@ -42,14 +42,19 @@ export function pilot(g){
 }
 
 export function drive(g,dt,target,carScale){
+ const dx=target-g.x;
+ g.turn+=(Math.max(-1,Math.min(1,dx*3))-g.turn)*(1-Math.exp(-dt*13));
+ g.x+=Math.max(-dt*5,Math.min(dt*5,dx*(1-Math.exp(-dt*16))));
+ return advance(g,dt,carScale);
+}
+
+// Both steering models share the road, scoring and collision rules.
+export function advance(g,dt,carScale){
  g.speed=speedAt(g.distance);
  g.distance+=dt*g.speed/3.6;
  g.grace=Math.max(0,g.grace-dt);
  g.flash=Math.max(0,g.flash-3*dt);
  extendRoad(g);
- const dx=target-g.x;
- g.turn+=(Math.max(-1,Math.min(1,dx*3))-g.turn)*(1-Math.exp(-dt*13));
- g.x+=Math.max(-dt*5,Math.min(dt*5,dx*(1-Math.exp(-dt*16))));
  for(const r of g.rows){
   if(r.done)continue;
   if(r.at-g.distance>3.5)break;

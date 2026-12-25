@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js';
 import {enamel,texture} from './geometry.js?v=coast1';
-import {fleet} from './cars.js?v=coast1';
+import {fleet} from './cars.js?v=wheel1';
 import {coastline,blocks} from './coast.js?v=coast1';
 
 function pickup(){
@@ -18,12 +18,12 @@ function pickup(){
  sprite.scale.setScalar(2.42);return sprite;
 }
 
-export function makeDrive(canvas){
+export function makeDrive(canvas,wheelMode){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(48,1,.2,280);
  scene.fog=new T.FogExp2(0xffc3ab,.0148);
  const material=enamel(),scroll=coastline(scene),moveBlocks=blocks(scene,material);
- const cars=fleet(material),player=cars[0];
+ const cars=fleet(material,wheelMode),player=cars[0];
  const bolt=pickup(),traffic=[],tokens=[];
  const used=new Uint8Array(cars.length);
  // Each car type recurs every six rows, or sooner on rows with two cars.
@@ -92,6 +92,7 @@ export function makeDrive(canvas){
   scroll(pos,camera);moveBlocks(pos);
   player.position.set(x,.004,0);
   player.rotation.set(0,-game.turn*.159,game.turn*.029);
+  if(wheelMode)for(const tyre of player.frontWheels)tyre.rotation.y=-game.turn*.38;
   player.visible=game.grace<=0||Math.floor(game.grace*10)%2===0;
   used.fill(0);
   for(const set of traffic)if(set)for(const car of set)car.visible=false;
