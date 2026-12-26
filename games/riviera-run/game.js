@@ -1,7 +1,7 @@
 import {faceTracker,filterSetting} from '../tracking.js?v=1';
-import {newRun,advance,command,score} from './run.js?v=3';
-import {Gestures,scanner} from './gestures.js?v=3';
-import {gameScene} from './scene.js?v=3';
+import {newRun,advance,command,score} from './run.js?v=4';
+import {Gestures,scanner} from './gestures.js?v=4';
+import {gameScene} from './scene.js?v=4';
 import {sounds} from './audio.js?v=1';
 
 const $=id=>document.getElementById(id);
@@ -228,13 +228,20 @@ stage.addEventListener('pointerdown',e=>{
 function swipe(e){
   if(!touch||e.pointerId!==touch.id)return;
   const dx=e.clientX-touch.x, dy=e.clientY-touch.y;
-  if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
-  command(g,Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
-  touch=null;
+  const key=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+  if(key!==touch.key){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+    command(g,key);
+    touch.key=key;
+  }
+  // Follow the tip of a long swipe. A turn or reversal starts there, so
+  // the next command doesn't need another touch or a trip back to the start.
+  touch.x=e.clientX;
+  touch.y=e.clientY;
 }
 stage.addEventListener('pointermove',swipe);
-stage.addEventListener('pointerup',e=>{swipe(e);touch=null});
-stage.addEventListener('pointercancel',()=>touch=null);
+stage.addEventListener('pointerup',e=>{if(e.pointerId===touch?.id){swipe(e);touch=null}});
+stage.addEventListener('pointercancel',e=>{if(e.pointerId===touch?.id)touch=null});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 new ResizeObserver(()=>{scene?.size();if(scene&&state==='pause')scene.draw(g,0,[])}).observe(stage);
 window.addEventListener('pagehide',()=>{

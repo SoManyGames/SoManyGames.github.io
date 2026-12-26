@@ -8,7 +8,7 @@ export function newRun(random = Math.random) {
   const g = {
     time: 0, distance: 0, speed: 10, hearts: 3, coins: 0, safe: 0, shake: 0,
     x: 0, lane: 0, from: 0, shift: 1, lean: 0, y: 0, vy: 0, grounded: true,
-    floor: 0, slide: 0, land: 0, stride: 0, items: [], events: [],
+    floor: 0, slide: 0, diving: false, land: 0, stride: 0, items: [], events: [],
     random, row: 0, next: 24, route: 0, last: '', buffer: 0
   };
   fill(g);
@@ -67,6 +67,9 @@ export function command(g, key) {
     g.shift = 0;
     g.events.push('shift');
   } else if (key === 'up') {
+    // A second reversal can arrive before the first dive has touched down.
+    // Push off the surface, never add another jump to the current height.
+    if (g.diving) land(g);
     // Keep a tap just before touchdown without allowing a second jump in flight.
     if (!g.grounded) { if (g.vy < 0) g.buffer = .105; return }
     g.buffer = 0;
@@ -75,12 +78,24 @@ export function command(g, key) {
     g.vy = gravity * jumpTime / 2;
     g.land = 0;
     g.events.push('jump');
-  } else if (key === 'down' && g.slide <= .14) {
+  } else if (key === 'down') {
     g.buffer = 0;
-    if (!g.grounded) g.vy = -Math.max(19, g.y * 10);
+    if (!g.grounded) {
+      g.diving = true;
+      g.vy = Math.min(g.vy, -28, -(g.y - g.floor) / .06);
+    }
     g.slide = .7;
     g.events.push('slide');
   }
+}
+
+function land(g) {
+  g.diving = false;
+  g.grounded = true;
+  g.y = g.floor;
+  g.vy = 0;
+  g.land = .16;
+  g.events.push('land');
 }
 
 function hit(g, item) {
@@ -97,7 +112,8 @@ function step(g, dt) {
   g.speed = 10 + 9 * (1 - Math.exp(-g.time / 65));
   g.distance += dt * g.speed;
   for (const k of ['slide','land','safe','shake','buffer']) g[k] = Math.max(0, g[k] - dt);
-  g.shift = Math.min(1, g.shift + dt / (.17 * Math.max(1, Math.abs(g.lane - g.from))));
+  // A reversal partway across a lane takes only the remaining distance.
+  g.shift = Math.min(1, g.shift + dt / (.125 * Math.max(.35, Math.abs(g.lane - g.from))));
   const u = g.shift;
   g.x = g.from + (g.lane - g.from) * (1 - (1-u)**2 * (1+.85*u));
   g.lean += (clamp((g.lane - g.x)*1.8,-1,1) - g.lean) * (1-Math.exp(-22*dt));
@@ -122,11 +138,7 @@ function step(g, dt) {
     g.y += g.vy * dt - .5 * gravity * dt * dt;
     g.vy -= gravity * dt;
     if (g.y <= floor && g.vy <= 0) {
-      g.grounded = true;
-      g.y = floor;
-      g.vy = 0;
-      g.land = .16;
-      g.events.push('land');
+      land(g);
       if (g.buffer > 0) command(g,'up');
     }
   }

@@ -55,20 +55,20 @@ function calibrated() {
   return tracker;
 }
 
-test('Riviera Run — возврат через центр с перелётом не даёт подката после прыжка или прыжка после подката',()=>{
-  for(const smooth of [true,false])for(const hz of [15,30,60]){
-    for(const dir of [-1,1]){
+test('Riviera Run — возврат в центр с небольшим перелётом не меняет действие',()=>{
+  for(const smooth of [true,false])for(const hz of [15,30,60,120]){
+    for(const dir of [-1,1])for(const hold of [0,hz]){
       const tracker=calibrated();
       let t=1250;
       const sample=y=>tracker.read([2,-9+y*dir],t+=1000/hz,[6,6],smooth);
       const first=dir>0?'up':'down', second=dir>0?'down':'up';
       assert.deepEqual(sample(14),[first]);
-      for(const y of [12,7,2,0,-8,-11,-7,-4,-1,0,1,-7,-10,0])assert.deepEqual(sample(y),[]);
-      assert.equal(tracker.nodReady,false);
+      for(let i=0;i<hold;i++)assert.deepEqual(sample(14),[]);
+      for(const y of [12,7,2,0,-3,-4,-2,-1,0,1,-2,0])assert.deepEqual(sample(y),[]);
       for(let i=0;i<hz*.19;i++)assert.deepEqual(sample(0),[]);
       assert.equal(tracker.nodReady,true);
       assert.deepEqual(sample(-14),[second]);
-      assert.deepEqual(sample(14),[]);
+      assert.deepEqual(sample(14),[first]);
     }
   }
 });
@@ -88,7 +88,7 @@ test('Riviera Run — один боковой жест меняет полосу
     assert.equal(g.x,0);
     hold(3,.2,16);
     assert.ok(g.x===0 && g.y>1);
-    hold(-16,.4,-9);
+    hold(-16,.4);
     assert.ok(g.x===-1 && g.y>0 && !g.slide);
     hold(0,.4);
     assert.ok(g.x===-1 && !g.slide && g.grounded);
@@ -102,6 +102,55 @@ test('Riviera Run — один боковой жест меняет полосу
     assert.equal(tracker.side,0);
     assert.equal(tracker.nod,0);
     assert.deepEqual(tracker.read([2,10],t+=40,[6,7],true),[]);
+  }
+});
+
+test('Riviera Run — серия встречных кивков и наклонов без остановок и без пропуска полос',()=>{
+  for(const hz of [15,24,30,60,120])for(const smooth of [true,false]){
+    const tracker=calibrated(), g=newRun();
+    let t=1250;
+    const frames=Math.max(1,Math.round(hz*.09));
+    for(let i=0;i<8;i++){
+      const sign=i%2?-1:1;
+      const got=[], expected=sign>0?['right','up']:['left','down'];
+      for(let j=1;j<=frames;j++){
+        const value=sign*(i===0?j/frames:2*j/frames-1);
+        const keys=tracker.read([2+value*12,-9+value*10],t+=1000/hz,[6.5,6.8],smooth);
+        for(const key of keys)command(g,key);
+        got.push(...keys);
+        advance(g,1/hz);
+      }
+      assert.deepEqual(got.sort(),expected.sort(),'camera '+hz+' smooth '+smooth+' stroke '+i);
+      assert.equal(g.lane,sign>0?1:0);
+      assert.equal(g.slide>0,sign<0);
+    }
+    for(const action of ['jump','slide','shift']){
+      assert.equal(g.events.filter(e=>e===action).length,action==='shift'?8:4);
+    }
+  }
+});
+
+test('Riviera Run — сглаживание шкалы не съедает короткие наклоны прямо у порога',()=>{
+  for(const hz of [60,120]){
+    const tracker=calibrated(), got=[];
+    for(let i=1;i<=hz;i++){
+      const side=7*Math.sin(10*Math.PI*i/hz);
+      got.push(...tracker.read([2+side,-9],1250+i*1000/hz,[6.5,6.8],true));
+    }
+    assert.deepEqual(got,Array(5).fill(['right','left']).flat());
+  }
+});
+
+test('Riviera Run — продолжение кивка не дублирует жест, новый взмах с той же стороны срабатывает',()=>{
+  for(const sign of [-1,1]){
+    const tracker=calibrated(), event=sign>0?'up':'down';
+    let t=1250;
+    const read=angle=>tracker.read([2,-9+angle*sign],t+=20,[6.5,6.8],true);
+    assert.deepEqual(read(5),[event]);
+    for(const y of [7,10,12,15,18,17,14,12,14])assert.deepEqual(read(y),[]);
+    assert.deepEqual(read(18),[event]);
+    assert.deepEqual(read(0),[]);
+    assert.deepEqual(read(7),[event]);
   }
 });
 
@@ -187,6 +236,49 @@ test('Riviera Run — траектория воспроизводится при
     command(g,'up');advance(g,.68);assert.ok(g.y>0);assert.equal(g.slide,0);
     command(g,'up');advance(g,.12);assert.ok(g.vy>0);assert.ok(g.y>.44);
   }
+});
+
+test('Riviera Run — отмена прыжка на любой высоте, встречный прыжок в спуске и на земле',()=>{
+  for(const hz of [30,60,120])for(const elapsed of [.04,.21,.37,.59,.72]){
+    for(const reverse of [0,1/hz,.07]){
+      const g=newRun();
+      command(g,'up');advance(g,elapsed);
+      const y=g.y;
+      command(g,'down');
+      assert.ok(g.slide>0 && g.vy<0);
+      advance(g,reverse);
+      if(reverse>=.07)assert.ok(g.grounded && g.y===0);
+      else assert.ok(g.y<=y);
+      command(g,'up');
+      assert.equal(g.y,0);
+      assert.ok(!g.grounded && !g.slide && g.vy>0);
+      advance(g,.12);
+      const vy=g.vy;
+      command(g,'up');
+      assert.equal(g.vy,vy);
+      advance(g,.25);
+      assert.ok(Math.abs(g.y-1.95)<.001);
+      assert.equal(g.events.filter(e=>e==='jump').length,2);
+    }
+  }
+});
+
+test('Riviera Run — новый подкат отменяет отложенный прыжок, разворот не ждёт конца смены полосы',()=>{
+  const g=newRun();
+  command(g,'up');advance(g,.37);
+  command(g,'down');advance(g,.01);
+  command(g,'up');advance(g,.68);
+  command(g,'up');
+  assert.ok(g.buffer>0);
+  command(g,'down');command(g,'left');advance(g,.04);
+  assert.ok(g.grounded && g.slide && g.x<0 && g.x>-.5);
+  command(g,'right');advance(g,.06);
+  assert.equal(g.x,0);
+  assert.ok(g.grounded && g.slide);
+  command(g,'up');command(g,'right');advance(g,.13);
+  assert.ok(g.x===1 && g.y>1 && !g.slide);
+  command(g,'left');command(g,'down');advance(g,.13);
+  assert.ok(g.x===0 && g.grounded && g.slide);
 });
 
 test('Riviera Run — рост модели, просвет под щитом и подкат согласованы',()=>{

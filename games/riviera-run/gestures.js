@@ -60,6 +60,8 @@ export class Gestures {
     this.side=this.nod=0;
     this.sideLatch=null;
     this.nodReady=false;
+    this.lastNod=0;
+    this.peak=0;
     this.motion=[];
     this.rest=null;
     this.filters.forEach(f=>f.reset());
@@ -84,36 +86,46 @@ export class Gestures {
   // Measure the stroke from a recent pose, even if it is already far from
   // the calibrated centre. The final side of centre decides the action.
   stroke(angle,now,limit){
-    if(!this.nodReady){
-      // One stroke, one action. Ignore follow-through, rebound and a quick
-      // passage through zero. Any steady pose can start the next stroke.
+    // A held pose can start another flick in the same direction. Only a
+    // tracking gap needs a steady reference before accepting either direction.
+    if(!this.nodReady || this.lastNod){
       if(!this.rest||Math.abs(angle-this.rest.angle)>1.8){
         this.rest={angle,time:now,frames:1};
-      }else if(++this.rest.frames>=3 && now-this.rest.time >= (Math.abs(this.rest.angle)>3 ? 300 : 150)){
+      }else if(++this.rest.frames>=3 && now-this.rest.time>=110){
         this.nodReady=true;
-        this.motion.push({angle,time:now});
+        this.lastNod=0;
+        this.motion.length=0;
       }
-      return;
+      if(!this.nodReady)return;
     }
 
     while(this.motion.length && now-this.motion[0].time>170)this.motion.shift();
     const direction=Math.sign(angle);
     const travel=Math.max(2.8,limit*.62);
     const speed=24+limit*1.25; // degrees per second
-    const endZone=Math.max(2,travel*.65);
+    // A reversal must clearly pass neutral. Returning to centre alone does
+    // nothing, even when it is faster than the preceding outward stroke.
+    const crossing=this.lastNod ? direction!==this.lastNod :
+      this.motion.some(p=>p.angle*direction < -travel);
+    const endZone=crossing?Math.max(4.5,limit*.8):travel;
     const previous=this.motion.at(-1);
     if(previous && Math.abs(angle)>=endZone && (angle-previous.angle)*direction>0){
       for(const start of this.motion){
         const distance=(angle-start.angle)*direction;
         const elapsed=(now-start.time)/1000;
         if(distance<travel||distance<speed*elapsed)continue;
-        // A return from the other side must clearly travel past centre.
-        if(start.angle*direction < -endZone && Math.abs(angle)<travel)continue;
-        this.nodReady=false;
+        // Repeating the same flick needs a fresh wind-up, not follow-through.
+        if(direction===this.lastNod && this.peak-start.angle*direction<travel*.8)continue;
+        this.lastNod=direction;
+        this.peak=Math.abs(angle);
         this.rest={angle,time:now,frames:1};
-        this.motion.length=0;
+        this.motion=[{angle,time:now}];
         return direction>0?'up':'down';
       }
+    }
+    if(this.lastNod && angle*this.lastNod>this.peak){
+      this.peak=angle*this.lastNod;
+      this.motion.length=0;
     }
     this.motion.push({angle,time:now});
   }
@@ -127,12 +139,15 @@ export class Gestures {
     const side=pair[0]-this.zero[0], nod=pair[1]-this.zero[1];
     const horizontal=smooth?this.filters[0].direction(side,dt,sideLimit*.34):side;
     const vertical=smooth?this.filters[1].sample(nod,dt):nod;
-    this.side=unit(horizontal/sideLimit);
+    // Test the threshold on the captured frame. The smoothed gauge can
+    // otherwise miss the tip of a short left-right flick entirely.
+    const swipe=Math.abs(side)>=sideLimit?Math.sign(side):0;
+    this.side=swipe || unit(horizontal/sideLimit);
     this.nod=unit(vertical/Math.max(12,nodLimit));
-    if(Math.abs(this.side)<.47)this.sideLatch=0;
-    else if(this.sideLatch!==null && Math.abs(this.side)===1 && this.side!==this.sideLatch){
-      this.sideLatch=this.side;
-      commands.push(this.side>0?'right':'left');
+    if(Math.abs(side)<sideLimit*.47)this.sideLatch=0;
+    else if(swipe && this.sideLatch!==null && swipe!==this.sideLatch){
+      this.sideLatch=swipe;
+      commands.push(swipe>0?'right':'left');
     }
 
     // Keep the gauge smooth without adding filter latency to short flicks.

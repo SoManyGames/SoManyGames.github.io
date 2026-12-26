@@ -1,6 +1,6 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {parts,attach} from './shapes.js?v=1';
-import {laneWidth} from './run.js?v=3';
+import {laneWidth} from './run.js?v=4';
 
 const orange=0xff690d, trim=0xffb02c, teal=0x00c5c6, navy=0x302a55,
   skin=0xbc6138, hair=0x351b21, white=0xfff8e9;

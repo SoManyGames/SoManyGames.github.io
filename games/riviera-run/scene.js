@@ -1,9 +1,9 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
-import {coast} from './coast.js?v=3';
-import {models} from './objects.js?v=3';
-import {courier} from './courier.js?v=3';
+import {coast} from './coast.js?v=4';
+import {models} from './objects.js?v=4';
+import {courier} from './courier.js?v=4';
 import {attach,painted} from './shapes.js?v=1';
-import {laneWidth} from './run.js?v=3';
+import {laneWidth} from './run.js?v=4';
 
 function effects(scene,hero){
   const count=140, tmp=new T.Object3D(), color=new T.Color(), sparks=[];

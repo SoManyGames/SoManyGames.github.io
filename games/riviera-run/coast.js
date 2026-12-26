@@ -1,6 +1,6 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {parts,attach,map,painted} from './shapes.js?v=1';
-import {tram} from './objects.js?v=3';
+import {tram} from './objects.js?v=4';
 import {random} from '../face-racing/geometry.js?v=coast1';
 
 const sides=[-1,1], ivory=0xffe6bf, gold=0xffb52b, green=0x165555;
