@@ -24,13 +24,80 @@ function face(w,h,yaw,pitch,roll=0) {
 test('Riviera Run — знак поворота и кивка в зеркальном кадре не зависит от ориентации камеры',()=>{
   for(const [w,h] of [[640,480],[480,640]]) {
     for(const a of [-17,0,17])for(const b of [-12,0,12]){
-      const [x,y]=angles(face(w,h,a,b,13),w,h,false);
-      assert.ok(Math.abs(x-a)<.001 && Math.abs(y-b)<.7);
+      const [roll,nod,yaw]=angles(face(w,h,a,b,13),w,h);
+      assert.ok(Math.abs(roll-13)<.001 && Math.abs(yaw-a)<.001 && Math.abs(nod-b)<.7);
     }
     const [x,y]=angles(face(w,h,0,0,-13),w,h);
     assert.ok(Math.abs(x+13)<.001 && Math.abs(y)<.001);
   }
   assert.equal(angles({faceLandmarks:[]},640,480),null);
+});
+
+test('Riviera Run — наклон и поворот по отдельности и вместе меняют ровно одну полосу',()=>{
+  for(const smooth of [true,false])for(const sign of [-1,1]){
+    const tracker=new Gestures(), side=sign>0?'right':'left', opposite=sign>0?'left':'right';
+    const pose=(roll,yaw,nod=0)=>angles(face(640,480,4+sign*yaw,nod,-3+sign*roll),640,480);
+    for(let t=0;t<=1250;t+=50)tracker.calibrate(pose(0,0),t);
+    let t=1250;
+    const read=(...args)=>tracker.read(pose(...args),t+=33,[6.5,6.8,8.5],smooth);
+    assert.deepEqual(read(5,7),[]);
+    assert.deepEqual(read(7,0),[side]);
+    assert.equal(tracker.side,sign);
+    assert.deepEqual(read(11,14),[]);
+    assert.deepEqual(read(0,15),[]);
+    assert.deepEqual(read(0,0),[]);
+    assert.deepEqual(read(0,9),[side]);
+    assert.equal(tracker.side,sign);
+    assert.deepEqual(read(10,12),[]);
+    assert.deepEqual(read(11,0),[]);
+    assert.deepEqual(read(0,0),[]);
+    assert.deepEqual(read(11,13,12),[side,'up']);
+    assert.deepEqual(read(0,-14,-12),[opposite,'down']);
+    assert.deepEqual(read(12,0),[side]);
+    assert.deepEqual(read(0,0),[]);
+    assert.equal(tracker.side,0);
+  }
+});
+
+test('Riviera Run — противоположные сигналы не дрожат, после потери лица нужна нейтраль',()=>{
+  const tracker=new Gestures();
+  for(let t=0;t<=1250;t+=50)tracker.calibrate([0,0,0],t);
+  let t=1250;
+  const read=p=>tracker.read(p,t+=40,[6,7,9],true);
+  assert.deepEqual(read([8,0,-12]),[]);
+  assert.deepEqual(read([13,0,-12]),['right']);
+  for(const yaw of [-13,-11,-13])assert.deepEqual(read([8,0,yaw]),[]);
+  assert.deepEqual(read([0,0,-13]),['left']);
+  assert.deepEqual(read(null),[]);
+  assert.deepEqual(read([0,0,12]),[]);
+  assert.deepEqual(read([9,0,0]),[]);
+  assert.deepEqual(read([0,0,0]),[]);
+  assert.deepEqual(read([0,0,12]),['right']);
+});
+
+test('Riviera Run — резкая смена наклона и поворота отсекает одиночный сбой кивка',()=>{
+  for(const sign of [-1,1]){
+    const tracker=new Gestures();
+    for(let t=0;t<=1250;t+=50)tracker.calibrate([0,0,0],t);
+    let t=1250;
+    const read=(r,n,y)=>tracker.read([r,n*sign,y],t+=40,[6.5,6.8,8.5],true);
+    assert.deepEqual(read(-12,.4,-12),['left']);
+    assert.deepEqual(read(6.8,-5.8,8.9),['right']);
+    assert.deepEqual(read(11,-3.2,12),[]);
+    assert.deepEqual(read(-12,10,-12),['left',sign>0?'up':'down']);
+    assert.deepEqual(read(11,-12,12),['right',sign>0?'down':'up']);
+  }
+});
+
+test('Riviera Run — раздельные режимы исключают второй жест',()=>{
+  for(const mode of ['roll','yaw']){
+    const tracker=new Gestures();
+    const pose=(roll,yaw)=>angles(face(480,640,yaw,0,roll),480,640,mode);
+    for(let t=0;t<=1250;t+=50)tracker.calibrate(pose(0,0),t);
+    const roll=mode==='roll';
+    assert.deepEqual(tracker.read(roll?pose(0,16):pose(15,0),1290,[6,7,8],true),[]);
+    assert.deepEqual(tracker.read(pose(-12,15),1330,[6,7,8],true),[roll?'left':'right']);
+  }
 });
 
 test('Riviera Run — удержание жеста, шум и возврат лица не дают повторных команд',()=>{

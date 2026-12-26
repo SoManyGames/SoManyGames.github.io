@@ -6,26 +6,38 @@ const unit=value=>Math.max(-1,Math.min(1,value));
 
 // A mirrored frame makes positive yaw point to the player's right. Measure
 // depth across both eyes and temples. Translation and screen roll cancel out.
-export function angles(result,w,h,tilt=true) {
+function headYaw(p,w,h) {
+  const samples=[];
+  for (const [i,j] of [[33,263],[127,356],[234,454]]) {
+    const a=p[i], b=p[j];
+    if(!a || !b || a.x<.01 || b.x>.99)continue;
+    const span=Math.hypot((b.x-a.x)*w,(b.y-a.y)*h);
+    if(span<.09*Math.min(w,h))continue;
+    const yaw=Math.atan2((b.z-a.z)*w,span)*degrees;
+    if(Number.isFinite(yaw))samples.push(yaw);
+  }
+  samples.sort((a,b)=>a-b);
+  return samples[samples.length>>1];
+}
+
+export function angles(result,w,h,mode='both') {
   const p=result.faceLandmarks[0];
   const up=pitch(p,w,h);
   if(up===null)return null;
-  let turn;
-  if(tilt)turn=headRoll(result,w,h);
-  else {
-    const samples=[];
-    for (const [i,j] of [[33,263],[127,356],[234,454]]) {
-      const a=p[i], b=p[j];
-      if(!a || !b || a.x<.01 || b.x>.99)continue;
-      const span=Math.hypot((b.x-a.x)*w,(b.y-a.y)*h);
-      if(span<.09*Math.min(w,h))continue;
-      const yaw=Math.atan2((b.z-a.z)*w,span)*degrees;
-      if(Number.isFinite(yaw))samples.push(yaw);
-    }
-    samples.sort((a,b)=>a-b);
-    turn=samples[samples.length>>1];
+  const roll=mode==='yaw'?0:headRoll(result,w,h);
+  const yaw=mode==='roll'?0:headYaw(p,w,h);
+  return Number.isFinite(roll)&&Number.isFinite(yaw)?[roll,up,yaw]:null;
+}
+
+// Compare fractions of the two thresholds, never add two weak movements.
+// Near a tie in opposite directions keep the active swipe until one wins.
+function lateral(roll,yaw,latch) {
+  const difference=Math.abs(roll)-Math.abs(yaw);
+  if(roll*yaw<0 && Math.abs(difference)<.25 && Math.min(Math.abs(roll),Math.abs(yaw))>=1){
+    if(!latch)return 0;
+    return Math.sign(roll)===latch?roll:yaw;
   }
-  return Number.isFinite(turn)?[turn,up]:null;
+  return difference>=0?roll:yaw;
 }
 
 export function scanner(video) {
@@ -33,7 +45,7 @@ export function scanner(video) {
   const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d',{alpha:false});
   return {
     reset(){ frames.reset();canvas.width=0 },
-    scan(model,now,tilt){
+    scan(model,now,mode){
       return frames.scan(now,()=>{
         const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
         const w=Math.round(video.videoWidth*scale), h=Math.round(video.videoHeight*scale);
@@ -41,7 +53,7 @@ export function scanner(video) {
         ctx.setTransform(-1,0,0,1,w,0);
         ctx.drawImage(video,0,0,w,h);
         const result=model.detectForVideo(canvas,now);
-        if(result)return angles(result,w,h,tilt);
+        if(result)return angles(result,w,h,mode);
       });
     }
   };
@@ -57,6 +69,7 @@ export class Gestures {
   }
   clear(){
     this.last=0;
+    this.previousPose=null;
     this.side=this.nod=0;
     this.sideLatch=null;
     this.nodReady=false;
@@ -77,6 +90,7 @@ export class Gestures {
       this.zero=pair.map((_,i)=>this.samples.map(s=>s[i]).sort((a,b)=>a-b)[this.samples.length>>1]);
       this.clear();
       this.last=now;
+      this.previousPose=this.zero;
       this.motion.push({angle:0,time:now});
       this.sideLatch=0;
       this.nodReady=true;
@@ -135,22 +149,33 @@ export class Gestures {
     const dt=Math.max(.008,Math.min(.15,(now-this.last)/1000));
     this.last=now;
     const commands=[];
-    const [sideLimit,nodLimit]=thresholds;
-    const side=pair[0]-this.zero[0], nod=pair[1]-this.zero[1];
-    const horizontal=smooth?this.filters[0].direction(side,dt,sideLimit*.34):side;
-    const vertical=smooth?this.filters[1].sample(nod,dt):nod;
+    const [sideLimit,nodLimit,yawLimit]=thresholds;
+    const roll=(pair[0]-this.zero[0])/sideLimit;
+    const nod=pair[1]-this.zero[1];
+    const yaw=yawLimit?(pair[2]-this.zero[2])/yawLimit:0;
+    const side=lateral(roll,yaw,this.sideLatch);
+    // On a whip across both axes the face mesh can briefly pitch by 5–6°
+    // near neutral. Keep the prior reference for the next measurement.
+    const prev=this.previousPose;
+    this.previousPose=pair;
+    const uncertain=yawLimit && prev && dt<.1 && Math.abs(nod)<6.5 &&
+      Math.abs(pair[0]-prev[0])>10 && Math.abs(pair[2]-prev[2])>8;
+    const horizontal=smooth?this.filters[0].direction(side*sideLimit,dt,sideLimit*.34)/sideLimit:side;
     // Test the threshold on the captured frame. The smoothed gauge can
     // otherwise miss the tip of a short left-right flick entirely.
-    const swipe=Math.abs(side)>=sideLimit?Math.sign(side):0;
-    this.side=swipe || unit(horizontal/sideLimit);
-    this.nod=unit(vertical/Math.max(12,nodLimit));
-    if(Math.abs(side)<sideLimit*.47)this.sideLatch=0;
+    const swipe=Math.abs(side)>=1?Math.sign(side):0;
+    this.side=swipe || unit(horizontal);
+    // Both gestures share one latch, including when a turn trails a tilt.
+    if(Math.max(Math.abs(roll),Math.abs(yaw))<.47)this.sideLatch=0;
     else if(swipe && this.sideLatch!==null && swipe!==this.sideLatch){
       this.sideLatch=swipe;
       commands.push(swipe>0?'right':'left');
     }
 
     // Keep the gauge smooth without adding filter latency to short flicks.
+    if(uncertain)return commands;
+    const vertical=smooth?this.filters[1].sample(nod,dt):nod;
+    this.nod=unit(vertical/Math.max(12,nodLimit));
     const command=this.stroke(nod,now,nodLimit);
     if(command)commands.push(command);
     return commands;

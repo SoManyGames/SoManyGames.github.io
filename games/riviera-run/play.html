@@ -39,7 +39,7 @@
     <div id="lives" aria-label="Жизни"><span>♥</span><span>♥</span><span>♥</span></div>
     <div id="numbers"><b id="score">0</b><div><i>✦</i><b id="coins">0</b></div></div>
     <div id="gauges" hidden>
-      <div id="sideMeter" class="meter" role="meter" aria-label="Наклон влево и вправо" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+      <div id="sideMeter" class="meter" role="meter" aria-label="Движение головы влево и вправо" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
         <div class="rail"><i></i><b></b></div>
       </div>
       <div id="nodMeter" class="meter" role="meter" aria-label="Наклон вверх и вниз" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
@@ -68,8 +68,12 @@
 <dialog id="settings" aria-labelledby="stitle">
   <h2 id="stitle">Управление</h2>
   <label for="turn">Движение в стороны</label>
-  <select id="turn"><option value="roll" selected>Наклон к плечу</option><option value="yaw">Поворот лица в сторону</option></select>
-  <label for="side"><span id="sideLabel">Чувствительность наклона</span> <b id="sideValue"></b></label>
+  <select id="turn">
+    <option value="both" selected>Наклон или поворот головы</option>
+    <option value="roll">Только наклон к плечу</option>
+    <option value="yaw">Только поворот головы</option>
+  </select>
+  <label for="side"><span id="sideLabel">Чувствительность в стороны</span> <b id="sideValue"></b></label>
   <input type="range" min="1" max="10" value="6" id="side">
   <label for="nod">Чувствительность кивка <b id="nodValue"></b></label>
   <input type="range" min="1" max="10" value="6" id="nod">
@@ -82,13 +86,13 @@
   <p><b>Прыжок</b> — резко подними подбородок перед сплошным барьером со стрелками вверх.</p>
   <p><b>Подкат</b> — резко опусти подбородок перед высоким щитом со стрелками вниз. В полёте так можно быстро приземлиться.</p>
   <p>Чередуй кивки без пауз. Вниз в прыжке — сразу в подкат, вверх из подката — снова в прыжок. Для смены действия резко пройди за центр. Можно кивнуть и из наклонённой позы.</p>
-  <p>Меняй полосу в прыжке и в подкате. Нижняя шкала показывает боковой наклон, правая — движение подбородка.</p>
+  <p>Меняй полосу в прыжке и в подкате. Нижняя шкала показывает движение влево и вправо, правая — движение подбородка.</p>
   <p>По бирюзовому пандусу можно забежать на трамвай. Монета даёт 5 очков, метр пути — 1 очко.</p>
   <p>Без камеры играй стрелками или свайпами. Можно менять направление, не отрывая палец. Пробел ставит игру на паузу.</p>
   <form method="dialog"><button class="primary">Понятно</button></form>
 </dialog>
 <script src="../../games.js?v=18"></script>
 <script src="../nav.js?v=play1"></script>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import {faceTracker,filterSetting} from '../tracking.js?v=1';
 import {newRun,advance,command,score} from './run.js?v=4';
-import {Gestures,scanner} from './gestures.js?v=4';
+import {Gestures,scanner} from './gestures.js?v=5';
 import {gameScene} from './scene.js?v=4';
 import {sounds} from './audio.js?v=1';
 
@@ -11,28 +11,33 @@ const stage=$('stage'), video=$('video'), audio=sounds($('sound'));
 const v2=window.frameElement?.dataset.variant==='v2';
 const camera=scanner(video), gestures=new Gestures();
 if(v2)document.querySelector('.game-title').textContent='Riviera Run V2';
-const tilt=()=>$('turn').value==='roll';
+const steering={
+  both:{guide:'Наклони или поверни голову',hint:'Наклон или поворот',label:'Чувствительность в стороны'},
+  roll:{guide:'Наклони голову к плечу',hint:'Наклони голову вбок',label:'Чувствительность наклона'},
+  yaw:{guide:'Поверни голову влево или вправо',hint:'Поверни голову',label:'Чувствительность поворота'}
+};
 const storage=v2?'riviera-run-v2-':'riviera-run-';
 const read=(key,fallback)=>{try{return localStorage.getItem(storage+key)??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem(storage+key,value)}catch{}};
 let g=newRun(), best=Number(read('best',0))||0, useHead=true, state='menu';
 let scene, model, opening, stream, session=0, last=0, seen=0, frame, touch;
-let limits;
+let limits,mode;
 function settings(){
-  const level=$('side').valueAsNumber;
-  const full=(tilt()?14:16)-1.25*level;
-  limits=[full,14-1.2*$('nod').valueAsNumber];
-  text('sideLabel',tilt()?'Чувствительность наклона':'Чувствительность поворота');
+  mode=$('turn').value;
+  const sensitivity=1.25*$('side').valueAsNumber;
+  limits=[14-sensitivity,14-1.2*$('nod').valueAsNumber,16-sensitivity];
+  text('sideLabel',steering[mode].label);
   for(const key of ['side','nod'])text(key+'Value',$(key).value);
   $('head').setAttribute('aria-pressed',String(useHead));
   $('hands').setAttribute('aria-pressed',String(!useHead));
-  const move=tilt()?'Наклоняй голову к плечу':'Поворачивай голову влево и вправо';
+  const move=steering[mode].guide;
   text('guide',useHead?move+'\nРезко вверх — прыжок, вниз — подкат':'Свайпы или стрелки для смены полосы\nВверх — прыжок, вниз — подкат');
-  text('directions',move+', чтобы сменить полосу. Один жест — одна полоса. Когда выпрямишься, героиня останется на выбранной полосе.');
+  const direction=mode==='both'?'Наклони голову к плечу или поверни лицо в нужную сторону':move;
+  text('directions',direction+', чтобы сменить полосу. Один жест — одна полоса. Когда выпрямишься, героиня останется на выбранной полосе.');
 }
 for(const key of ['side','nod','turn']){
-  // The old 'turn' key was saved even when the player never chose yaw.
-  const pref=key==='turn'?'axis':key;
+  // Start existing players in combined mode, then remember their new choice.
+  const pref=key==='turn'?'steering':key;
   $(key).value=read(pref,$(key).value);
   $(key).oninput=()=>{save(pref,$(key).value);settings()};
 }
@@ -69,7 +74,7 @@ function hud(){
     $('nodMeter').classList.toggle('locked',!gestures.nodReady);
   }
   const d=g.distance;
-  const hints=useHead?['Подбородок вверх','Подбородок вниз',tilt()?'Наклони голову вбок':'Поверни голову']:
+  const hints=useHead?['Подбородок вверх','Подбородок вниз',steering[mode].hint]:
     ['Вверх — прыжок','Вниз — подкат','Уйди в сторону'];
   const hint=d>8 && d<24?hints[0]:d>31 && d<46?hints[1]:d>51 && d<67?hints[2]:'';
   text('hint',hint);
@@ -149,7 +154,7 @@ async function start(reset=true){
   } catch {if(id===session)fail()}
 }
 function scan(now){
-  const pair=camera.scan(model,now,tilt());
+  const pair=camera.scan(model,now,mode);
   if(state==='align'){
     if(pair===undefined)return;
     const value=gestures.calibrate(pair,now);
