@@ -1,0 +1,94 @@
+import { classify } from '../pautina/gesture.js';
+
+export const names = { rock: 'Камень', scissors: 'Ножницы', paper: 'Бумага' };
+const signs = Object.keys(names);
+const beats = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+export function readHand(world) {
+  if (!world) return null;
+  // Compare individual fingers, not just the number raised. Ignore thumb position.
+  const [index, middle, ring, little] = classify(world).fingers;
+  if (index === 1 && middle === 1) {
+    if (ring === 1 && little === 1) return 'paper';
+    if (ring === -1 && little === -1) return 'scissors';
+  }
+  if (index === -1 && middle === -1 && ring === -1 && little === -1) return 'rock';
+  return 'other';
+}
+
+export function outcome(player, bot) {
+  if (player === bot) return 'draw';
+  return beats[player] === bot ? 'win' : 'lose';
+}
+
+export class Match {
+  you = 0;
+  bot = 0;
+  round = 1;
+  phase = 'waiting';
+  get over() { return this.you === 3 || this.bot === 3 }
+  get points() { return this.over ? 5 + this.you * 10 + (this.you === 3 ? 15 : 0) : 0 }
+
+  wait() {
+    this.phase = 'waiting';
+    this.hand = null;
+    this.last = -Infinity;
+    this.since = null;
+    this.ready = null;
+  }
+
+  // An absent frame (undefined) is different from a fresh frame without a hand (null).
+  step(now, hand) {
+    if (this.over || this.phase === 'reveal') return;
+    if (this.phase === 'retry') {
+      if (now - this.at < 1250) return;
+      this.wait();
+    }
+    if (now - this.last > 320) {
+      this.hand = null;
+      this.ready = this.since = null;
+    }
+    if (hand !== undefined) {
+      if (hand !== this.hand || !hand) this.since = null;
+      this.hand = hand;
+      this.last = now;
+    }
+    if (this.phase === 'waiting') {
+      if (!this.hand) this.ready = null;
+      else this.ready ??= now;
+      if (this.ready !== null && now - this.ready >= 220 && hand) {
+        this.choice = signs[Math.floor(Math.random() * signs.length)];
+        this.phase = 'count';
+        this.beat = 1;
+        this.at = now;
+      }
+      return;
+    }
+    if (this.beat < 3) {
+      if (now - this.at >= 770) {
+        this.beat++;
+        this.at = now;
+      }
+      return;
+    }
+    // Leave time after "three" to open a fist. Only settle on fresh, consecutive samples.
+    if (now - this.at >= 1400) {
+      this.phase = 'retry';
+      this.at = now;
+      this.hand = null;
+    } else if (now - this.at >= 250 && signs.includes(hand)) {
+      this.since ??= now;
+      if (now - this.since < 150) return;
+      this.result = outcome(hand, this.choice);
+      if (this.result === 'win') this.you++;
+      if (this.result === 'lose') this.bot++;
+      this.phase = 'reveal';
+    }
+  }
+
+  next() {
+    if (this.phase !== 'reveal' || this.over) return;
+    this.round++;
+    this.wait();
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <g id="speed" fill="white">
+      <path opacity=".13" d="M0 0H120L800 450 330 0H390L800 450 160 0H230L800 450 605 0H674L800 450 684 0H698L800 450 0 110V178L800 450 0 196V222L800 450 0 311V391L800 450 0 407V411L800 450Z"/>
+      <path opacity=".4" d="M0 37L457 281 0 65ZM0 231L310 317 0 250ZM216 0L510 222 260 0ZM0 370L349 407 0 377ZM0 422L178 425 0 436Z"/>
+      <path opacity=".9" d="M0 52L254 185 0 66ZM0 82L140 150 0 87ZM0 189L158 236 0 193ZM0 311L385 379 0 325ZM0 327L240 366 0 332ZM0 401L187 412 0 404ZM318 0L462 136 334 0ZM525 0L605 118 538 0Z"/>
+    </g>
+    <g id="side">
+      <use href="#speed"/>
+      <use href="#speed" transform="translate(-65 900) scale(1.08 -1)"/>
+    </g>
+  </defs>
+  <use href="#side"/>
+  <use href="#side" transform="translate(1600 900) rotate(180)"/>
+</svg>
