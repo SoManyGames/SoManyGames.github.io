@@ -1,9 +1,10 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {courtyard} from './court.js?v=1';
-import {forge} from './forge.js?v=2';
-import {clamp} from './wrist.js?v=2';
+import {forge} from './forge.js?v=3';
+import {clamp} from './wrist.js?v=3';
 
 const ray = new T.Vector3(), vertical = new T.Vector3(0,1,0);
+const direction=new T.Vector3(), correction=new T.Quaternion();
 
 // Render the near model with its own perspective, just like a first-person
 // viewmodel. A narrow display still shows the guard and an upright blade.
@@ -19,6 +20,18 @@ export function positionGrip(grip,pose,aspect,t) {
   if (pose.rotation) {
     // Measured pose is absolute. Even an edge-on or backwards blade is valid.
     grip.quaternion.copy(pose.rotation);
+    if (pose.fist) {
+      // The visible direction of a line through (X,Y,-D) includes the
+      // perspective term (X,Y)*dz/D. Remove it for the measured image angle.
+      // End-on, the projected length vanishes and the depth axis takes over.
+      direction.copy(vertical).applyQuaternion(pose.rotation);
+      const k=pose.fist*clamp((1-Math.abs(direction.z))*4,0,1)*direction.z/distance;
+      ray.copy(direction);
+      ray.x-=grip.position.x*k;
+      ray.y-=grip.position.y*k;
+      correction.setFromUnitVectors(direction,ray.normalize());
+      grip.quaternion.premultiply(correction);
+    }
     return;
   }
   if (pose.aim) {
@@ -55,7 +68,7 @@ export function createView(canvas) {
   }
   function draw(pose,t) {
     positionGrip(grip,pose,camera.aspect,t);
-    join();
+    join(pose.arm);
     renderer.clear();
     court.draw(t);
     renderer.clearDepth();

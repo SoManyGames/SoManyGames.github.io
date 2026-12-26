@@ -1,7 +1,7 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
-import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=2';
-import {markHand, HandScan} from './preview.js?v=2';
-import {createView} from './view.js?v=2';
+import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=3';
+import {markHand, HandScan} from './preview.js?v=3';
+import {createView} from './view.js?v=3';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
@@ -14,11 +14,11 @@ let mode = 'lobby', session = 0, animation, lastDraw = 0;
 let pose = rest, previous, lastSwing, lastHand, signalSince, noticeUntil;
 let cameraAspect;
 
-function resetGrip() {
+function resetGrip(keepPose=false) {
   wrist.reset();
   previous = lastHand = null;
   lastSwing = 0;
-  pose = rest;
+  if (!keepPose) pose = rest;
 }
 filterSetting($('adaptive'), 'dawn-blade-filter', resetGrip);
 
@@ -197,13 +197,15 @@ function scan(now) {
     if (!result) return;
     const points = result.landmarks[0];
     markHand(preview, points);
-    return measure(points,result.worldLandmarks?.[0],preview.width,preview.height);
+    return measure(points,result.worldLandmarks?.[0],preview.width,preview.height,handScan.arm);
   });
   if (hand) {
     lastHand = now;
-    move(wrist.sample(hand,now,$('adaptive').checked),now);
+    move(wrist.sample(hand,now,$('adaptive').checked,handScan.motion),now);
   } else if (lastHand && now-lastHand > (hand === null ? 160 : 420)) {
-    resetGrip();
+    // Drop tracking history, but keep the last rendered grip instead of
+    // snapping to the lobby pose when a fist disappears for a few frames.
+    resetGrip(true);
     signalSince = now;
   }
   $('center').disabled = !lastHand;

@@ -1,3 +1,5 @@
+import {Forearm} from './forearm.js?v=1';
+
 // MediaPipe indices, including the perimeter of the palm between the knuckles.
 const chains = [
   [0,1,2,3,4], [0,5,6,7,8], [5,9,10,11,12],
@@ -40,6 +42,22 @@ export function markHand(canvas, points) {
   });
 }
 
+// Find translation in the previous hand patch, independently of the landmark
+// labels. A low residual after translation is evidence against a sudden flip.
+export function matchPatch(before,after,side,width,height) {
+  let best=Infinity, dx=0, dy=0;
+  for(let y=-4;y<=4;y++) for(let x=-4;x<=4;x++) {
+    let sum=0;
+    for(let j=4;j<28;j+=2) for(let i=4;i<28;i+=2) {
+      const a=4*(j*32+i), b=a+4*(y*32+x);
+      sum+=Math.abs(before[a+1]-after[b+1]);
+    }
+    const error=sum/144+.35*Math.hypot(x,y);
+    if(error<best) { best=error; dx=x; dy=y; }
+  }
+  return {x:dx*side/(32*width),y:dy*side/(32*height),error:best};
+}
+
 // A closed fist can wash out against a darker room. On missed frames retry
 // different exposure ranges, one per camera frame. Keep the successful range
 // until tracking is lost. Never change the pixels shown to the player.
@@ -48,6 +66,7 @@ export class HandScan {
   hits = 0;
 
   constructor(canvas = () => document.createElement('canvas')) {
+    this.forearm = new Forearm(canvas());
     this.buffer = canvas();
     this.patch = canvas();
     this.patch.width = this.patch.height = 32;
@@ -55,6 +74,9 @@ export class HandScan {
   }
 
   reset() {
+    this.forearm.reset();
+    this.arm = null;
+    this.previous = this.motion = null;
     this.hits = 0;
     this.held = null;
     this.ctx.clearRect(0,0,32,32);
@@ -72,24 +94,45 @@ export class HandScan {
     const side=Math.max(8,w,h)*1.3;
     this.ctx.clearRect(0,0,32,32);
     this.ctx.drawImage(frame,x+(w-side)/2,y+(h-side)/2,side,side,0,0,32,32);
-    return this.ctx.getImageData(0,0,32,32).data;
+    return {pixels:this.ctx.getImageData(0,0,32,32).data,side};
   }
 
   detect(detector, frame, now) {
-    if (this.held) {
-      const {pixels,result} = this.held;
-      const current = this.pixels(frame,result.landmarks[0]);
+    this.motion = null;
+    if (this.previous && now-this.previous.time>160) {
+      this.held = this.previous = null;
+      this.hits = 0;
+    }
+    if (this.previous) {
+      const {pixels,result,side} = this.previous;
+      const {pixels:current} = this.pixels(frame,result.landmarks[0]);
       let sum = 0;
       for (let i=0;i<current.length;i+=4) {
         const diff = (current[i]-pixels[i]+2*(current[i+1]-pixels[i+1])+current[i+2]-pixels[i+2])/4;
         sum += diff*diff;
       }
-      if (sum < 32*32*2**2) return result;
-      this.held = null;
-      this.hits = 0;
+      if (this.held && sum < 32*32*2**2) {
+        this.previous.time = now;
+        return result;
+      }
+      this.motion = matchPatch(pixels,current,side,frame.width,frame.height);
     }
-    let source = frame;
-    if (this.exposure) {
+    if(this.held) this.hits=0;
+    this.held = null;
+    let source = frame, crop;
+    if (this.exposure===3) {
+      // Last resort after full-frame retries: a larger view of the central
+      // working area. Keep the camera preview and overlay in full coordinates.
+      const {width:w,height:h}=frame;
+      const size=Math.round(Math.max(w,h)*.7);
+      crop={x:Math.round((w-size)/2),y:Math.round((h-size)*.8),size};
+      const b=this.buffer;
+      if (b.width!==size || b.height!==size) b.width=b.height=size;
+      const ctx=b.getContext('2d',{alpha:false,willReadFrequently:true});
+      ctx.clearRect(0,0,size,size);
+      ctx.drawImage(frame,-crop.x,-crop.y);
+      source=b;
+    } else if (this.exposure) {
       const {width,height} = frame;
       const buffer = this.buffer;
       if (buffer.width !== width || buffer.height !== height) {
@@ -112,11 +155,24 @@ export class HandScan {
     }
     const result = detector.detectForVideo(source,now);
     if (!result) return;
+    if (crop && result.landmarks[0]) {
+      const points=result.landmarks[0];
+      if (points.some(p=>p.x<.05 || p.x>.95 || p.y<.05 || p.y>.95)) this.exposure=0;
+      result.landmarks[0]=points.map(p=>({...p,
+        x:(crop.x+crop.size*p.x)/frame.width,
+        y:(crop.y+crop.size*p.y)/frame.height,
+        z:p.z*crop.size/frame.width
+      }));
+    }
+    this.arm = this.forearm.read(frame,result.landmarks[0]);
     if (!result.landmarks[0]) {
+      // Keep the last clear patch through the same brief dropout tolerated
+      // by the camera controls, then reacquire with an empty history.
       this.hits = 0;
-      this.exposure = (this.exposure+1)%3;
-    } else if (++this.hits >= 5) {
-      this.held = {pixels:this.pixels(frame,result.landmarks[0]),result};
+      this.exposure = (this.exposure+1)%4;
+    } else {
+      this.previous = {...this.pixels(frame,result.landmarks[0]),result,time:now};
+      if (++this.hits >= 5) this.held = this.previous;
     }
     return result;
   }

@@ -261,10 +261,16 @@ export function forge() {
   const arm=vambrace(material);
   const wrist=new T.Vector3(.025,-.012,.042);
   const anchor=new T.Vector3();
-  // The wrist rotates with the fist; the elbow stays below the viewport.
-  function join() {
+  // The wrist rotates with the fist. Project the cuff along the observed
+  // forearm, falling back to an offscreen elbow when the contour is hidden.
+  function join(direction) {
     arm.position.copy(wrist).applyQuaternion(grip.quaternion).add(grip.position);
-    anchor.set(arm.position.x*.56+.185,-.415,-.085);
+    if (direction) {
+      const ratio=-.085/arm.position.z;
+      anchor.copy(arm.position).multiplyScalar(ratio);
+      anchor.x+=direction.x*.39;
+      anchor.y+=direction.y*.39;
+    } else anchor.set(arm.position.x*.56+.185,-.415,-.085);
     arm.lookAt(anchor);
     arm.scale.z=arm.position.distanceTo(anchor)/350;
   }

@@ -4,7 +4,8 @@ import {Group, Quaternion, Vector3} from '../games/face-racing/vendor/three.modu
 import {cameraFrame, measure, Wrist, pointerPose, rest} from '../games/neon-blade/wrist.js';
 import {positionGrip} from '../games/neon-blade/view.js';
 import {forge} from '../games/neon-blade/forge.js';
-import {HandScan, markHand} from '../games/neon-blade/preview.js';
+import {HandScan, markHand, matchPatch} from '../games/neon-blade/preview.js';
+import {armAxis} from '../games/neon-blade/forearm.js';
 
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-5, x+' != '+y);
 function sample({roll=0,pitch=0,twist=0,w=960,h=540,x=.5,y=.52,size=1}={}) {
@@ -78,8 +79,85 @@ test('Неподвижный кулак сохраняет позу, измен�
   assert.equal(scan.held,null);
 });
 
+test('Повторный поиск кулака возвращает точки в координатах всего видео', () => {
+  for (const [width,height] of [[400,720],[720,400]]) {
+    const scan=new HandScan(()=>({
+      getContext:()=>({
+        drawImage(){},clearRect(){},
+        getImageData:()=>({data:new Uint8ClampedArray(32*32*4)})
+      })
+    }));
+    scan.exposure=3;
+    const detector={detectForVideo:()=>({landmarks:[[{x:.5,y:.5,z:-.1}]]})};
+    const {landmarks:[[p]]}=scan.detect(detector,{width,height},100);
+    close(p.x,.5);
+    close(p.y,(Math.round((height-504)*.8)+252)/height);
+    close(p.z,-50.4/width);
+  }
+});
+
 const blade = pose => new Vector3(0,1,0).applyQuaternion(pose.rotation);
 const tip = grip => grip.localToWorld(new Vector3(0,.75,0));
+
+// Two ambiguous knuckle orderings for the same right fist. The index MCP
+// remains above the wrist and the folded fingertips are hidden in the palm.
+function fist({side=1,angle=0,z=0,x=.5}={}) {
+  const points=[], world=[];
+  for (const [i,u,v] of [[0,0,0],[2,4,50],[5,0,70],[6,-4,68],[8,1,35],
+    [9,15,62],[10,14,55],[12,14,30],[13,30,54],[14,26,47],[16,23,30],
+    [17,45,46],[18,37,44],[20,35,28]]) {
+    const r=new Vector3(u*side,v,u*z).applyAxisAngle(new Vector3(0,0,1),-angle);
+    points[i]={x:x+r.x/405,y:.65-r.y/720,z:-r.z/405};
+    world[i]={x:r.x/1000,y:-r.y/1000,z:-r.z/1000};
+  }
+  return measure(points,world,405,720,{x:.44,y:-.9});
+}
+
+test('Смена стороны костяшек не выворачивает правый кулак. Наклон сохраняется у края экрана', () => {
+  const grip=new Group();
+  for (const side of [-1,1]) for (const angle of [-.22,0,.15,1.8,Math.PI,-2.4]) {
+    const p=fist({side,angle,x:.72,z:.6});
+    assert.equal(p.fist,1);
+    positionGrip(grip,p,.5,0);
+    const projected=v=>[v.x/-v.z,v.y/-v.z];
+    const [x,y]=projected(grip.position), [u,v]=projected(tip(grip));
+    const roll=Math.atan2(u-x,v-y);
+    assert.ok(Math.cos(roll-angle)>.999);
+    assert.ok(new Vector3(0,0,1).applyQuaternion(p.rotation).z>0);
+  }
+  assert.ok(blade(fist({z:-3})).z>.9);
+  assert.ok(blade(fist({z:3})).z<-.9);
+});
+
+test('Смещение изображения переносит хват при одиночном сбое. Реальный взмах проходит сразу', () => {
+  const patch=(x,y)=>{
+    const data=new Uint8ClampedArray(32*32*4);
+    for(let i=0;i<32;i++) for(let j=0;j<32;j++)
+      data[(j*32+i)*4+1]=((i-x)*37+(j-y)*17+500)%241;
+    return data;
+  };
+  const motion=matchPatch(patch(0,0),patch(2,-1),160,400,800);
+  close(motion.x,.025);
+  close(motion.y,-.00625);
+  const wrist=new Wrist();
+  const a=wrist.sample(fist(),0,false);
+  const glitch=wrist.sample(fist({side:-1,angle:2}),40,false,motion);
+  close(a.rotation.angleTo(glitch.rotation),0);
+  close(glitch.x-a.x,motion.x);
+  const swung=fist({angle:2.4});
+  const b=wrist.sample(swung,80,false,{...motion,error:45});
+  close(b.rotation.angleTo(swung.rotation),0);
+});
+
+test('Ось предплечья берётся по двум границам. Однотонный фон не задаёт ложный локоть', () => {
+  const data=new Uint8ClampedArray(96*96*4).fill(255);
+  assert.equal(armAxis(data,Math.PI/2),null);
+  for(let y=0;y<96;y++) for(let x=0;x<96;x++) {
+    if(Math.abs(x-48-(y-48)*.5)<12) data[(y*96+x)*4]=65;
+  }
+  const arm=armAxis(data,Math.PI/2);
+  assert.ok(arm.y<-.8 && Math.abs(arm.x/(-arm.y)-.5)<.1);
+});
 
 test('Клинок всегда направлен от мизинца к указательному пальцу, в том числе за спину', () => {
   const grip=new Group();
