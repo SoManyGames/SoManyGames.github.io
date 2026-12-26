@@ -1,6 +1,6 @@
-import { axle, gateWidth, limit, pen, projection, radius, spacing } from './ride.js?v=4';
+import { axle, cursorHeight, gateWidth, pen, projection, radius, spacing } from './ride.js?v=5';
 import { paintBike } from './bike.js?v=1';
-import { polygon, valley } from './valley.js?v=1';
+import { polygon, valley } from './valley.js?v=2';
 
 const ink = '#10212b', lime = '#d7ff45', cream = '#fff8d5';
 const tau = Math.PI * 2;
@@ -44,24 +44,27 @@ function pickup(c, x, y, r, kind, t) {
 
 // Reflect the same steel barrier for hanging obstacles. The striped lip is
 // the collision edge. The flashing chevrons point into the open space.
-function barrier(c, x, y, width, up, height, time, hit) {
+function barrier(c, x, y, width, up, height, time, hit, span = Infinity) {
   c.save(); c.translate(x,y);
-  const k = width/100, length = height/k + 80;
+  const k = width/100, floating = Number.isFinite(span);
+  const length = floating ? span/k - 28 : height/k + 80;
   c.scale(k, up ? k : -k);
   if (hit) c.globalAlpha = .32;
   c.fillStyle = ink; c.fillRect(-42,14,84,length);
   c.fillStyle = '#384857'; c.fillRect(-36,14,72,length);
   c.fillStyle = '#53626a'; c.fillRect(-36,14,7,length);
   c.fillStyle = '#203342'; c.fillRect(22,14,14,length);
-  for (let i=100; i<length; i+=85) {
+  for (let i=100; i+70<length; i+=85) {
     polygon(c, ink, [-33,i,30,i+58,30,i+70,-33,i+12]);
     polygon(c, '#283741', [30,i,-33,i+58,-33,i+70,30,i+12]);
     c.fillStyle = ink; c.fillRect(-40,i-10,80,10);
     disc(c,-33,i-5,2.4,'#a4a8a3'); disc(c,33,i-5,2.4,'#a4a8a3');
   }
-  c.fillStyle = ink; c.fillRect(-51,0,102,32);
-  c.fillStyle = '#f93328'; c.fillRect(-47,4,94,23);
-  for (let i=-46; i<38; i+=31) polygon(c, cream, [i,27,i+14,4,i+29,4,i+15,27]);
+  for (const end of floating ? [0,length-4] : [0]) {
+    c.fillStyle = ink; c.fillRect(-51,end,102,32);
+    c.fillStyle = '#f93328'; c.fillRect(-47,end+4,94,23);
+    for (let i=-46; i<38; i+=31) polygon(c, cream, [i,end+27,i+14,end+4,i+29,end+4,i+15,end+27]);
+  }
   c.fillStyle = '#ffa754'; c.fillRect(-47,4,94,3);
   c.fillStyle = '#ec492c'; c.fillRect(-42,33,6,54); c.fillRect(36,33,6,54);
   c.fillStyle = ink; c.fillRect(-28,37,56,46);
@@ -122,14 +125,15 @@ function rider(c, b, x, y, unit, t, boost, shield, blink) {
 
 export function scene(canvas, finger = false) {
   const c = canvas.getContext('2d',{alpha:false});
-  let width, height, unit, background;
+  let width, height, baseUnit, background;
+  let zoom = 1, lastTime = 0;
   function resize() {
     ({width, height} = canvas.getBoundingClientRect());
     if (!width || !height) return;
     const dpr = Math.min(2, devicePixelRatio, 2300/Math.max(width,height));
     canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
     c.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
-    unit = Math.min(height/15.5, width/17.8);
+    baseUnit = Math.min(height/15.5, width/17.8);
     background = valley(width,height,Math.min(1.35,dpr));
   }
 
@@ -159,20 +163,32 @@ export function scene(canvas, finger = false) {
     pickup(c, w * (cover ? .825 : .685), h * (cover ? .365 : .415), scale*.205, 'bolt', t);
   }
 
-  const baseline = bike => height*.54 + Math.max(0,bike.y-3.5)*unit*.75;
-  function heightAt(bike, clientY) {
+  function heightAt(clientY) {
     const y = clientY - canvas.getBoundingClientRect().top;
-    return Math.max(-limit, Math.min(limit, (baseline(bike) - y) / unit));
+    const margin = Math.max(12, height * .05);
+    return (height*.54 - Math.max(margin, Math.min(height-margin, y))) / baseUnit;
   }
 
   function draw(g, input) {
     if (!background) return;
     const {bike:b,path,time:t} = g;
-    const x = Math.min(width*.2, unit*5.6);
-    const y = baseline(b);
+    const x = Math.min(width*.2, baseUnit*5.6);
+    const cameraY = finger ? g.cameraY : Math.max(0,b.y-3.5)*.75;
+    if (finger) {
+      // On a sudden reversal the rider can still be airborne far above the
+      // new stroke. Keep both in frame, then ease back to the usual scale.
+      const top = b.y + 1.65 - cameraY;
+      const bottom = cameraY - Math.min(b.y - 1.1, g.cursor - .22);
+      const clearance = x < 110 + baseUnit ? Math.max(.27, Math.min(.43, .54 - 112/height)) : .43;
+      const fit = height / baseUnit / Math.max(top / clearance, (g.cursor + .22 - cameraY) / .52, bottom / .44);
+      if (t <= 0) zoom = 1;
+      zoom = Math.min(1, fit, zoom + Math.max(0, t - lastTime)*.52);
+      lastTime = t;
+    }
+    const unit = baseUnit*zoom;
     const X = v => x + (v-b.x)*unit;
-    const Y = v => y - v*unit;
-    background(c,b.x*unit);
+    const Y = v => height*.54 + (cameraY-v)*unit;
+    background(c,b.x*baseUnit,finger ? cameraY*baseUnit : 0,finger);
     for (const item of g.objects) {
       const u = X(item.x);
       // On narrow screens hint at the next gate before it scrolls into view.
@@ -186,7 +202,7 @@ export function scene(canvas, finger = false) {
       }
       if (u < -unit || u > width+unit) continue;
       if (item.kind === 'gate') {
-        barrier(c,u,Y(item.edge),gateWidth*unit,item.up,height,t,item.used);
+        barrier(c,u,Y(item.edge),gateWidth*unit,item.up,height,t,item.used,item.length*unit);
       } else if (!item.used) pickup(c,u,Y(item.y),unit*.405,item.kind,t);
     }
     const road = new Path2D(), tip = pen(path);
@@ -194,7 +210,7 @@ export function scene(canvas, finger = false) {
     let forecast;
     if (finger) {
       // Show the live pen even during countdown or between simulation steps.
-      tip.y = input.height ?? tip.y;
+      tip.y = cursorHeight(g, input);
       road.lineTo(X(tip.x),Y(tip.y));
     } else {
       forecast = new Path2D();

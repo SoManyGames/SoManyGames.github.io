@@ -100,7 +100,7 @@ function mountains(c, w, h, rand) {
   }
   const mist = c.createLinearGradient(0, h * .4, 0, base);
   mist.addColorStop(0, '#ffd68900'); mist.addColorStop(1, '#ffc58f');
-  c.fillStyle = mist; c.fillRect(0, h*.4, w, h*.6);
+  c.fillStyle = mist; c.fillRect(0, h*.4, w, h);
 }
 
 function forest(c, w, h, layer, rand) {
@@ -112,9 +112,9 @@ function forest(c, w, h, layer, rand) {
   ][layer];
   const altitude = x => h * (base - depth * (.75*Math.cos(tau*x/w + layer*.85-2.7)
     + .47*Math.sin(2*tau*x/w + layer*2.7) + .13*Math.sin(5*tau*x/w)));
-  const points = [0,h];
+  const points = [0,h*1.25];
   for (let i = 0; i <= 150; i++) points.push(w*i/150, altitude(w*i/150));
-  polygon(c, color, points.concat(w,h));
+  polygon(c, color, points.concat(w,h*1.25));
   const count = Math.ceil(w / (h*tree*.077));
   for (let i = 0; i < count; i++) {
     const x = w * (i+rand())/count;
@@ -133,22 +133,43 @@ export function valley(width, height, dpr) {
   const layers = [];
   function layer(speed, draw, size = w) {
     const buffer = document.createElement('canvas');
-    buffer.width = Math.ceil(size*dpr); buffer.height = Math.ceil(height*dpr);
+    const fullHeight = speed ? height*1.22 : height;
+    buffer.width = Math.ceil(size*dpr); buffer.height = Math.ceil(fullHeight*dpr);
     const c = buffer.getContext('2d');
-    c.scale(buffer.width/size, buffer.height/height);
+    c.scale(buffer.width/size, buffer.height/fullHeight);
     draw(c, size, height, randomSource(437 + layers.length*57));
-    layers.push({ speed, buffer });
+    layers.push({ speed, buffer, fullHeight });
   }
   layer(0, sky, width);
   layer(.016, mountains);
   for (let i = 0; i < 4; i++) {
     layer([.04,.089,.182,.34][i], (c, w, h, rand) => forest(c, w, h, i, rand));
   }
-  return (ctx, distance) => {
-    for (const { speed, buffer } of layers) {
+  // Thin banks of mist wrap vertically as well as horizontally, so the climb
+  // stays visible even when the distant horizon is low on the screen.
+  const rand = randomSource(724);
+  const mist = Array.from({length: 28}, () => ({
+    x: rand() * (width + 160), y: rand() * height,
+    size: (rand() * .07 + .025) * Math.min(height*1.5, width), speed: .32 + .38 * rand()
+  }));
+  return (ctx, distance, altitude = 0, free = false) => {
+    for (const { speed, buffer, fullHeight } of layers) {
       const x = -Math.round(distance * speed % w);
-      ctx.drawImage(buffer, x, 0, speed ? w : width, height);
-      if (x + w < width) ctx.drawImage(buffer, x + w, 0, w, height);
+      const span = speed ? w : width;
+      const y = Math.round(height * .21 * Math.tanh(altitude * speed / (height * .21)));
+      for (let left = x; left < width; left += span) {
+        ctx.drawImage(buffer, left, y, span, fullHeight);
+      }
+    }
+    if (free) {
+      ctx.fillStyle = '#fff9d941';
+      for (const p of mist) {
+        const x = (p.x - distance*p.speed % (width+160) + width+160) % (width+160) - 80;
+        const y = ((p.y + altitude*p.speed) % height + height) % height;
+        ctx.beginPath();
+        ctx.ellipse(x,y,p.size,Math.max(.7,p.size*.027),0,0,tau);
+        ctx.fill();
+      }
     }
   };
 }

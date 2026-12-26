@@ -96,6 +96,8 @@ h1 img { display: block; width: 100% }
 #stage #pause { right: max(var(--edge),env(safe-area-inset-right)); padding: 0; width: 46px; height: 46px }
 #stage .stats { gap: .85em; font-weight: 800 }
 #distance { font: 760 1.14em Unbounded, sans-serif }
+#altitude { display: flex; align-items: center; gap: .3em; color: var(--lime); font-variant-numeric: tabular-nums }
+.finger .stats { white-space: nowrap }
 #hearts { color: #ff5044; display: flex; gap: .13em }
 #hearts .empty { color: #fff3 }
 #stage #speed { top: calc(var(--edge) + 3.35em); font-size: clamp(12px,1.9cqh,18px); padding: .34em .86em }
@@ -138,6 +140,8 @@ h1 img { display: block; width: 100% }
 #video { position: absolute; bottom: var(--bottom); left: var(--edge); width: min(14vw,16cqh); aspect-ratio: 1; border-radius: 50%; border: 3px solid white; transform: scaleX(-1); object-fit: cover; background: var(--ink) }
 #holder #video { position: static; width: min(32vw,23cqh,175px); margin-top: 12px }
 .finger #meter { width: 3px; height: 28px; margin: 0 14px }
+.finger #meter.scrolling { background: var(--lime); box-shadow: 0 0 8px #d7ff4599 }
+.finger #meter.scrolling #needle { background: white; box-shadow: 0 0 7px var(--lime) }
 .finger #meter i { width: 12px; height: 2px }
 .finger #needle { width: 12px; height: 12px }
 #handPreview {
@@ -223,6 +227,7 @@ label { margin-top: 22px; display: flex; justify-content: space-between }
 @container (width < 560px) {
   #stage #gauge button { font-size: 13px; padding: 11px 13px }
   #stage .chip { font-size: 13px }
+  #stage.finger .stats { gap: .55em; padding-inline: .75em; font-size: clamp(11px,3.55vw,13px) }
 }
 @container (height < 440px) {
   .heading { top: 5% }

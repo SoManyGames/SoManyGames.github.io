@@ -1,9 +1,9 @@
 import { Calibration, laneAngles, edge } from '../head-control.js?v=2';
 import { faceScanner, faceTracker, filterSetting, TiltFilter } from '../tracking.js?v=1';
-import { ride, advance, step, inclination, limit, pen } from './ride.js?v=4';
-import { scene } from './scene.js?v=4';
+import { ride, advance, step, inclination, cursorHeight, restingHeight, scrollGrade } from './ride.js?v=5';
+import { scene } from './scene.js?v=5';
 import { pitchAngles, pitchCamera, PitchCalibration, pitchInput } from './pitch.js?v=2';
-import { FingerCalibration, fingerCamera, fingerHeight, reach } from './finger.js?v=2';
+import { FingerCalibration, fingerCamera, fingerHeight, reach } from './finger.js?v=3';
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).hidden = !visible;
@@ -32,15 +32,17 @@ if (finger) {
   document.querySelector('.heading p').textContent = 'Рисуй трассу пальцем перед камерой';
   say('movement', 'Движение пальца');
   say('setup', 'Локоть можно оставить на столе. Задержи указательный палец на удобной высоте. Она станет серединой трассы.');
-  say('drawing', 'Зелёная точка рисует дорогу на высоте пальца. Держи палец на месте, чтобы провести горизонтальную линию.');
-  say('controls', 'Без камеры веди пальцем или мышью по экрану на нужной высоте. Можно играть кнопками или стрелками. Пробел ставит заезд на паузу.');
+  say('drawing', 'В середине экрана точка повторяет движения пальца. Для долгого подъёма или спуска держи палец выше или ниже, пока шкала не загорится. Камера будет следовать за трассой.');
+  say('controls', 'Без камеры рисуй касанием или мышью. Удерживай у края экрана для подъёма или спуска. Работают кнопки и стрелки.');
+  show('altitude', true);
 } else if (nod) {
   stage.classList.add('pitch');
   document.querySelector('.heading p').textContent = 'Поднимай и опускай подбородок';
 }
 const sensitivity = $('sensitivity'), reverse = $('reverse'), keys = new Set();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let game = ride(), state = 'menu', best = 0, manual = false, touch = 0, steer = 0;
+const newRide = () => ride(Math.random, finger);
+let game = newRide(), state = 'menu', best = 0, manual = false, touch = 0, steer = 0;
 let stream, model, loader, session = 0, zero = 0, seen = 0;
 let target = null;
 let previous = 0, animation, accumulator = 0, count = 0, lastIntro = 0, flashTimer;
@@ -58,7 +60,7 @@ const fullTilt = () => nod ? pitchAngles[sensitivity.valueAsNumber - 1] : edge *
 function settings() {
   const flipped = reverse.checked;
   say('level', sensitivity.value + ' / 10');
-  say('hint', finger ? 'Для полного подъёма сдвинь палец на ' + Math.round(100 * reach(sensitivity.valueAsNumber)) + '% высоты кадра.' :
+  say('hint', finger ? 'Для быстрой прокрутки сдвинь палец на ' + Math.round(100 * reach(sensitivity.valueAsNumber)) + '% высоты кадра.' :
     'Максимальный уклон при наклоне на ' + fullTilt().toLocaleString('ru') + '°.');
   const tips = document.querySelectorAll('.tips span');
   if (nod || finger) {
@@ -107,14 +109,20 @@ function input() {
   if (touch) return touch;
   if (keys.size) return Math.sign(Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown')) +
     direction * (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))));
-  if (finger) return target ?? { height: pen(game.path).y };
+  if (finger) return target ?? 0;
   return manual ? 0 : direction * steer;
 }
 function hud() {
   say('distance', metres());
   say('speed', Math.round(Math.hypot(game.bike.vx, game.bike.vy) * 3.6) + ' км/ч');
-  if (finger) $('needle').style.top = (50 - (input().height ?? pen(game.path).y) / limit * 44) + '%';
-  else if (nod) $('needle').style.transform = 'translate(-50%,-50%) rotate(' + (-input()*32) + 'deg)';
+  if (finger) {
+    const level = Math.round(game.bike.y - restingHeight) || 0;
+    say('elevation', (level > 0 ? '+' : '') + level.toLocaleString('ru') + ' м');
+    const command = input();
+    const offset = cursorHeight(game, command) - game.cameraY;
+    $('needle').style.top = (50 - Math.max(-1, Math.min(1, offset / 4.15)) * 44) + '%';
+    $('meter').classList.toggle('scrolling', command !== 0 && Math.abs(scrollGrade(offset)) > 0);
+  } else if (nod) $('needle').style.transform = 'translate(-50%,-50%) rotate(' + (-input()*32) + 'deg)';
   else $('needle').style.left = (50 + input()*48) + '%';
   show('boost', game.boost > 0);
   show('shield', game.shield);
@@ -156,7 +164,7 @@ function mode(next, title = '', subtitle = '') {
 function menu() {
   record();
   stopCamera();
-  game = ride();
+  game = newRide();
   say('best', best.toLocaleString('ru') + ' м');
   mode('menu');
 }
@@ -192,7 +200,7 @@ async function start(withoutCamera) {
   stopCamera();
   audio.activate();
   manual = withoutCamera;
-  game = ride();
+  game = newRide();
   if (manual) return begin(2);
   if (!navigator.mediaDevices?.getUserMedia) return failed('Открой игру по HTTPS или выбери «Без камеры».');
   const current = session;
@@ -237,11 +245,11 @@ function trackFinger(point, now) {
       $('calibration').value = result.progress;
       if (result.progress < 1) return;
       zero = result.zero;
-      target = { height: 0 };
+      target = { offset: 0 };
       begin(2);
       return;
     }
-    target = { height: fingerHeight(point.y, zero, sensitivity.valueAsNumber) * (reverse.checked ? -1 : 1), time: now };
+    target = { offset: fingerHeight(point.y, zero, sensitivity.valueAsNumber) * (reverse.checked ? -1 : 1), time: now };
     if (state === 'lost') begin(2);
   } else if (point === null || now - seen > 350) {
     show('fingertip', false);
@@ -353,10 +361,16 @@ if (finger) {
     if (!manual || !e.isPrimary || e.button !== 0 || e.target.closest('button') ||
         (state !== 'count' && state !== 'play')) return;
     stage.setPointerCapture(e.pointerId);
-    target = { height: view.heightAt(game.bike, e.clientY), time: e.timeStamp };
+    target = { offset: view.heightAt(e.clientY), time: e.timeStamp };
   };
   stage.onpointermove = e => {
-    if (stage.hasPointerCapture(e.pointerId)) target = { height: view.heightAt(game.bike, e.clientY), time: e.timeStamp };
+    if (stage.hasPointerCapture(e.pointerId)) target = { offset: view.heightAt(e.clientY), time: e.timeStamp };
+  };
+  stage.onlostpointercapture = e => {
+    if (manual && e.target === stage && target) {
+      game.cursor = cursorHeight(game, target);
+      target = null;
+    }
   };
 }
 for (const el of [$('lower'), $('raise')]) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FingerCalibration, fingerCamera, fingerHeight } from '../games/moto-line/finger.js';
-import { ride, advance, limit, pen, surface } from '../games/moto-line/ride.js';
+import { ride, advance, limit, pen, surface, scrollGrade, cursorHeight } from '../games/moto-line/ride.js';
 
 test('Середину задаёт удобная поза, при движении или пропаже руки замер начинается заново', () => {
   const calibration = new FingerCalibration();
@@ -26,8 +26,8 @@ test('Высота пальца задаёт высоту дороги, чувс
     for (const level of [1, 5, 10]) {
       assert.equal(fingerHeight(center, center, level), 0);
       assert.equal(fingerHeight(center + .002, center, level), 0);
-      assert.equal(fingerHeight(0, center, level), limit);
-      assert.equal(fingerHeight(1, center, level), -limit);
+      assert.ok(scrollGrade(fingerHeight(0, center, level)) > .6);
+      assert.ok(scrollGrade(fingerHeight(1, center, level)) < -.6);
       assert.ok(fingerHeight(center - .05, center, level) > 0);
       assert.ok(fingerHeight(center + .05, center, level) < 0);
     }
@@ -119,4 +119,58 @@ test('При резком перемещении пальца мотоцикл �
   for (let i = 0; i < 105; i++) advance(g, {height: -limit});
   assert.ok(pen(g.path).y < 0);
   assert.equal(surface(g.path, tip.x).y, tip.y);
+});
+
+test('В середине экрана палец рисует напрямую, у края трасса и камера едут дальше', () => {
+  const game = ride(() => .5, true);
+  for (const offset of [1.5, -1.6, 0, 1.4]) {
+    for (let i = 0; i < 30; i++) advance(game, { offset });
+    assert.equal(game.cameraY, 0);
+    assert.equal(pen(game.path).y, offset);
+  }
+  for (const sign of [1, -1]) {
+    const input = { offset: sign * 5 };
+    const before = game.cameraY;
+    for (let i = 0; i < 700; i++) {
+      const last = pen(game.path).x;
+      advance(game, input);
+      assert.ok(Math.abs(cursorHeight(game, input) - game.cameraY - input.offset) < 1e-8);
+      if (pen(game.path).x > last) assert.ok(Math.abs(pen(game.path).y - game.cursor) < .06);
+    }
+    const after = game.cameraY;
+    assert.ok(sign * (after - before) > 10);
+    for (let i = 0; i < 120; i++) advance(game, { offset: 0 });
+    assert.equal(game.cameraY, after);
+    assert.equal(pen(game.path).y, after);
+  }
+});
+
+test('Протяжённые подъёмы и спуски проходят без границ, потери камеры или разгона на спуске', () => {
+  for (const sign of [1, -1]) {
+    for (const input of [sign, { offset: sign * 5.1 }]) {
+      const g = ride(() => .5, true);
+      for (let i = 0; i < 24000; i++) {
+        advance(g, input);
+        assert.ok(Math.abs(g.bike.y - g.cameraY) < 6);
+        assert.ok(g.bike.vx > 0 && g.bike.vx < 12);
+        assert.ok(g.path.heights.length < 330 && g.objects.length < 14);
+      }
+      assert.ok(sign * g.cameraY > 700);
+      assert.ok(sign * g.bike.y > 700 && sign * pen(g.path).y > 700);
+      assert.ok(g.collected > 60 && g.hearts === 3);
+    }
+  }
+});
+
+test('Барьеры V3 можно объезжать с обеих сторон. После появления они остаются на месте', () => {
+  for (const direction of [1, -1]) {
+    const g = ride(() => .5, true);
+    const gate = g.objects.find(o => o.kind === 'gate');
+    const start = {...gate};
+    assert.ok(Number.isFinite(gate.length));
+    for (let i = 0; i < 660 && g.bike.x < gate.x + 3; i++) advance(g, {offset: direction * 5});
+    assert.ok(g.bike.x > gate.x + 2);
+    assert.deepEqual(gate, start);
+    assert.equal(g.hearts, 3);
+  }
 });
