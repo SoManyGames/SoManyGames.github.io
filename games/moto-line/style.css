@@ -119,8 +119,8 @@ h1 img { display: block; width: 100% }
 #meter { width: clamp(68px,14vw,170px); height: 4px; background: #ffffff40; position: relative; border-radius: 8px }
 #meter i, #needle { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); background: #ffffff82; width: 2px; height: 16px }
 #needle { width: 14px; height: 14px; background: var(--lime); border: 2px solid #11222b; border-radius: 50% }
-.pitch :is(.tips, #gauge) svg { transform: rotate(-45deg) }
-.pitch :is(.tips, #gauge) svg.down { transform: rotate(135deg) }
+:is(.pitch, .finger) :is(.tips, #gauge) svg { transform: rotate(-45deg) }
+:is(.pitch, .finger) :is(.tips, #gauge) svg.down { transform: rotate(135deg) }
 .pitch #meter { width: 64px; height: 2px; background: #ffffff52 }
 .pitch #meter i { height: 8px }
 .pitch #needle { width: 46px; height: 4px; border: 0; border-radius: 4px }
@@ -137,6 +137,44 @@ h1 img { display: block; width: 100% }
 }
 #video { position: absolute; bottom: var(--bottom); left: var(--edge); width: min(14vw,16cqh); aspect-ratio: 1; border-radius: 50%; border: 3px solid white; transform: scaleX(-1); object-fit: cover; background: var(--ink) }
 #holder #video { position: static; width: min(32vw,23cqh,175px); margin-top: 12px }
+.finger #meter { width: 3px; height: 28px; margin: 0 14px }
+.finger #meter i { width: 12px; height: 2px }
+.finger #needle { width: 12px; height: 12px }
+#handPreview {
+  position: absolute;
+  pointer-events: none;
+  bottom: var(--bottom);
+  left: var(--edge);
+  --aspect: 1.33333;
+  width: min(19vw, 18cqh * var(--aspect), 200px);
+  aspect-ratio: var(--aspect);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px white, 0 3px 8px #10212b80;
+}
+#holder #handPreview { position: relative; inset: auto; margin: 12px auto 0; width: min(60vw, 25cqh * var(--aspect), 260px) }
+#handPreview #video { display: block; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; object-fit: fill }
+#handPreview::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: var(--center);
+  border-top: 2px dashed #fff;
+  filter: drop-shadow(0 1px 1px var(--ink));
+}
+#fingertip {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lime);
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 2px white;
+}
 #count, #flash { position: absolute; left: 50%; top: 30%; transform: translate(-50%,-50%); text-align: center; pointer-events: none }
 #count { font: 900 min(22vw,21cqh) Unbounded,sans-serif; text-shadow: 0 .06em 0 var(--ink); -webkit-text-stroke: .045em var(--ink) }
 #flash { font: 850 clamp(17px,4cqh,38px) Unbounded,sans-serif; text-shadow: 0 .08em .06em var(--ink); white-space: nowrap }
@@ -178,6 +216,7 @@ label { margin-top: 22px; display: flex; justify-content: space-between }
   .tips { font-size: clamp(12px,3.8vw,20px); gap: 1.1em }
   #stage #start { font-size: clamp(22px,6.8vw,35px) }
   #video { left: auto; right: var(--edge); top: 74px; bottom: auto; width: min(16vw,86px) }
+  #handPreview { left: auto; right: var(--edge); top: calc(var(--edge) + 60px); bottom: auto; width: min(25vw, 17cqh * var(--aspect), 140px) }
   #buffs { top: calc(var(--edge) + 48px); left: calc(var(--edge) + 92px); transform: none }
   #stage #buffs .chip { font-size: 12px; padding: .34em .86em }
 }
@@ -195,6 +234,7 @@ label { margin-top: 22px; display: flex; justify-content: space-between }
   #stage #gauge button { padding: 8px 12px; min-height: 34px }
   .panel { padding: 12px }
   .panel p, .actions, #holder #video { margin-top: 8px }
+  #holder #handPreview { margin-top: 8px; width: min(50vw, 22cqh * var(--aspect)) }
   .panel p { margin-bottom: 5px }
   .panel button { min-height: 38px; padding: 8px 14px }
   #resume { width: auto }
@@ -203,4 +243,7 @@ label { margin-top: 22px; display: flex; justify-content: space-between }
   .heading { top: 16% }
   h1 { width: 71vw }
   .heading p { margin-top: 5px; font-size: 14px }
+}
+@media (orientation: portrait) {
+  .finger ~ #tracking-stats { top: auto !important; bottom: calc(60px + 6vh) }
 }

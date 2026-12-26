@@ -41,11 +41,14 @@ export function pen(path) {
 
 function draw(path, end, input) {
   let { x, y, slope } = pen(path);
-  const target = maxSlope * clamp(input, -1, 1);
+  const height = input.height;
+  const target = height == null ? maxSlope * clamp(input, -1, 1) : clamp(height, -limit, limit);
   while (x < end) {
-    // Limit curvature and round off the crests at both height limits.
-    const room = limit - Math.sign(target) * y;
-    const goal = target * clamp(room / .85, 0, 1);
+    // A held fingertip sets an altitude. Ease off before reaching it so the
+    // road levels out using the same curvature limits as tilt steering.
+    const goal = height == null
+      ? target * clamp((limit - Math.sign(target) * y) / .85, 0, 1)
+      : clamp((target - y) * 1.12 - slope * .38, -maxSlope, maxSlope);
     slope += clamp((goal - slope) * .16, -.038, .038);
     if (Math.abs(slope) < .001) slope = 0;
     y = clamp(y + spacing * slope, -limit, limit);

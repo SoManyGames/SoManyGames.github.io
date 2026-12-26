@@ -6,7 +6,7 @@
   <title>Moto Line · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -66,10 +66,11 @@
     </section>
   </div>
   <video id="video" muted playsinline hidden></video>
+  <div id="handPreview" hidden><i id="fingertip" hidden></i></div>
 </main>
 <dialog id="settings" aria-labelledby="settingTitle">
   <h2 id="settingTitle">Чувствительность</h2>
-  <label for="sensitivity">Наклон головы <b id="level"></b></label>
+  <label for="sensitivity"><span id="movement">Наклон головы</span> <b id="level"></b></label>
   <input type="range" min="1" max="10" value="5" id="sensitivity" aria-describedby="hint">
   <p id="hint"></p>
   <label class="check"><input id="adaptive" type="checkbox" checked> Адаптивное сглаживание</label>
@@ -78,16 +79,16 @@
 </dialog>
 <dialog id="how" aria-labelledby="howTitle">
   <h2 id="howTitle">Как играть</h2>
-  <p>Поставь камеру перед собой и смотри прямо. Дождись заполнения шкалы.</p>
+  <p id="setup">Поставь камеру перед собой и смотри прямо. Дождись заполнения шкалы.</p>
   <p id="guide"></p>
   <p>Светящаяся точка рисует дорогу впереди байка. Пунктир показывает продолжение. На вершине байк может взлететь.</p>
   <p>Объезжай полосатые барьеры. Молния даёт ускорение, щит защищает от одного удара. У тебя три жизни.</p>
-  <p>Без камеры удерживай кнопки внизу экрана или стрелки на клавиатуре. Пробел ставит заезд на паузу.</p>
+  <p id="controls">Без камеры удерживай кнопки внизу экрана или стрелки на клавиатуре. Пробел ставит заезд на паузу.</p>
   <div class="actions"><button id="close" class="primary">Понятно</button><button id="manual" data-game-start>Без камеры</button></div>
 </dialog>
 <script src="../../games.js?v=16"></script>
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
-<script type="module" src="game.js?v=4"></script>
+<script type="module" src="game.js?v=5"></script>
 </body>
 </html>

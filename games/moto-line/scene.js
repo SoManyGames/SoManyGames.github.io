@@ -1,4 +1,4 @@
-import { axle, gateWidth, pen, projection, radius, spacing } from './ride.js?v=2';
+import { axle, gateWidth, limit, pen, projection, radius, spacing } from './ride.js?v=3';
 import { paintBike } from './bike.js?v=1';
 import { polygon, valley } from './valley.js?v=1';
 
@@ -127,7 +127,7 @@ export function scene(canvas) {
     const dpr = Math.min(2, devicePixelRatio, 2300/Math.max(width,height));
     canvas.width = Math.round(width*dpr); canvas.height = Math.round(height*dpr);
     c.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
-    unit = Math.min(height/11.9, width/14.3);
+    unit = Math.min(height/15.5, width/17.8);
     background = valley(width,height,Math.min(1.35,dpr));
   }
 
@@ -157,11 +157,17 @@ export function scene(canvas) {
     pickup(c, w * (cover ? .825 : .685), h * (cover ? .365 : .415), scale*.205, 'bolt', t);
   }
 
+  const baseline = bike => height*.54 + Math.max(0,bike.y-3.5)*unit*.75;
+  function heightAt(bike, clientY) {
+    const y = clientY - canvas.getBoundingClientRect().top;
+    return Math.max(-limit, Math.min(limit, (baseline(bike) - y) / unit));
+  }
+
   function draw(g, input) {
     if (!background) return;
     const {bike:b,path,time:t} = g;
-    const x = Math.min(width*.21, unit*5.6, width-11.7*unit);
-    const y = height*.54 + Math.max(0,b.y-3.5)*unit*.75;
+    const x = Math.min(width*.2, unit*5.6);
+    const y = baseline(b);
     const X = v => x + (v-b.x)*unit;
     const Y = v => y - v*unit;
     background(c,b.x*unit);
@@ -185,7 +191,15 @@ export function scene(canvas) {
     path.heights.forEach((v,i)=>road.lineTo(X((path.first+i)*spacing),Y(v)));
     projection(path,input).forEach((v,i)=>forecast.lineTo(X(tip.x+i*spacing),Y(v)));
     track(c,road,forecast,X(tip.x),Y(tip.y),unit,t,g.boost>0);
+    if (input.height != null && Math.abs(input.height - tip.y) > .18) {
+      const tx = X(tip.x + 1.3), ty = Y(input.height);
+      const mark = new Path2D();
+      mark.moveTo(tx - unit*.32, ty);
+      mark.lineTo(tx + unit*.32, ty);
+      stroke(c,mark,ink,6);
+      stroke(c,mark,lime,3);
+    }
     rider(c,b,x,Y(b.y),unit,t,g.boost>0,g.shield,g.invincible>0);
   }
-  return {resize, intro, draw};
+  return {resize, intro, draw, heightAt};
 }
