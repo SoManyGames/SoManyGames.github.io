@@ -1,0 +1,123 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {advance, command, newRun, roof, score} from '../games/riviera-run/run.js';
+import {angles, Gestures} from '../games/riviera-run/gestures.js';
+import {random} from '../games/face-racing/geometry.js';
+import {courier} from '../games/riviera-run/courier.js';
+import {Group, Box3} from '../games/face-racing/vendor/three.module.min.js';
+
+function face(w,h,yaw,pitch,roll=0) {
+  const rad=Math.PI/180;
+  const [a,b,c]=[yaw*rad,pitch*rad,roll*rad];
+  const p=[];
+  function point(x,y) {
+    const z=-y*Math.sin(b);
+    const u=x*Math.cos(a)-z*Math.sin(a),v=y*Math.cos(b);
+    return {x:.44+(u*Math.cos(c)-v*Math.sin(c))/w,y:.56+(u*Math.sin(c)+v*Math.cos(c))/h,
+      z:(z*Math.cos(a)+x*Math.sin(a))/w};
+  }
+  for(const [l,r] of [[33,263],[127,356],[234,454]]){p[l]=point(-56,0);p[r]=point(56,0)}
+  for(const [t,j] of [[109,148],[10,152],[338,377]]){p[t]=point(0,-95);p[j]=point(0,95)}
+  return {faceLandmarks:[p]};
+}
+
+test('Riviera Run — знак поворота и кивка в зеркальном кадре не зависит от ориентации камеры',()=>{
+  for(const [w,h] of [[640,480],[480,640]]) {
+    for(const a of [-17,0,17])for(const b of [-12,0,12]){
+      const [x,y]=angles(face(w,h,a,b,13),w,h);
+      assert.ok(Math.abs(x-a)<.001 && Math.abs(y-b)<.7);
+    }
+    const [x,y]=angles(face(w,h,0,0,-13),w,h,true);
+    assert.ok(Math.abs(x+13)<.001 && Math.abs(y)<.001);
+  }
+  assert.equal(angles({faceLandmarks:[]},640,480),null);
+});
+
+test('Riviera Run — удержание жеста, шум и возврат лица не дают повторных команд',()=>{
+  const tracker=new Gestures();
+  for(let t=0;t<=1300;t+=50)if(tracker.calibrate([4,-5],t)===1)break;
+  assert.deepEqual(tracker.zero,[4,-5]);
+  let t=1300;
+  const read=p=>tracker.read(p,t+=40,[8,7],true);
+  assert.deepEqual(read([5,-6]),[]);
+  assert.deepEqual(read([21,8]),['right','up']);
+  for(let i=0;i<20;i++)assert.deepEqual(read([19+i%3,6]),[]);
+  assert.deepEqual(read(null),[]);
+  assert.deepEqual(read([-13,-20]),[]);
+  assert.deepEqual(read([4,-5]),[]);
+  assert.deepEqual(read([-13,-20]),['left','down']);
+  assert.deepEqual(read([20,-5]),['right']);
+});
+
+function course(kind,distance) {
+  const g=newRun();
+  g.items=[{kind,at:distance,lane:0}];g.next=999;
+  return g;
+}
+
+test('Riviera Run — сплошной барьер надо перепрыгнуть, под щитом помогает только подкат',()=>{
+  for(const kind of ['jump','slide'])for(const action of ['up','down','left','right',null]){
+    const g=course(kind,3.55);
+    command(g,action);
+    advance(g,.8);
+    const fails=!action || action===(kind==='jump'?'down':'up');
+    assert.equal(g.hearts,fails?2:3,kind+' '+action);
+    assert.equal(g.y,0);
+  }
+});
+
+test('Riviera Run — траектория воспроизводится при 30, 60 и 120 Гц и допускает манёвры в полёте',()=>{
+  for(const hz of [30,60,120]){
+    const g=newRun();
+    command(g,'up');command(g,'left');
+    for(let i=0;i<hz/5;i++)advance(g,1/hz);
+    assert.equal(g.x,-1);assert.ok(g.y>1.4);
+    command(g,'right');command(g,'down');
+    advance(g,.18);
+    assert.equal(g.x,0);assert.equal(g.y,0);assert.ok(g.slide>.4);
+    command(g,'up');advance(g,.68);assert.ok(g.y>0);assert.equal(g.slide,0);
+    command(g,'up');advance(g,.12);assert.ok(g.vy>0);assert.ok(g.y>.44);
+  }
+});
+
+test('Riviera Run — рост модели, просвет под щитом и подкат согласованы',()=>{
+  const g=newRun(), hero=courier(new Group()), bounds=new Box3();
+  hero.pose(g,.2);
+  assert.ok(bounds.setFromObject(hero.root,true).max.y>1.7);
+  command(g,'down');hero.pose(g,.2);
+  assert.ok(bounds.setFromObject(hero.root,true).max.y<1.17);
+  assert.ok(bounds.min.y>-.10);
+});
+
+test('Riviera Run — пандус поднимает на крышу, после края идёт падение',()=>{
+  const g=course('ramp',1);
+  advance(g,.41);assert.ok(g.y>1 && g.y<1.6);
+  advance(g,.48);assert.equal(g.y,roof);
+  advance(g,1.1);assert.ok(!g.grounded);
+  advance(g,.52);assert.equal(g.y,0);assert.equal(g.hearts,3);
+  const h=course('tram',1);advance(h,.3);assert.equal(h.hearts,2);
+});
+
+test('Riviera Run — золотая дорожка проходима на высокой скорости, счёт замерзает на финише',()=>{
+  for(let seed=1;seed<=4;seed++){
+    const g=newRun(random(seed));
+    const passed=new Set();
+    for(let i=0;i<30*145;i++) {
+      const coin=g.items.find(o=>o.kind==='coin'&&o.at>=g.distance);
+      if(coin && coin.at-g.distance<3 && coin.lane!==g.lane)command(g,coin.lane<g.lane?'left':'right');
+      const gate=g.items.find(o=>o.lane===g.lane && ['jump','slide'].includes(o.kind)
+        && o.at>=g.distance && o.at-g.distance<g.speed*.35 && !passed.has(o));
+      if(gate){passed.add(gate); command(g,gate.kind==='jump'?'up':'down')}
+      advance(g,1/30);
+      assert.equal(g.hearts,3,'seed '+seed+' distance '+g.distance);
+      assert.ok(g.items.length<96);
+      g.events.length=0;
+    }
+    assert.ok(g.speed>17 && g.coins>250);
+  }
+  const g=newRun(random(33));
+  advance(g,100);assert.equal(g.hearts,0);
+  const final=score(g);
+  command(g,'up');advance(g,10);
+  assert.equal(score(g),final);
+});
