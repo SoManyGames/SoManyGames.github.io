@@ -1,17 +1,38 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { center, fingerCamera, fingerHeight } from '../games/moto-line/finger.js';
-import { ride, advance, limit, pen, projection, surface, spacing } from '../games/moto-line/ride.js';
+import { FingerCalibration, fingerCamera, fingerHeight } from '../games/moto-line/finger.js';
+import { ride, advance, limit, pen, surface } from '../games/moto-line/ride.js';
+
+test('Середину задаёт удобная поза, при движении или пропаже руки замер начинается заново', () => {
+  const calibration = new FingerCalibration();
+  assert.equal(calibration.measure(.28, 0).progress, 0);
+  assert.equal(calibration.measure(.61, 200).progress, 0);
+  assert.ok(calibration.measure(.613, 400).progress > 0);
+  assert.equal(calibration.measure(null, 560).progress, 0);
+  assert.equal(calibration.measure(.65, 640).progress, 0);
+  calibration.measure(.647, 860);
+  calibration.measure(.653, 1080);
+  const held = calibration.measure(.65, 1300);
+  assert.equal(held.progress, 1);
+  assert.ok(Math.abs(held.zero - .65) < .001);
+  assert.equal(calibration.measure(.65, 2000).progress, 0);
+  calibration.reset();
+  for (let i = 0; i < 7; i++) calibration.measure(.81, 2100 + 100*i);
+  assert.deepEqual(calibration.measure(.81, 2800), {progress: 1, zero: .81});
+});
 
 test('Высота пальца задаёт высоту дороги, чувствительность меняет диапазон движения', () => {
-  for (const level of [1, 5, 10]) {
-    assert.equal(fingerHeight(center, level), 0);
-    assert.equal(fingerHeight(0, level), limit);
-    assert.equal(fingerHeight(1, level), -limit);
-    assert.ok(fingerHeight(center - .1, level) > 0);
-    assert.ok(fingerHeight(center + .1, level) < 0);
+  for (const center of [.19, .58, .86]) {
+    for (const level of [1, 5, 10]) {
+      assert.equal(fingerHeight(center, center, level), 0);
+      assert.equal(fingerHeight(center + .002, center, level), 0);
+      assert.equal(fingerHeight(0, center, level), limit);
+      assert.equal(fingerHeight(1, center, level), -limit);
+      assert.ok(fingerHeight(center - .05, center, level) > 0);
+      assert.ok(fingerHeight(center + .05, center, level) < 0);
+    }
+    assert.ok(fingerHeight(center - .05, center, 10) > fingerHeight(center - .05, center, 1));
   }
-  assert.ok(fingerHeight(.3, 10) > fingerHeight(.3, 1));
 });
 
 test('Камера отслеживает кончик указательного пальца, пропускает повторы и сбрасывает фильтр при потере руки', () => {
@@ -39,24 +60,53 @@ test('Камера отслеживает кончик указательног�
   assert.deepEqual(sample(350), { x: .25, y: 0 });
 });
 
-test('Удержание пальца выравнивает трассу, а пунктир совпадает с нарисованной дорогой', () => {
+test('Каждая новая точка сразу на высоте пальца, без разгона, уклона или инерции', () => {
   const g = ride(() => .5);
-  for (const height of [1.35, -1.6, 0]) {
-    const target = { height };
-    const start = pen(g.path);
-    const preview = projection(g.path, target);
-    assert.deepEqual(pen(g.path), start);
-    for (let i = 0; i < 360; i++) {
+  for (const height of [1.35, -1.6, 0, limit, -limit, 1.7]) {
+    let points = 0;
+    for (let i = 0; i < 60; i++) {
       const before = pen(g.path);
-      advance(g, target);
+      advance(g, { height });
       const after = pen(g.path);
-      assert.ok(Math.abs(after.slope) <= .62);
-      assert.ok(Math.abs(after.slope - before.slope) <= .038001);
-      assert.ok(Math.abs(after.y) <= limit);
+      if (after.x > before.x) {
+        assert.equal(after.y, height);
+        assert.equal(after.slope, 0);
+        assert.ok(Math.abs(surface(g.path, before.x).y - before.y) < 1e-8);
+        points++;
+      }
     }
-    assert.ok(Math.abs(pen(g.path).y - height) < .003);
-    assert.equal(pen(g.path).slope, 0);
-    preview.forEach((y, i) => assert.ok(Math.abs(surface(g.path, start.x + spacing * i).y - y) < 1e-8));
+    assert.ok(points > 10);
+  }
+});
+
+test('Между кадрами камеры дорога соединяет две измеренные точки, дальше сразу идёт ровно', () => {
+  const g = ride();
+  const point = { height: -.4, time: 40 };
+  advance(g, point);
+  const start = pen(g.path);
+  for (let i = 0; i < 6; i++) advance(g, point);
+  const next = { height: 1.4, time: 100 };
+  for (let i = 0; i < 3 && pen(g.path).y !== next.height; i++) advance(g, next);
+  const end = pen(g.path);
+  assert.equal(end.y, next.height);
+  assert.ok(Math.abs(surface(g.path, start.x).y - start.y) < 1e-8);
+  assert.ok(Math.abs(surface(g.path, (start.x + end.x) / 2).y - .5) < 1e-8);
+  for (let i = 0; i < 10; i++) advance(g, next);
+  assert.equal(pen(g.path).y, next.height);
+  assert.equal(surface(g.path, end.x + .1).slope, 0);
+});
+
+test('Кадры камеры с разной частотой и резкие перепады дороги не блокируют движение', () => {
+  for (const frames of [4, 5, 12, 60]) {
+    const g = ride(() => .5);
+    for (let i = 0; i < 720; i++) {
+      const height = limit * Math.sin(Math.floor(i / frames) * frames / 30);
+      advance(g, { height, time: Math.floor(i / frames) * frames * 1000 / 120 });
+      assert.ok(g.bike.vx > 0);
+      assert.ok(Math.abs(g.bike.pitch) <= .96);
+      assert.ok(Math.abs(g.bike.y) < 7);
+    }
+    assert.ok(g.bike.x > 15);
   }
 });
 

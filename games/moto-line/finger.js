@@ -1,12 +1,38 @@
 import { PointFilter, videoFrames } from '../tracking.js?v=1';
-import { limit } from './ride.js?v=3';
+import { limit } from './ride.js?v=4';
 
-// Keep space for the palm below an extended index finger.
-export const center = .41;
-export const reach = sensitivity => .36 - .02 * sensitivity;
+export const reach = sensitivity => .24 - .016 * sensitivity;
 
-export function fingerHeight(y, sensitivity) {
-  const fraction = (center - y) / reach(sensitivity);
+export class FingerCalibration {
+  reset() {
+    this.start = null;
+  }
+  measure(y, now) {
+    if (y == null) {
+      this.reset();
+      return { progress: 0 };
+    }
+    // Let the player settle their elbow anywhere in the frame.
+    if (this.start == null || now - this.last > 350 || Math.abs(y - this.anchor) > .025) {
+      this.start = now;
+      this.anchor = y;
+      this.samples = 0;
+      this.mean = 0;
+    }
+    this.last = now;
+    this.mean += (y - this.mean) / ++this.samples;
+    const progress = Math.min(1, (now - this.start) / 650, this.samples / 4);
+    return { progress, zero: this.mean };
+  }
+}
+
+export function fingerHeight(y, zero, sensitivity) {
+  const delta = zero - y;
+  // Reserve some room at the edge for fingers starting near the bottom of the frame.
+  const span = Math.min(reach(sensitivity), Math.max(.035, (delta > 0 ? zero : 1 - zero) * .85));
+  const rest = .005;
+  if (Math.abs(delta) <= rest) return 0;
+  const fraction = (delta - Math.sign(delta) * rest) / (span - rest);
   return limit * Math.max(-1, Math.min(1, fraction));
 }
 

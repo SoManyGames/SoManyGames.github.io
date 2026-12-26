@@ -1,4 +1,4 @@
-import { axle, gateWidth, limit, pen, projection, radius, spacing } from './ride.js?v=3';
+import { axle, gateWidth, limit, pen, projection, radius, spacing } from './ride.js?v=4';
 import { paintBike } from './bike.js?v=1';
 import { polygon, valley } from './valley.js?v=1';
 
@@ -83,11 +83,13 @@ function track(c, path, forecast, x, y, unit, time, boost) {
   stroke(c,path,ink,thickness*1.25,thickness*.42);
   stroke(c,path,boost ? '#ff9420' : '#3197a2',thickness*.61,thickness*.55);
   stroke(c,path,boost ? '#fffd6e' : cream,thickness*.43,thickness*.1);
-  c.setLineDash([thickness*.36,thickness*.8]);
-  c.lineDashOffset = -time * thickness*1.7;
-  stroke(c,forecast,ink,thickness*.52);
-  stroke(c,forecast,lime,thickness*.28);
-  c.setLineDash([]);
+  if (forecast) {
+    c.setLineDash([thickness*.36,thickness*.8]);
+    c.lineDashOffset = -time * thickness*1.7;
+    stroke(c,forecast,ink,thickness*.52);
+    stroke(c,forecast,lime,thickness*.28);
+    c.setLineDash([]);
+  }
   disc(c,x,y,thickness*1.46,'#d7ff4533');
   disc(c,x,y,thickness*.94,ink); disc(c,x,y,thickness*.73,lime);
   disc(c,x,y,thickness*.3,'white');
@@ -118,7 +120,7 @@ function rider(c, b, x, y, unit, t, boost, shield, blink) {
   c.restore();
 }
 
-export function scene(canvas) {
+export function scene(canvas, finger = false) {
   const c = canvas.getContext('2d',{alpha:false});
   let width, height, unit, background;
   function resize() {
@@ -151,7 +153,7 @@ export function scene(canvas) {
     ahead.bezierCurveTo(tipX+w*.12,tipY-h*.113,w*.77,h*.472,w*.855,h*.505);
     ahead.quadraticCurveTo(w*.96,h*.539,w*1.06,h*.38);
     if (!cover) barrier(c,w*.812,h*.601,Math.min(w*.092,h*.147),true,h*.4,t,false);
-    track(c,path,ahead,tipX,tipY,scale,t,false);
+    track(c,path,finger ? null : ahead,tipX,tipY,scale,t,false);
     const wheels = [-axle,axle].map(v=>({x:v*a+.295*s,y:v*s-.295*a,grounded:true,rotation:t*3}));
     rider(c,{x:0,y:0,pitch,spin:Math.sin(t*5)*.8,wheels},x,y,scale,t,false,false,false);
     pickup(c, w * (cover ? .825 : .685), h * (cover ? .365 : .415), scale*.205, 'bolt', t);
@@ -187,18 +189,18 @@ export function scene(canvas) {
         barrier(c,u,Y(item.edge),gateWidth*unit,item.up,height,t,item.used);
       } else if (!item.used) pickup(c,u,Y(item.y),unit*.405,item.kind,t);
     }
-    const road = new Path2D(), forecast = new Path2D(), tip = pen(path);
+    const road = new Path2D(), tip = pen(path);
     path.heights.forEach((v,i)=>road.lineTo(X((path.first+i)*spacing),Y(v)));
-    projection(path,input).forEach((v,i)=>forecast.lineTo(X(tip.x+i*spacing),Y(v)));
-    track(c,road,forecast,X(tip.x),Y(tip.y),unit,t,g.boost>0);
-    if (input.height != null && Math.abs(input.height - tip.y) > .18) {
-      const tx = X(tip.x + 1.3), ty = Y(input.height);
-      const mark = new Path2D();
-      mark.moveTo(tx - unit*.32, ty);
-      mark.lineTo(tx + unit*.32, ty);
-      stroke(c,mark,ink,6);
-      stroke(c,mark,lime,3);
+    let forecast;
+    if (finger) {
+      // Show the live pen even during countdown or between simulation steps.
+      tip.y = input.height ?? tip.y;
+      road.lineTo(X(tip.x),Y(tip.y));
+    } else {
+      forecast = new Path2D();
+      projection(path,input).forEach((v,i)=>forecast.lineTo(X(tip.x+i*spacing),Y(v)));
     }
+    track(c,road,forecast,X(tip.x),Y(tip.y),unit,t,g.boost>0);
     rider(c,b,x,Y(b.y),unit,t,g.boost>0,g.shield,g.invincible>0);
   }
   return {resize, intro, draw, heightAt};

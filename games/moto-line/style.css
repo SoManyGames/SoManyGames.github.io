@@ -160,7 +160,7 @@ h1 img { display: block; width: 100% }
   z-index: 1;
   left: 0;
   right: 0;
-  top: var(--center);
+  top: var(--center, -5px);
   border-top: 2px dashed #fff;
   filter: drop-shadow(0 1px 1px var(--ink));
 }

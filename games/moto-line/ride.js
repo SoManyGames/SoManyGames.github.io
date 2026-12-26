@@ -41,19 +41,41 @@ export function pen(path) {
 
 function draw(path, end, input) {
   let { x, y, slope } = pen(path);
-  const height = input.height;
-  const target = height == null ? maxSlope * clamp(input, -1, 1) : clamp(height, -limit, limit);
-  while (x < end) {
-    // A held fingertip sets an altitude. Ease off before reaching it so the
-    // road levels out using the same curvature limits as tilt steering.
-    const goal = height == null
-      ? target * clamp((limit - Math.sign(target) * y) / .85, 0, 1)
-      : clamp((target - y) * 1.12 - slope * .38, -maxSlope, maxSlope);
-    slope += clamp((goal - slope) * .16, -.038, .038);
-    if (Math.abs(slope) < .001) slope = 0;
-    y = clamp(y + spacing * slope, -limit, limit);
-    path.heights.push(y);
-    x += spacing;
+  if (input.height != null) {
+    // The finger writes the actual height of every new point. It never sets a slope.
+    const height = clamp(input.height, -limit, limit);
+    path.direct = true;
+    slope = 0;
+    const previous = path.heights.length - 1;
+    while (x < end) {
+      path.heights.push(height);
+      x += spacing;
+    }
+    // Physics can run several times between two camera frames. Connect the
+    // measured points across just that interval, leaving both endpoints intact.
+    const last = path.heights.length - 1;
+    if (input.time != null && input.time !== path.sampleTime && last > previous) {
+      const start = path.sampleTime == null ? last : path.sampleIndex - path.first;
+      if (last - start > 1 && last - start <= 8 && input.time - path.sampleTime <= 120) {
+        const from = path.heights[start];
+        for (let i = start + 1; i < last; i++) {
+          path.heights[i] = from + (height - from) * (i - start) / (last - start);
+        }
+      }
+      path.sampleIndex = path.first + last;
+      path.sampleTime = input.time;
+    }
+  } else {
+    path.sampleTime = undefined;
+    const target = maxSlope * clamp(input, -1, 1);
+    while (x < end) {
+      const goal = target * clamp((limit - Math.sign(target) * y) / .85, 0, 1);
+      slope += clamp((goal - slope) * .16, -.038, .038);
+      if (Math.abs(slope) < .001) slope = 0;
+      y = clamp(y + spacing * slope, -limit, limit);
+      path.heights.push(y);
+      x += spacing;
+    }
   }
   path.slope = slope;
   if (end - path.first * spacing > 24) {
@@ -75,6 +97,12 @@ function suspension(b, path, i) {
   const c = Math.cos(b.pitch), s = Math.sin(b.pitch), fork = i ? axle : -axle;
   const x = b.x + c * fork + s * extension, y = b.y + s * fork - c * extension;
   const road = surface(path, x);
+  if (path.direct) {
+    // Camera samples can form tiny steps. Use the tyre footprint for the
+    // contact normal while keeping the contact height on the actual stroke.
+    const rise = surface(path, x + radius).y - surface(path, x - radius).y;
+    road.slope = clamp(rise / (2 * radius), -.8, .8);
+  }
   const norm = Math.hypot(1, road.slope);
   const nx = -road.slope / norm, ny = 1 / norm;
   const alignment = Math.max(.45, c * ny - s * nx);
@@ -100,6 +128,7 @@ function bumpStop(b, path, i) {
   const correction = (depth - travel) * mass;
   b.y += correction * ny;
   b.pitch += correction * moment / inertia;
+  if (path.direct) b.pitch = clamp(b.pitch, -.96, .96);
 }
 
 function move(b, path, boost) {
@@ -133,6 +162,8 @@ function move(b, path, boost) {
   b.y += b.vy * step;
   bumpStop(b, path, 0);
   bumpStop(b, path, 1);
+  // Keep the motor pulling when a sudden change of height draws a vertical step.
+  if (path.direct) b.vx = Math.max(2.5, b.vx);
   b.contact = false;
   for (let i = 0; i < 2; i++) {
     const w = b.wheels[i];
