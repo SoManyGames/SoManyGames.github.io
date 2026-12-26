@@ -1,5 +1,5 @@
-// The continuous motor changes pitch with blade speed. Transients use filtered noise.
-let context, master, motor, hum, noise;
+// A short sweep of filtered noise follows fast passes of the steel blade.
+let context, master, noise;
 let enabled = true;
 const button = document.getElementById('sound');
 try { enabled = localStorage.getItem('smg-audio') !== 'off'; } catch {}
@@ -30,47 +30,25 @@ export function power(active) {
   master = context.createGain();
   master.connect(context.destination);
   reflect();
-  motor = context.createOscillator();
-  motor.type = 'triangle';
-  hum = context.createGain();
-  hum.gain.value = 0;
-  motor.connect(hum).connect(master);
-  motor.start();
   noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const channel = noise.getChannelData(0);
   for (let i = 0; i < channel.length; i++) channel[i] = Math.random() * 2 - 1;
 }
 
-export function buzz(speed) {
-  if (!context) return;
-  const amount = Math.min(1, speed / 3);
-  motor.frequency.setTargetAtTime(82 + amount * 138, context.currentTime, .052);
-  hum.gain.setTargetAtTime(speed < 0 ? 0 : .045 + amount * .095, context.currentTime, .045);
-}
-
-export function sound(event) {
+export function swing(speed) {
   if (!context || !enabled) return;
-  const damage = event === 'damage', swing = event === 'swing';
-  const time = context.currentTime, length = damage ? .5 : swing ? .18 : .28;
+  const time = context.currentTime, length = .27;
   const source = context.createBufferSource(), gain = context.createGain(), filter = context.createBiquadFilter();
   source.buffer = noise;
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(damage ? 400 : swing ? 360 : 5600, time);
-  filter.frequency.exponentialRampToValueAtTime(swing ? 2450 : 95, time + length);
+  filter.Q.value = 1.6;
+  filter.frequency.setValueAtTime(420, time);
+  filter.frequency.exponentialRampToValueAtTime(Math.min(2300,800 + speed*120), time+.07);
+  filter.frequency.exponentialRampToValueAtTime(190, time+length);
   gain.gain.setValueAtTime(.001, time);
-  gain.gain.exponentialRampToValueAtTime(swing ? .25 : .85, time + .017);
-  gain.gain.exponentialRampToValueAtTime(.001, time + length);
+  gain.gain.exponentialRampToValueAtTime(Math.min(.44,speed*.038), time+.055);
+  gain.gain.exponentialRampToValueAtTime(.001, time+length);
   source.connect(filter).connect(gain).connect(master);
   source.start();
-  source.stop(time + length);
-  if (swing) return;
-  const pulse = context.createOscillator(), envelope = context.createGain();
-  pulse.type = damage ? 'sawtooth' : 'triangle';
-  pulse.frequency.setValueAtTime(damage ? 130 : 790, time);
-  pulse.frequency.exponentialRampToValueAtTime(damage ? 34 : 64, time + length*.7);
-  envelope.gain.setValueAtTime(.16, time);
-  envelope.gain.exponentialRampToValueAtTime(.001, time + length);
-  pulse.connect(envelope).connect(master);
-  pulse.start();
-  pulse.stop(time + length);
+  source.stop(time+length);
 }
