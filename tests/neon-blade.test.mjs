@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Group, Vector3} from '../games/face-racing/vendor/three.module.min.js';
-import {cameraFrame, measure, relative, Wrist, pointerPose, rest} from '../games/neon-blade/wrist.js';
+import {Group, Quaternion, Vector3} from '../games/face-racing/vendor/three.module.min.js';
+import {cameraFrame, measure, Wrist, pointerPose, rest} from '../games/neon-blade/wrist.js';
 import {positionGrip} from '../games/neon-blade/view.js';
 import {forge} from '../games/neon-blade/forge.js';
-import {markHand} from '../games/neon-blade/preview.js';
+import {HandScan, markHand} from '../games/neon-blade/preview.js';
 
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-5, x+' != '+y);
 function sample({roll=0,pitch=0,twist=0,w=960,h=540,x=.5,y=.52,size=1}={}) {
   const p=[], world=[];
-  for(const [id,u,v] of [[0,0,-40],[5,-34,40],[9,-11,48],[13,11,45],[17,34,32]]) {
+  for(const [id,u,v] of [[0,0,-40],[5,-34,40],[9,-11,48],[13,11,48],[17,34,40]]) {
     const r=new Vector3(u,v,0)
       .applyAxisAngle(new Vector3(0,1,0),twist)
       .applyAxisAngle(new Vector3(1,0,0),pitch)
@@ -51,42 +51,101 @@ test('Разметка 21 точки совпадает с кадром в об�
   }
 });
 
-test('Вращение кулака в обе стороны не зависит от пропорций кадра и положения пальцев', () => {
-  for(const [w,h] of [[960,540],[540,960]]) {
-    const a=sample({w,h,roll:.18});
-    for(const angle of [-.88,.39,1.43]) {
-      const pose=relative(a,sample({w,h,roll:angle}));
-      close(pose.roll,angle-.18);
-      close(pose.pitch,0);
-      close(pose.twist,0);
+test('Неподвижный кулак сохраняет позу, изменение картинки возобновляет анализ', () => {
+  let value=0, calls=0;
+  const scan=new HandScan(()=>({
+    getContext:()=>({
+      drawImage(){}, clearRect(){}, putImageData(){},
+      getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4).fill(value)})
+    })
+  }));
+  const frame={width:64,height:64};
+  const detector={detectForVideo(source) {
+    calls++;
+    if (calls===1 || calls===7) return {landmarks:[]};
+    assert.notEqual(source,frame);
+    return {landmarks:[[{x:.3,y:.4},{x:.7,y:.6}]]};
+  }};
+  let pose;
+  for(let i=0;i<6;i++) pose=scan.detect(detector,frame,i*40);
+  assert.equal(scan.detect(detector,frame,240),pose);
+  assert.equal(calls,6);
+  value=60;
+  assert.deepEqual(scan.detect(detector,frame,280).landmarks,[]);
+  assert.equal(calls,7);
+  scan.reset();
+  assert.equal(scan.exposure,0);
+  assert.equal(scan.held,null);
+});
+
+const blade = pose => new Vector3(0,1,0).applyQuaternion(pose.rotation);
+const tip = grip => grip.localToWorld(new Vector3(0,.75,0));
+
+test('Клинок всегда направлен от мизинца к указательному пальцу, в том числе за спину', () => {
+  const grip=new Group();
+  for (const [w,h] of [[960,540],[540,960]]) {
+    for (let i=0;i<24;i++) {
+      const angle=Math.PI*i/12;
+      for (const axis of ['pitch','roll','twist']) {
+        const input = {[axis]:angle,w,h};
+        const pose = sample(input);
+        const expected = new Vector3(-1,0,0)
+          .applyAxisAngle(new Vector3(0,1,0),input.twist||0)
+          .applyAxisAngle(new Vector3(1,0,0),input.pitch||0)
+          .applyAxisAngle(new Vector3(0,0,1),-(input.roll||0));
+        positionGrip(grip,pose,w/h,0);
+        close(tip(grip).sub(grip.position).normalize().distanceTo(expected),0);
+      }
     }
   }
   assert.equal(measure(null,null,640,480),null);
   assert.equal(sample({size:.01}),null);
 });
 
-test('Наклон в глубину, разворот и перемещение кисти дают независимые сигналы', () => {
-  const p=relative(sample(),sample({pitch:-.34,twist:.54,x:.35,y:.64,size:1.28}));
-  close(p.pitch,-.34);
-  close(p.twist,.54);
-  close(p.depth,Math.log(1.28));
-  assert.ok(p.x<0 && p.y>0);
-  assert.ok(sample({pitch:Math.PI/2}));
+test('Сгиб на себя и от себя меняет знак глубины острия уже на первом кадре', () => {
+  const grip=new Group();
+  for (const sign of [-1,1]) {
+    const pose=new Wrist().sample(sample({twist:sign*Math.PI/2}),0,true);
+    positionGrip(grip,pose,1.6,0);
+    assert.ok(sign*(tip(grip).z-grip.position.z)>.73);
+    if (sign>0) assert.ok(tip(grip).z>0);
+  }
 });
 
-test('Стойка отбрасывает неточные первые кадры. Центр и потеря руки сбрасывают сглаживание', () => {
-  const wrist=new Wrist();
-  for(let i=0;i<6;i++) {
-    assert.equal(wrist.sample(sample({pitch:i<3 || i===4 ? -.8 : .05}),40*i,true),rest);
+test('Приближение кулака приближает рукоять. Смещение руки не меняет направления', () => {
+  const grip=new Group();
+  let last=-Infinity;
+  for (const size of [.55,.8,1,1.35,1.9]) {
+    const pose=sample({x:.32*size,y:.28*size,size});
+    positionGrip(grip,pose,1.6,0);
+    assert.ok(grip.position.z>last);
+    last=grip.position.z;
+    close(grip.quaternion.angleTo(sample().rotation),0);
   }
-  close(wrist.sample(sample({pitch:.05}),240,true).pitch,0);
-  const turned=sample({roll:.65});
-  assert.ok(wrist.sample(turned,280,true).roll>.5);
-  wrist.center();
-  close(wrist.sample(turned,325,true).roll,0);
+});
+
+test('Сглаживание проходит через 180° без переворота. Потеря руки очищает историю', () => {
+  const wrist=new Wrist();
+  const a=sample({roll:Math.PI-.03}), b=sample({roll:Math.PI+.03});
+  wrist.sample(a,0,true);
+  b.rotation.fromArray(b.rotation.toArray().map(n=>-n));
+  assert.ok(wrist.sample(b,40,true).rotation.angleTo(a.rotation)<.07);
   wrist.reset();
-  close(wrist.sample(sample(),365,true).roll,-.65);
-  close(wrist.sample(turned,410,false).roll,0);
+  close(wrist.sample(sample(),80,true).rotation.angleTo(sample().rotation),0);
+});
+
+test('Центр меняет исходный хват только по запросу и сохраняет полный оборот', () => {
+  const wrist=new Wrist(), start=sample({roll:.65});
+  wrist.sample(start,0,true);
+  wrist.center();
+  const centered=wrist.sample(start,40,true);
+  close(centered.rotation.angleTo(new Quaternion()),0);
+  close(centered.x,.5);
+  close(centered.depth,0);
+  for(const angle of [1.1,Math.PI,4.8,Math.PI*2]) {
+    const pose=wrist.sample(sample({roll:.65+angle}),80,false);
+    close(blade(pose).distanceTo(new Vector3(Math.sin(angle),Math.cos(angle),0)),0);
+  }
 });
 
 test('В стойке видны острие и рукоять. В ручном режиме острие следует за касанием', () => {
@@ -116,7 +175,7 @@ test('Модели держат общий хват. Наруч остаётся
     assert.ok(mesh.geometry.boundingSphere.radius>30);
   }
   for(const roll of [-1.25,0,.8]) {
-    positionGrip(grip,{...rest,roll},1.7,1);
+    positionGrip(grip,sample({roll,twist:roll*2}),1.7,1);
     join();
     close(grip.localToWorld(new Vector3(.025,-.012,.042)).distanceTo(arm.position),0);
     close(grip.localToWorld(new Vector3(0,.75,0)).distanceTo(grip.position),.75);

@@ -232,13 +232,16 @@ function glove(material) {
 function vambrace(material) {
   const {bar,ball,mesh}=assembly(material);
   const band=(a,b,r,t,color,m=1)=>bar([0,0,a],[0,0,b],r,t,color,m,24);
-  band(-22,360,34,72,hide,.05);
+  // Rounded leather joint stays inside the glove as the forearm swivels.
+  // A flat-ended tube extending past the wrist cuts across a rolled fist.
+  ball([0,0,0],[28,28,21],hide,.05);
+  band(0,360,28,68,hide,.05);
   for(let i=0;i<3;i++){
-    const z=4+i*14, r=42+i*2.5;
+    const z=16+i*14, r=36+i*3;
     band(z,z+16,r,r+3,iron,.81);
     band(z,z+2,r+.8,r+1.5,i===0?gold:steel);
   }
-  band(46,66,50,53,0x762219,.09);
+  band(58,66,45,53,0x762219,.09);
   band(63,84,54,55,gold);
   band(68,79,56,56,brass);
   band(84,281,53,71,blue,.96);

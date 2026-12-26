@@ -1,8 +1,8 @@
 import {PointFilter, TiltFilter} from '../tracking.js?v=1';
-import {Vector3} from '../face-racing/vendor/three.module.min.js';
+import {Matrix4, Quaternion, Vector3} from '../face-racing/vendor/three.module.min.js';
 
 export const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
-export const rest = {x:0, y:0, depth:0, roll:0, pitch:0, twist:0};
+export const rest = {x:.68, y:.791, depth:0};
 
 // Keep the whole camera frame irrespective of the aspect ratio of the game.
 export function cameraFrame(video, buffer, mirror) {
@@ -17,69 +17,84 @@ export function cameraFrame(video, buffer, mirror) {
   ctx.drawImage(video, 0, 0, w, h);
 }
 
-// Use the metacarpals only. Finger curl shouldn't change the sword direction.
-// Camera coordinates here are right, up, towards the viewer (like the 3D scene).
+// Fit a rigid grip in camera space (+X right, +Y up, +Z towards the player).
+// The sword mesh runs along local +Y. Fit that axis through all four knuckles
+// from little finger to index. Project the wrist onto the perpendicular plane
+// to recover local +Z, so pronation rotates the guard around the blade.
 export function measure(points, world, width, height) {
   const ids = [0,5,9,13,17];
   if (!ids.every(i => points?.[i])) return null;
   const screen = ids.map(i => {
     const p = points[i];
-    return new Vector3(p.x*width, -p.y*height, -(p.z || 0)*width);
+    return new Vector3(p.x*width, -p.y*height, -(p.z ?? 0)*width);
   });
-  const metric = ids.map((i,k) => {
-    const p = world?.[i];
-    return p ? new Vector3(p.x, -p.y, -p.z) : screen[k].clone();
-  });
-  const knuckles = a => a[1].clone().add(a[2]).add(a[3]).add(a[4]).multiplyScalar(.25);
-  const c = knuckles(screen).lerp(screen[0], .35);
-  const along = knuckles(metric).sub(metric[0]).normalize();
-  const across = metric[1].clone().sub(metric[4]).normalize();
-  const normal = new Vector3().crossVectors(along, across);
-  if (!(normal.lengthSq() > .06)) return null;
-  normal.normalize();
-  const axes = [along, new Vector3().crossVectors(normal, along), normal];
-  const bars = [knuckles(screen).sub(screen[0]), screen[1].clone().sub(screen[4])];
-  // When the arm points towards the horizon the wrist can disappear behind
-  // the fist. The index-to-pinky line is still a usable rotation reference.
-  const extent = Math.hypot(...bars.flatMap(v => [v.x,v.y]));
-  const size = Math.hypot(...bars.map(v => v.length())) / Math.min(width,height);
-  const x = c.x/width, y = -c.y/height;
-  if (!(extent > Math.min(width,height)*.031 && x>=0 && x<=1 && y>=0 && y<=1)) return null;
-  return {x,y,size,axes,bars};
+  const metric = ids.every(i => world?.[i]) ? ids.map(i => {
+    const p = world[i];
+    return new Vector3(p.x, -p.y, -p.z);
+  }) : screen;
+  const middle = a => a[1].clone().add(a[2]).add(a[3]).add(a[4]).multiplyScalar(.25);
+  const across = a => a[1].clone().sub(a[4]).multiplyScalar(3).add(a[2]).sub(a[3]).multiplyScalar(.3);
+  const blade = across(metric).normalize();
+  const back = metric[0].clone().sub(middle(metric)).normalize();
+  const guard = new Vector3().crossVectors(blade,back);
+  if (!(guard.lengthSq() > .001)) return null;
+  guard.normalize();
+  back.crossVectors(guard,blade);
+  const rotation = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(guard,blade,back));
+
+  // Estimate range from both palm dimensions, including foreshortening.
+  // Normalized landmark Z uses image width as its unit, even in portrait.
+  const span = across(screen), palm = middle(screen).sub(screen[0]);
+  const unit = Math.min(width,height);
+  const size = Math.hypot(span.length(),palm.length())/unit;
+  // The grip lies inside the fist. Seen end-on the four MCPs can project
+  // onto one edge, so include the thumb base and first finger segments.
+  const center = middle(screen).lerp(screen[0],.35);
+  const wrap = [2,6,10,14,18];
+  if (wrap.every(i => points[i])) {
+    const side = new Vector3();
+    for (const i of wrap) {
+      side.x += points[i].x*width;
+      side.y -= points[i].y*height;
+    }
+    center.lerp(side.divideScalar(wrap.length),.45);
+  }
+  const x = center.x/width, y = -center.y/height;
+  if (!(Math.hypot(span.x,span.y,palm.x,palm.y) > unit*.031 && x>=0 && x<=1 && y>=0 && y<=1
+    && Number.isFinite(size))) return null;
+  return {x,y,depth:Math.log(size/.32),rotation};
 }
 
-export function relative(a, b) {
-  let cross = 0, dot = 0;
-  a.bars.forEach((v,i) => {
-    const u = b.bars[i];
-    cross += v.x*u.y - v.y*u.x;
-    dot += v.x*u.x + v.y*u.y;
-  });
-  // Last row of R_current * transpose(R_rest). Separate depth tilt from
-  // rotation in the image so a sideways swing doesn't also shorten the blade.
-  const z = new Vector3();
-  a.axes.forEach((v,i) => z.addScaledVector(v, b.axes[i].z));
-  return {
-    x:clamp((b.x-a.x)*1.48,-1,1),
-    y:clamp((b.y-a.y)*1.43,-1,1),
-    depth:clamp(Math.log(b.size/a.size),-.56,.56),
-    roll:clamp(-Math.atan2(cross,dot),-1.96,1.96),
-    pitch:Math.asin(clamp(z.y,-.97,.97)),
-    twist:Math.atan2(-z.x,Math.max(.15,z.z))
-  };
+// q and -q represent the same pose. Follow the continuous representation
+// through 180 degrees before filtering, then project back onto the unit sphere.
+class RotationFilter {
+  filters = [new TiltFilter(), new TiltFilter(), new TiltFilter(), new TiltFilter()];
+
+  reset() {
+    this.previous = null;
+    this.filters.forEach(filter => filter.reset());
+  }
+
+  sample(q,dt) {
+    const scale = 360/Math.PI;
+    const sign = this.previous?.dot(q)<0 ? -1 : 1;
+    const values = q.toArray().map((n,i) => this.filters[i].sample(sign*n*scale,dt));
+    this.previous = new Quaternion().fromArray(values).normalize();
+    return this.previous;
+  }
 }
 
 export class Wrist {
   position = new PointFilter();
-  filters = {roll:new TiltFilter(), pitch:new TiltFilter(), twist:new TiltFilter(), depth:new TiltFilter()};
-  initial = [];
+  distance = new TiltFilter();
+  orientation = new RotationFilter();
 
   reset() {
     this.position.reset();
-    for (const f of Object.values(this.filters)) f.reset();
+    this.distance.reset();
+    this.orientation.reset();
     this.time = undefined;
     this.last = null;
-    this.initial.length = 0;
   }
 
   center() {
@@ -92,31 +107,21 @@ export class Wrist {
     const dt = Math.max(.008, (time-(this.time ?? time))/1000);
     this.time = time;
     this.last = hand;
-    if (!this.origin) {
-      // On the first frames the detector refines its palm crop. A closed
-      // fist can initially report nearly a right angle of spurious tilt.
-      this.initial.push(hand);
-      if (this.initial.length < 6) return rest;
-      const recent = this.initial.slice(-3);
-      const error = candidate => recent.reduce((sum,h) => {
-        const p = relative(candidate,h);
-        return sum + Math.hypot(p.roll,p.pitch,p.twist,p.depth,p.x,p.y);
-      },0);
-      this.origin = recent.reduce((best,h) => error(h)<error(best) ? h : best);
-      this.initial.length = 0;
-      return rest;
-    }
-    const target = relative(this.origin, hand);
+    // The very first pose already has an absolute heading. Only an explicit
+    // press of Center applies an offset, in the local frame of the grip.
+    const a = this.origin;
+    const target = a ? {
+      x:.5 + hand.x-a.x, y:.65 + hand.y-a.y, depth:hand.depth-a.depth,
+      rotation:hand.rotation.clone().multiply(a.rotation.clone().invert())
+    } : hand;
     if (!adaptive) return target;
     const pose = this.position.sample(target,time,2);
-    const degrees = 180/Math.PI;
-    for (const [k,f] of Object.entries(this.filters)) {
-      pose[k] = f.sample(target[k]*degrees,dt)/degrees;
-    }
+    pose.depth = this.distance.sample(target.depth*60,dt)/60;
+    pose.rotation = this.orientation.sample(target.rotation,dt);
     return pose;
   }
 }
 
 export function pointerPose(x,y) {
-  return {...rest, x:(x-.74)*.72, y:(y-.24)*.22, aim:{x,y}};
+  return {...rest, x:rest.x+(x-.74)*.72*.66, y:rest.y+(y-.24)*.22*.72, aim:{x,y}};
 }

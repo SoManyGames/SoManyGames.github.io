@@ -1,7 +1,7 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {courtyard} from './court.js?v=1';
-import {forge} from './forge.js?v=1';
-import {clamp} from './wrist.js?v=1';
+import {forge} from './forge.js?v=2';
+import {clamp} from './wrist.js?v=2';
 
 const ray = new T.Vector3(), vertical = new T.Vector3(0,1,0);
 
@@ -10,14 +10,17 @@ const ray = new T.Vector3(), vertical = new T.Vector3(0,1,0);
 export function positionGrip(grip,pose,aspect,t) {
   const narrow=clamp(1.45-aspect,0,1);
   const height=Math.tan((56+12*narrow)*Math.PI/360);
-  const distance=.49+.052*narrow+pose.depth*.18;
-  const x=clamp(.68+pose.x*.66-.14*narrow*clamp(pose.roll,-1,1),.17,.82);
-  const y=clamp(.791-.055*narrow+pose.y*.72,.235,.865);
-  const roll=(.48-.34*narrow)+pose.roll*1.14+pose.x*.36;
-  const pitch=clamp(-.59+pose.pitch*.86-pose.y*.47,-1.79,-.21);
-  const twist=clamp(-.26+pose.twist,-1.36,1.2);
+  const distance=(.49+.052*narrow)*Math.exp(-pose.depth*.68);
+  const x=pose.x;
+  const y=pose.rotation ? pose.y : pose.y-.055*narrow;
+  const sway=pose.rotation ? 0 : .002*Math.sin(t*1.7);
   grip.position.set((x-.5)*height*distance*2*aspect,
-    (.5-y)*height*distance*2+.002*Math.sin(t*1.7),-distance);
+    (.5-y)*height*distance*2+sway,-distance);
+  if (pose.rotation) {
+    // Measured pose is absolute. Even an edge-on or backwards blade is valid.
+    grip.quaternion.copy(pose.rotation);
+    return;
+  }
   if (pose.aim) {
     // Intersect the pointer ray with the sphere swept by the tip.
     ray.set((pose.aim.x*2-1)*height*aspect,(1-pose.aim.y*2)*height,-1).normalize();
@@ -27,18 +30,17 @@ export function positionGrip(grip,pose,aspect,t) {
     grip.quaternion.setFromUnitVectors(vertical,ray);
     // At full extension the thumb turns outwards, keeping the wrist below
     // the guard as the sword points down the camera axis.
-    grip.rotateY(twist+1.05*clamp((.69-ray.y)*1.85,0,1));
+    grip.rotateY(-.26+1.05*clamp((.69-ray.y)*1.85,0,1));
     return;
   }
-  const extension=clamp((-pitch-.7)*1.23,0,1);
-  grip.rotation.set(pitch,twist+extension*1.1,-roll+.006*Math.cos(t*1.45),'ZXY');
+  grip.rotation.set(-.59,-.26,-.48+.34*narrow+.006*Math.cos(t*1.45),'ZXY');
 }
 
 export function createView(canvas) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
   renderer.autoClear=false;
   const court=courtyard(renderer);
-  const camera=new T.PerspectiveCamera(56,1,.018,2);
+  const camera=new T.PerspectiveCamera(56,1,.012,12);
   const scene=new T.Scene();
   const {grip,arm,join}=forge();
   scene.add(grip,arm);

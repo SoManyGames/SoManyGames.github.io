@@ -1,13 +1,13 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
-import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=1';
-import {markHand} from './preview.js?v=1';
-import {createView} from './view.js?v=1';
+import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=2';
+import {markHand, HandScan} from './preview.js?v=2';
+import {createView} from './view.js?v=2';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
 const feed = $('feed'), action = $('action'), stage = $('stage');
 const preview = $('preview'), frames = videoFrames(feed, 'Рука');
-const wrist = new Wrist();
+const wrist = new Wrist(), handScan = new HandScan();
 const cameraGuide = $('guide').innerHTML;
 let camera = true, facing = 'environment', mirror, model, detector, view;
 let mode = 'lobby', session = 0, animation, lastDraw = 0;
@@ -43,6 +43,7 @@ function stop() {
   session++;
   cancelAnimationFrame(animation);
   frames.reset();
+  handScan.reset();
   for (const track of feed.srcObject?.getTracks() || []) track.stop();
   feed.srcObject = null;
   preview.hidden = true;
@@ -154,8 +155,9 @@ $('switch').onclick = () => {
 };
 $('center').onclick = () => {
   if (!wrist.last) return;
+  const hand = wrist.last;
   wrist.center();
-  pose = rest;
+  pose = wrist.sample(hand,performance.now(),$('adaptive').checked);
   previous = null;
   $('notice').textContent = 'Стойка обновлена';
   $('notice').hidden = false;
@@ -167,7 +169,7 @@ function move(next, now) {
   if (previous && now > previous.time && now-previous.time < 245) {
     const speed = (next.aim
       ? 2*Math.hypot(next.aim.x-previous.aim.x,next.aim.y-previous.aim.y)
-      : Math.hypot(next.x-previous.x, next.y-previous.y, next.roll-previous.roll, next.pitch-previous.pitch)
+      : Math.hypot(next.x-previous.x, next.y-previous.y, next.depth-previous.depth, next.rotation.angleTo(previous.rotation))
     ) * 1000 / Math.max(12,now-previous.time);
     if (speed > 4.5 && now-lastSwing > 235) {
       swing(speed);
@@ -184,12 +186,13 @@ function scan(now) {
     const aspect = preview.width / preview.height;
     if (cameraAspect !== aspect) {
       cameraAspect = aspect;
+      handScan.reset();
       resetGrip();
       wrist.center();
     }
     // Annotate the exact frame that was measured, after inference. The next
     // camera frame replaces every pixel, including marks from a lost hand.
-    const result = detector.detectForVideo(preview, now);
+    const result = handScan.detect(detector, preview, now);
     preview.hidden = false;
     if (!result) return;
     const points = result.landmarks[0];
