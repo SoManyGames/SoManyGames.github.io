@@ -1,4 +1,4 @@
-import { axle, cursorHeight, gateWidth, pen, projection, radius, spacing } from './ride.js?v=5';
+import { axle, cursorHeight, gateWidth, pen, projection, radius, spacing } from './ride.js?v=6';
 import { paintBike } from './bike.js?v=1';
 import { polygon, valley } from './valley.js?v=2';
 
@@ -123,7 +123,7 @@ function rider(c, b, x, y, unit, t, boost, shield, blink) {
   c.restore();
 }
 
-export function scene(canvas, finger = false) {
+export function scene(canvas, free = false) {
   const c = canvas.getContext('2d',{alpha:false});
   let width, height, baseUnit, background;
   let zoom = 1, lastTime = 0;
@@ -157,7 +157,7 @@ export function scene(canvas, finger = false) {
     ahead.bezierCurveTo(tipX+w*.12,tipY-h*.113,w*.77,h*.472,w*.855,h*.505);
     ahead.quadraticCurveTo(w*.96,h*.539,w*1.06,h*.38);
     if (!cover) barrier(c,w*.812,h*.601,Math.min(w*.092,h*.147),true,h*.4,t,false);
-    track(c,path,finger ? null : ahead,tipX,tipY,scale,t,false);
+    track(c,path,free ? null : ahead,tipX,tipY,scale,t,false);
     const wheels = [-axle,axle].map(v=>({x:v*a+.295*s,y:v*s-.295*a,grounded:true,rotation:t*3}));
     rider(c,{x:0,y:0,pitch,spin:Math.sin(t*5)*.8,wheels},x,y,scale,t,false,false,false);
     pickup(c, w * (cover ? .825 : .685), h * (cover ? .365 : .415), scale*.205, 'bolt', t);
@@ -173,8 +173,8 @@ export function scene(canvas, finger = false) {
     if (!background) return;
     const {bike:b,path,time:t} = g;
     const x = Math.min(width*.2, baseUnit*5.6);
-    const cameraY = finger ? g.cameraY : Math.max(0,b.y-3.5)*.75;
-    if (finger) {
+    const cameraY = free ? g.cameraY : Math.max(0,b.y-3.5)*.75;
+    if (free) {
       // On a sudden reversal the rider can still be airborne far above the
       // new stroke. Keep both in frame, then ease back to the usual scale.
       const top = b.y + 1.65 - cameraY;
@@ -188,7 +188,7 @@ export function scene(canvas, finger = false) {
     const unit = baseUnit*zoom;
     const X = v => x + (v-b.x)*unit;
     const Y = v => height*.54 + (cameraY-v)*unit;
-    background(c,b.x*baseUnit,finger ? cameraY*baseUnit : 0,finger);
+    background(c,b.x*baseUnit,free ? cameraY*baseUnit : 0,free);
     for (const item of g.objects) {
       const u = X(item.x);
       // On narrow screens hint at the next gate before it scrolls into view.
@@ -208,7 +208,7 @@ export function scene(canvas, finger = false) {
     const road = new Path2D(), tip = pen(path);
     path.heights.forEach((v,i)=>road.lineTo(X((path.first+i)*spacing),Y(v)));
     let forecast;
-    if (finger) {
+    if (free) {
       // Show the live pen even during countdown or between simulation steps.
       tip.y = cursorHeight(g, input);
       road.lineTo(X(tip.x),Y(tip.y));

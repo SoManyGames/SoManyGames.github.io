@@ -1,4 +1,5 @@
 import { PointFilter, videoFrames } from '../tracking.js?v=1';
+import { gestureHeight } from './ride.js?v=6';
 
 export const reach = sensitivity => .24 - .016 * sensitivity;
 
@@ -32,10 +33,7 @@ export function fingerHeight(y, zero, sensitivity) {
   const rest = .005;
   if (Math.abs(delta) <= rest) return 0;
   const fraction = Math.min(1, (Math.abs(delta) - rest) / (span - rest));
-  // Preserve the fine control near neutral. The last part of the gesture
-  // moves the pen into the scrolling part of the screen.
-  const outer = Math.min(1, Math.max(0, (fraction - .72) / .28));
-  return Math.sign(delta) * (2.8 * fraction + 2.3 * outer * outer);
+  return gestureHeight(Math.sign(delta) * fraction);
 }
 
 export function fingerCamera(video, adaptive) {

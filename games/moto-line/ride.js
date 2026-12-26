@@ -30,6 +30,14 @@ export function ride(random = Math.random, free = false) {
   return game;
 }
 
+// Both head pitch and fingertip height provide a signed fraction in [-1, 1].
+// Preserve the fine control near neutral. The last part of the gesture
+// moves the pen into the scrolling part of the screen.
+export function gestureHeight(fraction) {
+  const outer = clamp((Math.abs(fraction) - .72) / .28, 0, 1);
+  return 2.8 * fraction + Math.sign(fraction) * 2.3 * outer * outer;
+}
+
 // In the middle, holding the pen still draws a level line. Near either edge
 // the viewport travels with the pen, in metres per metre of forward motion.
 export function scrollGrade(offset) {
@@ -70,7 +78,7 @@ export function pen(path) {
 function draw(path, end, input) {
   let { x, y, slope } = pen(path);
   if (input.height != null) {
-    // The finger writes the actual height of every new point. It never sets a slope.
+    // Both gestures write the actual height of every new point. Neither sets a slope.
     path.direct = true;
     slope = 0;
     const previous = path.heights.length - 1;

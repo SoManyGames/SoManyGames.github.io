@@ -1,9 +1,9 @@
 import { Calibration, laneAngles, edge } from '../head-control.js?v=2';
 import { faceScanner, faceTracker, filterSetting, TiltFilter } from '../tracking.js?v=1';
-import { ride, advance, step, inclination, cursorHeight, restingHeight, scrollGrade } from './ride.js?v=5';
-import { scene } from './scene.js?v=5';
+import { ride, advance, step, inclination, gestureHeight, cursorHeight, restingHeight, scrollGrade } from './ride.js?v=6';
+import { scene } from './scene.js?v=6';
 import { pitchAngles, pitchCamera, PitchCalibration, pitchInput } from './pitch.js?v=2';
-import { FingerCalibration, fingerCamera, fingerHeight, reach } from './finger.js?v=3';
+import { FingerCalibration, fingerCamera, fingerHeight, reach } from './finger.js?v=4';
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).hidden = !visible;
@@ -12,8 +12,9 @@ function say(id, value) {
 }
 const variant = window.frameElement?.dataset.variant;
 const nod = variant === 'v2', finger = variant === 'v3';
-const stage = $('stage'), video = $('video'), view = scene($('valley'), finger);
-const storage = nod || finger ? 'smg-moto-line-' + variant + '-' : 'smg-moto-line-';
+const free = nod || finger;
+const stage = $('stage'), video = $('video'), view = scene($('valley'), free);
+const storage = free ? 'smg-moto-line-' + variant + '-' : 'smg-moto-line-';
 const preview = finger ? $('handPreview') : video;
 const audio = arcadeAudio($('sound'));
 const adaptive = $('adaptive'), filter = new TiltFilter();
@@ -22,8 +23,13 @@ const camera = finger ? fingerCamera(video, () => adaptive.checked) :
 filterSetting(adaptive, storage + 'filter', () => { filter.reset(); camera.reset(); });
 const calibration = finger ? new FingerCalibration() : nod ? new PitchCalibration() : new Calibration();
 if (window.frameElement) document.querySelector('.game-title').textContent = window.frameElement.title;
+if (free) {
+  stage.classList.add('free');
+  show('altitude', true);
+  say('drawing', 'Удерживай точку на одной высоте для ровной дороги. Для непрерывного подъёма или спуска сдвинь её дальше, пока шкала внизу не загорится. Камера будет следовать за трассой.');
+  say('controls', 'Без камеры рисуй касанием или мышью. Удерживай у края экрана для подъёма или спуска. Работают кнопки и стрелки.');
+}
 if (finger) {
-  stage.classList.add('finger');
   preview.prepend(video);
   video.hidden = false;
   video.onresize = () => {
@@ -32,16 +38,13 @@ if (finger) {
   document.querySelector('.heading p').textContent = 'Рисуй трассу пальцем перед камерой';
   say('movement', 'Движение пальца');
   say('setup', 'Локоть можно оставить на столе. Задержи указательный палец на удобной высоте. Она станет серединой трассы.');
-  say('drawing', 'В середине экрана точка повторяет движения пальца. Для долгого подъёма или спуска держи палец выше или ниже, пока шкала не загорится. Камера будет следовать за трассой.');
-  say('controls', 'Без камеры рисуй касанием или мышью. Удерживай у края экрана для подъёма или спуска. Работают кнопки и стрелки.');
-  show('altitude', true);
 } else if (nod) {
-  stage.classList.add('pitch');
   document.querySelector('.heading p').textContent = 'Поднимай и опускай подбородок';
+  say('setup', 'Смотри на экран, как тебе удобно. Камера запомнит это положение головы как середину трассы.');
 }
 const sensitivity = $('sensitivity'), reverse = $('reverse'), keys = new Set();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const newRide = () => ride(Math.random, finger);
+const newRide = () => ride(Math.random, free);
 let game = newRide(), state = 'menu', best = 0, manual = false, touch = 0, steer = 0;
 let stream, model, loader, session = 0, zero = 0, seen = 0;
 let target = null;
@@ -61,15 +64,14 @@ function settings() {
   const flipped = reverse.checked;
   say('level', sensitivity.value + ' / 10');
   say('hint', finger ? 'Для быстрой прокрутки сдвинь палец на ' + Math.round(100 * reach(sensitivity.valueAsNumber)) + '% высоты кадра.' :
+    nod ? 'Для быстрой прокрутки наклони голову на ' + fullTilt().toLocaleString('ru') + '° от исходного положения.' :
     'Максимальный уклон при наклоне на ' + fullTilt().toLocaleString('ru') + '°.');
   const tips = document.querySelectorAll('.tips span');
-  if (nod || finger) {
-    if (finger) say('guide', (flipped ? 'Опусти палец, чтобы рисовать выше. Подними, чтобы рисовать ниже.' :
-      'Подними палец, чтобы рисовать выше. Опусти, чтобы рисовать ниже.') +
-      ' Чтобы задать середину заново, поставь игру на паузу и нажми «Продолжить».');
-    else say('guide', (flipped ? 'Опусти подбородок для подъёма, приподними для спуска.' :
-      'Приподними подбородок для подъёма, опусти для спуска.') +
-      ' Чем сильнее наклон, тем круче трасса. Верни голову в исходное положение, чтобы ехать ровно. Глазами следи за дорогой.');
+  if (free) {
+    const lift = finger ? 'Подними палец' : 'Приподними подбородок';
+    say('guide', lift + ', чтобы рисовать ' + (flipped ? 'ниже' : 'выше') +
+      '. Опусти, чтобы рисовать ' + (flipped ? 'выше' : 'ниже') +
+      '. Чтобы задать середину заново, поставь игру на паузу и нажми «Продолжить».');
     tips[0].lastChild.textContent = flipped ? 'Вверх — спуск' : 'Вниз — спуск';
     tips[1].firstChild.textContent = flipped ? 'Вниз — подъём' : 'Вверх — подъём';
     return;
@@ -109,21 +111,20 @@ function input() {
   if (touch) return touch;
   if (keys.size) return Math.sign(Number(keys.has('ArrowUp')) - Number(keys.has('ArrowDown')) +
     direction * (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))));
-  if (finger) return target ?? 0;
+  if (free) return target ?? 0;
   return manual ? 0 : direction * steer;
 }
 function hud() {
   say('distance', metres());
   say('speed', Math.round(Math.hypot(game.bike.vx, game.bike.vy) * 3.6) + ' км/ч');
-  if (finger) {
+  if (free) {
     const level = Math.round(game.bike.y - restingHeight) || 0;
     say('elevation', (level > 0 ? '+' : '') + level.toLocaleString('ru') + ' м');
     const command = input();
     const offset = cursorHeight(game, command) - game.cameraY;
     $('needle').style.top = (50 - Math.max(-1, Math.min(1, offset / 4.15)) * 44) + '%';
     $('meter').classList.toggle('scrolling', command !== 0 && Math.abs(scrollGrade(offset)) > 0);
-  } else if (nod) $('needle').style.transform = 'translate(-50%,-50%) rotate(' + (-input()*32) + 'deg)';
-  else $('needle').style.left = (50 + input()*48) + '%';
+  } else $('needle').style.left = (50 + input()*48) + '%';
   show('boost', game.boost > 0);
   show('shield', game.shield);
   if ($('hearts').dataset.left !== String(game.hearts)) {
@@ -182,13 +183,15 @@ function align() {
   seen = 0;
   $('holder').append(preview);
   $('calibration').value = 0;
-  if (finger) {
+  if (free) {
     camera.reset();
-    show('fingertip', false);
     target = null;
+  }
+  if (finger) {
+    show('fingertip', false);
     preview.style.removeProperty('--center');
     mode('align', 'Покажи руку', 'Держи указательный палец на удобной высоте. Это будет середина трассы.');
-  } else mode('align', 'Смотри прямо', 'Помести лицо в центр кадра');
+  } else mode('align', nod ? 'Смотри на экран' : 'Смотри прямо', 'Помести лицо в центр кадра');
 }
 function failed(reason) {
   stopCamera();
@@ -207,7 +210,7 @@ async function start(withoutCamera) {
   mode('loading', 'Разреши камеру', finger ? 'Камера отслеживает высоту пальца' : 'Она нужна для управления наклонами головы');
   try {
     const media = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: 'user', width: { ideal: nod || finger ? 640 : 960 }, height: { ideal: nod || finger ? 480 : 720 }, frameRate: { ideal: 60 } }
+      audio: false, video: { facingMode: 'user', width: { ideal: free ? 640 : 960 }, height: { ideal: free ? 480 : 720 }, frameRate: { ideal: 60 } }
     });
     if (session !== current) { media.getTracks().forEach(track => track.stop()); return }
     stream = media;
@@ -228,8 +231,12 @@ async function start(withoutCamera) {
   } catch (e) {
     if (current !== session) return;
     const reason = e.name === 'NotAllowedError' ? 'Разреши доступ в браузере' : 'Проверь подключение камеры';
-    failed(reason + (finger ? ' или рисуй пальцем по экрану.' : ' или играй кнопками.'));
+    failed(reason + (free ? ' или рисуй пальцем по экрану.' : ' или играй кнопками.'));
   }
+}
+
+function setHeight(offset, time) {
+  target = { offset: reverse.checked ? -offset : offset, time };
 }
 
 function trackFinger(point, now) {
@@ -249,7 +256,7 @@ function trackFinger(point, now) {
       begin(2);
       return;
     }
-    target = { offset: fingerHeight(point.y, zero, sensitivity.valueAsNumber) * (reverse.checked ? -1 : 1), time: now };
+    setHeight(fingerHeight(point.y, zero, sensitivity.valueAsNumber), now);
     if (state === 'lost') begin(2);
   } else if (point === null || now - seen > 350) {
     show('fingertip', false);
@@ -279,15 +286,23 @@ function scan(now) {
       case 'missing': say('subtitle', 'Помести лицо в центр кадра'); break;
       case 'tilted': say('subtitle', 'Выпрями голову, чтобы начать'); break;
       case 'prepare': say('subtitle', 'Устройся поудобнее · ' + result.seconds + ' с'); break;
-      case 'hold': say('subtitle', (nod ? 'Сохраняй эту позу' : 'Держи голову ровно') + ' · ' + result.seconds + ' с'); break;
-      case 'ready': zero = result.zero; begin(2); break;
+      case 'hold': say('subtitle', (nod ? 'Запоминаем середину. Не двигай головой' : 'Держи голову ровно') + ' · ' + result.seconds + ' с'); break;
+      case 'ready':
+        zero = result.zero;
+        if (nod) setHeight(0, now);
+        begin(2);
+        break;
     }
   } else if (missing) {
     if (state !== 'lost') mode('lost', 'Лицо вне кадра', 'Вернись в кадр, чтобы продолжить');
   } else if (angle !== undefined) {
-    const delta = angle === null ? 0 : angle - zero;
-    steer = nod ? pitchInput(delta, fullTilt()) :
-      inclination(delta, fullTilt(), adaptive.checked ? filter : null, dt);
+    if (nod) {
+      // Hold the last drawn height through a dropped detection.
+      if (angle === null) target = null;
+      else setHeight(gestureHeight(pitchInput(angle - zero, fullTilt())), now);
+    } else {
+      steer = inclination(angle === null ? 0 : angle - zero, fullTilt(), adaptive.checked ? filter : null, dt);
+    }
     if (state === 'lost' && angle !== null) begin(2);
   }
 }
@@ -356,7 +371,7 @@ $('tune').onclick = () => { pause(); $('settings').showModal() };
 $('apply').onclick = () => $('settings').close();
 $('help').onclick = () => { pause(); show('manual', state === 'menu'); $('how').showModal() };
 $('close').onclick = () => $('how').close();
-if (finger) {
+if (free) {
   stage.onpointerdown = e => {
     if (!manual || !e.isPrimary || e.button !== 0 || e.target.closest('button') ||
         (state !== 'count' && state !== 'play')) return;
