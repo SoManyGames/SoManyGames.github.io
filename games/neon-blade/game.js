@@ -1,7 +1,11 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
 import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=4';
 import {HandScan} from './preview.js?v=5';
-import {createView} from './view.js?v=4';
+import {createView} from './view.js?v=5';
+import {Grip} from './grip.js?v=1';
+import {loadPrior} from './prior.js?v=1';
+import {Handle} from './handle.js?v=1';
+import {Outline} from './outline.js?v=1';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
@@ -9,6 +13,7 @@ const feed = $('preview'), action = $('action'), stage = $('stage');
 // Show the live video at camera speed, even when tracking skips frames.
 const input = document.createElement('canvas'), frames = videoFrames(feed, 'Рука');
 const wrist = new Wrist(), handScan = new HandScan();
+const grip = new Grip(), handleScan = new Handle(), outlineScan = new Outline();
 const cameraGuide = $('guide').innerHTML;
 let camera = true, facing = 'environment', mirror, model, detector, view;
 let mode = 'lobby', session = 0, animation, lastDraw = 0;
@@ -16,6 +21,10 @@ let pose = rest, previous, lastSwing, lastHand, signalSince, noticeUntil;
 let cameraAspect, reacquiring;
 
 function resetGrip(keepPose=false) {
+  handleScan.reset();
+  outlineScan.reset();
+  if (keepPose) grip.reset();
+  else grip.clear();
   wrist.reset(keepPose ? pose : null);
   previous = lastHand = null;
   reacquiring = keepPose;
@@ -131,8 +140,12 @@ async function start() {
       if (token !== session) return;
       model ??= import('../pautina/vision.js?v=3').then(m => m.makeTracker(1))
         .catch(error => { model = null; throw error; });
-      detector = await model;
+      // Fall back to the landmark-only control if the small refinement
+      // model could not be fetched. Retry it on the next camera start.
+      const [tracker,net] = await Promise.all([model,grip.net || loadPrior().catch(()=>null)]);
       if (token !== session) return;
+      detector=tracker;
+      grip.net=net;
     } catch (error) {
       if (token === session) failure(error.name === 'NotAllowedError'
         ? 'Разреши доступ к камере в браузере или выбери игру без камеры.'
@@ -147,6 +160,11 @@ async function start() {
   $('center').disabled = true;
   document.activeElement?.blur();
   signalSince = performance.now();
+  if (camera && !grip.net) {
+    $('notice').textContent = 'Модель хвата не загрузилась. Включено базовое управление.';
+    $('notice').hidden = false;
+    noticeUntil = signalSince+3500;
+  }
   animation = requestAnimationFrame(loop);
 }
 
@@ -157,10 +175,12 @@ $('switch').onclick = () => {
   start();
 };
 $('center').onclick = () => {
-  if (!wrist.last) return;
-  const hand = wrist.last;
-  wrist.center();
-  pose = wrist.sample(hand,performance.now(),$('adaptive').checked);
+  if (pose.fit && grip.last) pose = grip.center();
+  else if (wrist.last) {
+    const hand = wrist.last;
+    wrist.center();
+    pose = wrist.sample(hand,performance.now(),$('adaptive').checked);
+  } else return;
   previous = null;
   $('notice').textContent = 'Стойка обновлена';
   $('notice').hidden = false;
@@ -196,14 +216,21 @@ function scan(now) {
     const result = handScan.detect(detector, input, now);
     if (!result) return;
     const points = result.landmarks[0];
-    return measure(points,result.worldLandmarks?.[0],input.width,input.height,handScan.arm);
+    const measured = measure(points,result.worldLandmarks?.[0],input.width,input.height,handScan.arm);
+    if (grip.net) {
+      const handle = handleScan.read(input,points);
+      const outline = outlineScan.read(input,points,handle);
+      const fitted = grip.sample(input,points,measured,outline,handle,now,$('adaptive').checked);
+      if (fitted) return fitted;
+    }
+    return measured;
   });
   // Don't restart on a single spurious detection after the hand leaves.
-  if (hand && reacquiring && handScan.hits < 2) return;
+  if (hand && reacquiring && !hand.fit?.edge && handScan.hits < 2) return;
   if (hand) {
     reacquiring = false;
     lastHand = now;
-    move(wrist.sample(hand,now,$('adaptive').checked,handScan.motion),now);
+    move(hand.fit ? hand : wrist.sample(hand,now,$('adaptive').checked,handScan.motion),now);
   } else if (lastHand && now-lastHand > (hand === null ? 160 : 420)) {
     // Drop tracking history, but keep the last rendered grip instead of
     // snapping to the lobby pose when a fist disappears for a few frames.

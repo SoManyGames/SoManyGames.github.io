@@ -1,6 +1,7 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {courtyard} from './court.js?v=1';
 import {forge} from './forge.js?v=3';
+import {gauntlet} from './gauntlet.js?v=1';
 import {clamp} from './wrist.js?v=4';
 
 const ray = new T.Vector3(), vertical = new T.Vector3(0,1,0);
@@ -9,6 +10,11 @@ const direction=new T.Vector3(), correction=new T.Quaternion();
 // Render the near model with its own perspective, just like a first-person
 // viewmodel. A narrow display still shows the guard and an upright blade.
 export function positionGrip(grip,pose,aspect,t) {
+  if(pose.fit) {
+    grip.position.copy(pose.fit.origin).multiplyScalar(.001);
+    grip.quaternion.copy(pose.rotation);
+    return;
+  }
   const narrow=clamp(1.45-aspect,0,1);
   const height=Math.tan((56+12*narrow)*Math.PI/360);
   const distance=(.49+.052*narrow)*Math.exp(-pose.depth*.68);
@@ -56,7 +62,14 @@ export function createView(canvas) {
   const camera=new T.PerspectiveCamera(56,1,.012,12);
   const scene=new T.Scene();
   const {grip,arm,join}=forge();
-  scene.add(grip,arm);
+  const glove=gauntlet(), fixed=grip.children[1];
+  glove.group.scale.setScalar(.001);
+  const light=new T.DirectionalLight(0xffeed9,2.4);
+  const rim=new T.DirectionalLight(0xa6c9ff,1.8);
+  light.position.set(-2,3,2);
+  rim.position.set(1,2,-1);
+  scene.add(grip,arm,glove.group,new T.HemisphereLight(0xf5fbff,0xd3c2a8,1.25),light,rim);
+  let lastFit;
   renderer.setClearColor(0x9fadbc);
   function resize(w,h) {
     camera.aspect=w/h;
@@ -68,7 +81,21 @@ export function createView(canvas) {
   }
   function draw(pose,t) {
     positionGrip(grip,pose,camera.aspect,t);
-    join(pose.arm);
+    const fit=pose.fit;
+    fixed.visible=arm.visible=!fit;
+    glove.group.visible=!!fit;
+    if(fit) {
+      if(fit!==lastFit) glove.update(fit.joints,pose.rotation,fit.origin,fit.shell);
+    } else join(pose.arm);
+    lastFit=fit;
+    // Fit the un-stretched camera frame, keeping the sword axis and
+    // wrist silhouette in the same projection even on a narrow phone.
+    const fov=fit ? 360/Math.PI*Math.atan(Math.max(fit.height,fit.width/camera.aspect)/(2*fit.focal))
+      : 56+12*clamp(1.45-camera.aspect,0,1);
+    if(camera.fov!==fov) {
+      camera.fov=fov;
+      camera.updateProjectionMatrix();
+    }
     renderer.clear();
     court.draw(t);
     renderer.clearDepth();
