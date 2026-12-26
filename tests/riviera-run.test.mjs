@@ -24,10 +24,10 @@ function face(w,h,yaw,pitch,roll=0) {
 test('Riviera Run — знак поворота и кивка в зеркальном кадре не зависит от ориентации камеры',()=>{
   for(const [w,h] of [[640,480],[480,640]]) {
     for(const a of [-17,0,17])for(const b of [-12,0,12]){
-      const [x,y]=angles(face(w,h,a,b,13),w,h);
+      const [x,y]=angles(face(w,h,a,b,13),w,h,false);
       assert.ok(Math.abs(x-a)<.001 && Math.abs(y-b)<.7);
     }
-    const [x,y]=angles(face(w,h,0,0,-13),w,h,true);
+    const [x,y]=angles(face(w,h,0,0,-13),w,h);
     assert.ok(Math.abs(x+13)<.001 && Math.abs(y)<.001);
   }
   assert.equal(angles({faceLandmarks:[]},640,480),null);
@@ -44,9 +44,76 @@ test('Riviera Run — удержание жеста, шум и возврат л
   for(let i=0;i<20;i++)assert.deepEqual(read([19+i%3,6]),[]);
   assert.deepEqual(read(null),[]);
   assert.deepEqual(read([-13,-20]),[]);
-  assert.deepEqual(read([4,-5]),[]);
+  for(let i=0;i<5;i++)assert.deepEqual(read([4,-5]),[]);
   assert.deepEqual(read([-13,-20]),['left','down']);
   assert.deepEqual(read([20,-5]),['right']);
+});
+
+function calibrated(continuous=true) {
+  const tracker=new Gestures(continuous);
+  for(let t=0;t<=1250;t+=50)tracker.calibrate([2,-9],t);
+  return tracker;
+}
+
+test('Riviera Run — возврат через центр с перелётом не даёт подката после прыжка или прыжка после подката',()=>{
+  for(const continuous of [true,false])for(const smooth of [true,false])for(const hz of [15,30,60]){
+    for(const dir of [-1,1]){
+      const tracker=calibrated(continuous);
+      let t=1250;
+      const sample=y=>tracker.read([2,-9+y*dir],t+=1000/hz,[6,6],smooth);
+      const first=dir>0?'up':'down', second=dir>0?'down':'up';
+      assert.deepEqual(sample(14),[first]);
+      for(const y of [12,7,2,0,-8,-11,-7,-4,-1,0,1,-7,-10,0])assert.deepEqual(sample(y),[]);
+      assert.equal(tracker.nodReady,false);
+      for(let i=0;i<hz*.19;i++)assert.deepEqual(sample(0),[]);
+      assert.equal(tracker.nodReady,true);
+      assert.deepEqual(sample(-14),[second]);
+      assert.deepEqual(sample(14),[]);
+    }
+  }
+});
+
+test('Riviera Run V2 — угол задаёт дробное положение даже в полёте, выпрямление возвращает к центру',()=>{
+  for(const hz of [30,60,120]){
+    const g=newRun(), tracker=calibrated();
+    let t=1250;
+    function hold(angle,duration,nod=0){
+      for(let i=0;i<duration*hz;i++){
+        const commands=tracker.read([2+angle,-9+nod],t+=1000/hz,[6,7],true);
+        for(const key of commands){
+          assert.ok(['up','down'].includes(key));
+          command(g,key);
+        }
+        advance(g,1/hz,tracker.side);
+      }
+    }
+    hold(3,.4);
+    assert.ok(Math.abs(g.x-.5)<.01);
+    hold(3,.2,16);
+    assert.ok(Math.abs(g.x-.5)<.01 && g.y>1);
+    hold(-16,.4,-9);
+    assert.ok(g.x<-.96 && g.y>0 && !g.slide);
+    hold(0,.4);
+    assert.ok(Math.abs(g.x)<.01 && !g.slide && g.grounded);
+    assert.equal(tracker.side,0);
+    assert.equal(tracker.nod,0);
+    assert.deepEqual(tracker.read([11,-24],t+=40,[6,7],true),['down']);
+    tracker.read(null,t+=40,[6,7],true);
+    assert.equal(tracker.side,0);
+    assert.equal(tracker.nod,0);
+    assert.deepEqual(tracker.read([2,10],t+=40,[6,7],true),[]);
+  }
+});
+
+test('Riviera Run V2 — пропуск кадров и одиночный замер в центре не открывают обратный жест',()=>{
+  const tracker=calibrated();
+  const read=(y,t)=>tracker.read([2,-9+y],t,[6,7],true);
+  assert.deepEqual(read(12,1300),['up']);
+  assert.deepEqual(read(0,1450),[]);
+  assert.deepEqual(read(-12,1870),[]);
+  assert.deepEqual(read(0,1900),[]);
+  assert.deepEqual(read(-12,1960),[]);
+  assert.equal(tracker.nodReady,false);
 });
 
 function course(kind,distance) {

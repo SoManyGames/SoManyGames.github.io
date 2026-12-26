@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
   <link rel="preload" as="image" href="bay.webp">
   <link rel="preload" as="image" href="facade.webp">
 </head>
@@ -38,6 +38,14 @@
     <button id="pause" aria-label="Пауза" title="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></svg></button>
     <div id="lives" aria-label="Жизни"><span>♥</span><span>♥</span><span>♥</span></div>
     <div id="numbers"><b id="score">0</b><div><i>✦</i><b id="coins">0</b></div></div>
+    <div id="gauges" hidden>
+      <div id="sideMeter" class="meter" role="meter" aria-label="Наклон влево и вправо" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+        <div class="rail"><i></i><b></b></div>
+      </div>
+      <div id="nodMeter" class="meter" role="meter" aria-label="Наклон вверх и вниз" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+        <div class="rail"><i></i><b></b></div>
+      </div>
+    </div>
     <div id="hint" hidden></div>
   </div>
   <div id="flash"></div>
@@ -59,9 +67,9 @@
 </main>
 <dialog id="settings" aria-labelledby="stitle">
   <h2 id="stitle">Управление</h2>
-  <label for="turn">Смена полосы</label>
-  <select id="turn"><option value="yaw">Поворот лица в сторону</option><option value="roll">Наклон к плечу</option></select>
-  <label for="side">Чувствительность поворота <b id="sideValue"></b></label>
+  <label for="turn">Движение в стороны</label>
+  <select id="turn"><option value="roll" selected>Наклон к плечу</option><option value="yaw">Поворот лица в сторону</option></select>
+  <label for="side"><span id="sideLabel">Чувствительность наклона</span> <b id="sideValue"></b></label>
   <input type="range" min="1" max="10" value="6" id="side">
   <label for="nod">Чувствительность кивка <b id="nodValue"></b></label>
   <input type="range" min="1" max="10" value="6" id="nod">
@@ -73,12 +81,13 @@
   <p id="directions"></p>
   <p><b>Прыжок</b> — подними подбородок перед сплошным барьером со стрелками вверх.</p>
   <p><b>Подкат</b> — опусти подбородок перед высоким щитом со стрелками вниз. В полёте так можно быстро приземлиться.</p>
+  <p>Шкала снизу показывает движение в стороны, справа — вверх и вниз. После кивка на мгновение задержи голову в центре. Когда маркер снова станет жёлтым, можно кивнуть ещё раз.</p>
   <p>Меняй полосу даже в прыжке. По бирюзовому пандусу можно забежать на трамвай. Монета даёт 5 очков, метр пути — 1 очко.</p>
   <p>Без камеры играй свайпами или стрелками. Пробел ставит игру на паузу.</p>
   <form method="dialog"><button class="primary">Понятно</button></form>
 </dialog>
-<script src="../../games.js?v=15"></script>
+<script src="../../games.js?v=16"></script>
 <script src="../nav.js?v=play1"></script>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 </body>
 </html>

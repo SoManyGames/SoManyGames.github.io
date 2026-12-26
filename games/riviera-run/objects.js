@@ -1,6 +1,6 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {parts,attach,painted} from './shapes.js?v=1';
-import {car,roof,ramp} from './run.js?v=1';
+import {car,roof,ramp} from './run.js?v=2';
 
 const cream=0xffefcf, red=0xe91d3c, ink=0x29233f, teal=0x00a89e;
 const sides=[-1,1];

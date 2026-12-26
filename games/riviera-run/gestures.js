@@ -1,11 +1,12 @@
 import {headRoll, TiltFilter, videoFrames} from '../tracking.js?v=1';
+import {steering} from '../head-control.js?v=2';
 import {pitch} from '../moto-line/pitch.js?v=2';
 
 const degrees = 180/Math.PI;
 
 // A mirrored frame makes positive yaw point to the player's right. Measure
 // depth across both eyes and temples. Translation and screen roll cancel out.
-export function angles(result,w,h,tilt=false) {
+export function angles(result,w,h,tilt=true) {
   const p=result.faceLandmarks[0];
   const up=pitch(p,w,h);
   if(up===null)return null;
@@ -48,7 +49,10 @@ export function scanner(video) {
 
 export class Gestures {
   filters=[new TiltFilter(), new TiltFilter()];
-  constructor(){this.reset()}
+  constructor(continuous=false){
+    this.continuous=continuous;
+    this.reset();
+  }
   reset(){
     this.samples=[];
     this.zero=null;
@@ -56,7 +60,10 @@ export class Gestures {
   }
   clear(){
     this.last=0;
-    this.latch=[null,null];
+    this.side=this.nod=0;
+    this.sideLatch=null;
+    this.nodReady=false;
+    this.centerSince=null;
     this.filters.forEach(f=>f.reset());
   }
   calibrate(pair,now){
@@ -69,7 +76,8 @@ export class Gestures {
     if(progress===1) {
       this.zero=pair.map((_,i)=>this.samples.map(s=>s[i]).sort((a,b)=>a-b)[this.samples.length>>1]);
       this.clear();
-      this.latch=[0,0];
+      this.sideLatch=0;
+      this.nodReady=true;
     }
     return progress;
   }
@@ -79,16 +87,37 @@ export class Gestures {
     const dt=Math.max(.008,Math.min(.15,(now-this.last)/1000));
     this.last=now;
     const commands=[];
-    pair.forEach((value,i)=>{
-      const raw=value-this.zero[i], threshold=thresholds[i];
-      const angle=smooth?this.filters[i].direction(raw,dt,threshold*.34):raw;
-      // Return to neutral to re-arm. Reversals can fire without a neutral frame.
-      if(Math.abs(angle)<threshold*.47)this.latch[i]=0;
-      else if(this.latch[i]!==null && Math.abs(angle)>=threshold && Math.sign(angle)!==this.latch[i]){
-        this.latch[i]=Math.sign(angle);
-        commands.push(i===0?(angle>0?'right':'left'):(angle>0?'up':'down'));
+    const [sideLimit,nodLimit]=thresholds;
+    const side=pair[0]-this.zero[0], nod=pair[1]-this.zero[1];
+    const dead=this.continuous?Math.min(.45,sideLimit*.1):sideLimit*.34;
+    const horizontal=smooth?this.filters[0].direction(side,dt,dead):side;
+    const vertical=smooth?this.filters[1].direction(nod,dt,nodLimit*.34):nod;
+    this.side=Math.max(-1,Math.min(1,steering(horizontal,sideLimit)));
+    this.nod=Math.max(-1,Math.min(1,vertical/nodLimit));
+    if(!this.continuous){
+      if(Math.abs(this.side)<.47)this.sideLatch=0;
+      else if(this.sideLatch!==null && Math.abs(this.side)===1 && this.side!==this.sideLatch){
+        this.sideLatch=this.side;
+        commands.push(this.side>0?'right':'left');
       }
-    });
+    }
+
+    // Both vertical directions share a lock. A fast return can overshoot zero
+    // or skip it entirely. Only fresh, settled neutral frames unlock a new nod.
+    if(!this.nodReady){
+      if(Math.abs(nod)>Math.min(3,nodLimit*.45))this.centerSince=null;
+      else {
+        this.centerSince??=now;
+        if(now-this.centerSince>=150){
+          this.nodReady=true;
+          this.filters[1].reset();
+        }
+      }
+    }else if(Math.abs(this.nod)===1){
+      commands.push(this.nod>0?'up':'down');
+      this.nodReady=false;
+      this.centerSince=null;
+    }
     return commands;
   }
 }

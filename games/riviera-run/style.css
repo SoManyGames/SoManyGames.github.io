@@ -38,6 +38,40 @@ h1 span{display:block;color:#ffdd23;font-size:1.41em;line-height:.96;text-shadow
 #numbers>div{font-size:.84em}
 #numbers i{font-style:normal;line-height:1.25em;text-align:center;width:1.28em;border-radius:50%;border:2px solid #ffdd31;background:#ff9800;color:#fffcaa;box-shadow:0 2px #b84903}
 #hint{position:absolute;left:50%;bottom:max(5%,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap;padding:.45em 1em;font-size:min(4vw,18px)}
+#gauges{--pad:clamp(8px,2vmin,18px);--bottom:max(var(--pad),env(safe-area-inset-bottom));--size:clamp(28px,4.5vmin,36px)}
+.meter{
+  --pos:50%;--marker:#ffdc32;--fill:#26f2ec;
+  position:absolute;display:flex;align-items:center;justify-content:space-between;
+  width:min(50vw,365px);height:var(--size);padding:0 12px;gap:12px;
+  background:#0d2552e8;border:1px solid #ffffff94;border-radius:20px;
+  box-shadow:inset 0 1px 2px #fff4,0 3px 5px #0e174235
+}
+#sideMeter{bottom:var(--bottom);left:50%;transform:translateX(-50%)}
+#nodMeter{
+  top:55%;right:max(var(--pad),env(safe-area-inset-right));width:var(--size);
+  height:min(34%,260px);transform:translateY(-50%);flex-direction:column-reverse;padding:12px 0
+}
+.meter:before,.meter:after{content:'';width:8px;height:8px;border:solid white;border-width:3px 3px 0 0;transform:rotate(-135deg)}
+.meter:after{transform:rotate(45deg)}
+#nodMeter:before{transform:rotate(135deg)}
+#nodMeter:after{transform:rotate(-45deg)}
+.rail{position:relative;background:#b7d5ff65;flex:1;height:6px;border-radius:4px}
+.rail:before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:2px;height:12px;background:white;border-radius:2px}
+.rail i{position:absolute;left:min(50%,var(--pos));right:calc(100% - max(50%,var(--pos)));height:100%;background:var(--fill);border-radius:4px}
+.rail b{position:absolute;left:var(--pos);top:50%;transform:translate(-50%,-50%);width:16px;height:16px;border:2px solid #12254b;background:var(--marker);border-radius:50%;box-shadow:0 0 6px var(--marker)}
+#nodMeter .rail{width:6px;height:auto}
+#nodMeter .rail:before{width:12px;height:2px}
+#nodMeter i{inset:calc(100% - max(50%,var(--pos))) 0 min(50%,var(--pos));height:auto}
+#nodMeter b{top:calc(100% - var(--pos));left:50%}
+#nodMeter.locked{--marker:#fff;--fill:#a6cfff}
+#gauges:not([hidden])~#hint{bottom:calc(max(2vmin,env(safe-area-inset-bottom)) + clamp(28px,4.5vmin,36px) + 10px)}
+@media(max-height:500px){
+  #nodMeter{top:60%;height:39%;gap:8px}
+  #gauges:not([hidden])~#hint{top:10px;bottom:auto;font-size:13px}
+}
+@media(max-width:350px){
+  #sideMeter{width:47vw}
+}
 #flash{pointer-events:none;box-shadow:inset 0 0 13vmin #ff1731;opacity:0}
 #shade,dialog::backdrop{background:#0a1a4296;backdrop-filter:blur(5px)}
 #shade{display:grid;place-items:center;padding:8px}

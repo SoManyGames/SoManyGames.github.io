@@ -1,3 +1,5 @@
+import {follow} from '../head-control.js?v=2';
+
 // Distances in metres, lateral coordinates in lane widths, time in seconds.
 export const laneWidth = 2.55, roof = 2.55, ramp = 6, car = 12;
 const jumpTime = .74, height = 1.95, gravity = 8 * height / jumpTime ** 2;
@@ -7,7 +9,7 @@ const lanes = [-1, 0, 1];
 export function newRun(random = Math.random) {
   const g = {
     time: 0, distance: 0, speed: 10, hearts: 3, coins: 0, safe: 0, shake: 0,
-    x: 0, lane: 0, from: 0, shift: 1, lean: 0, y: 0, vy: 0, grounded: true,
+    x: 0, lane: 0, from: 0, shift: 1, lean: 0, turn: 0, y: 0, vy: 0, grounded: true,
     floor: 0, slide: 0, land: 0, stride: 0, items: [], events: [],
     random, row: 0, next: 24, route: 0, last: '', buffer: 0
   };
@@ -92,21 +94,30 @@ function hit(g, item) {
   g.events.push('hit');
 }
 
-function step(g, dt) {
+function step(g, dt, target) {
   g.time += dt;
   g.speed = 10 + 9 * (1 - Math.exp(-g.time / 65));
   g.distance += dt * g.speed;
   for (const k of ['slide','land','safe','shake','buffer']) g[k] = Math.max(0, g[k] - dt);
-  g.shift = Math.min(1, g.shift + dt / (.17 * Math.max(1, Math.abs(g.lane - g.from))));
-  const u = g.shift;
-  g.x = g.from + (g.lane - g.from) * (1 - (1-u)**2 * (1+.85*u));
-  g.lean += (clamp((g.lane - g.x)*1.8,-1,1) - g.lean) * (1-Math.exp(-22*dt));
+  if (target !== null) {
+    follow(g,dt,target);
+    g.lean = g.turn;
+    // Keep a valid starting point if the player switches to manual controls.
+    g.lane = Math.round(g.x);
+    g.from = g.x;
+    g.shift = 0;
+  } else {
+    g.shift = Math.min(1, g.shift + dt / (.17 * Math.max(1, Math.abs(g.lane - g.from))));
+    const u = g.shift;
+    g.x = g.from + (g.lane - g.from) * (1 - (1-u)**2 * (1+.85*u));
+    g.lean += (clamp((g.lane - g.x)*1.8,-1,1) - g.lean) * (1-Math.exp(-22*dt));
+  }
 
   let floor = 0;
   for (const item of g.items) {
     if (item.kind !== 'tram' && item.kind !== 'ramp') continue;
     const d = g.distance - item.at, slope = item.kind === 'ramp' ? ramp : 0;
-    if (d < 0 || d > car + slope || Math.abs(g.x-item.lane) > .49) continue;
+    if (d < 0 || d > car + slope || Math.abs(g.x-item.lane) > (target===null ? .49 : .52)) continue;
     const surface = slope ? roof * Math.min(1,d/slope) : roof;
     // A tram hit must not imprison the runner inside its body during immunity.
     if (g.y < surface - .23 && !item.hit) {
@@ -145,17 +156,17 @@ function step(g, dt) {
         g.events.push('coin');
       }
     } else if (item.kind === 'jump' || item.kind === 'slide') {
-      if (item.hit || side > .43 || Math.abs(d) > .38) continue;
+      if (item.hit || side > (target===null ? .43 : .52) || Math.abs(d) > .38) continue;
       const clears = item.kind === 'jump' ? g.y > .78 : g.slide > 0 && g.y < .38;
       if (!clears) hit(g,item);
     }
   }
 }
 
-export function advance(g, dt) {
+export function advance(g, dt, target = null) {
   while (dt > 0 && g.hearts > 0) {
     const h = Math.min(dt, 1/120);
-    step(g, h);
+    step(g, h, target);
     dt -= h;
   }
   g.items = g.items.filter(i => !i.taken && i.at + (i.kind === 'ramp' ? ramp+car : i.kind === 'tram' ? car : 0) > g.distance-7);

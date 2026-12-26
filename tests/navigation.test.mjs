@@ -28,7 +28,7 @@ test('Обычная ссылка Moto Line запускает V2 с управ�
   assert.equal(game.controls, 'Кивки головой');
 });
 
-for (const [id, variant] of [['star-rush', 'v2'], ['moto-line', 'v1'], ['moto-line', 'v2'], ['face-racing', 'v2']]) {
+for (const [id, variant] of [['star-rush', 'v2'], ['moto-line', 'v1'], ['moto-line', 'v2'], ['face-racing', 'v2'], ['riviera-run', 'v2']]) {
   test(id + ' ' + variant + ' открывается по отдельной ссылке с тем же каталогом и плеером', () => {
     const page = read('games/' + id + '/' + variant + '/index.html');
     assert.ok(page.includes('href="../../' + playerStyle + '"'));
