@@ -1,11 +1,12 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
 import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=1';
+import {markHand} from './preview.js?v=1';
 import {createView} from './view.js?v=1';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
 const feed = $('feed'), action = $('action'), stage = $('stage');
-const buffer = document.createElement('canvas'), frames = videoFrames(feed, 'Рука');
+const preview = $('preview'), frames = videoFrames(feed, 'Рука');
 const wrist = new Wrist();
 const cameraGuide = $('guide').innerHTML;
 let camera = true, facing = 'environment', mirror, model, detector, view;
@@ -44,6 +45,8 @@ function stop() {
   frames.reset();
   for (const track of feed.srcObject?.getTracks() || []) track.stop();
   feed.srcObject = null;
+  preview.hidden = true;
+  preview.width = 0;
   resetGrip();
   wrist.center();
   power(false);
@@ -119,7 +122,6 @@ async function start() {
       const track = stream.getVideoTracks()[0];
       track.onended = () => { if (token === session) failure('Камера отключилась. Проверь подключение.'); };
       mirror = (track.getSettings().facingMode || facing) === 'user';
-      feed.style.transform = mirror ? 'scaleX(-1)' : '';
       $('message').textContent = 'Загружаем распознавание руки…';
       await feed.play();
       if (token !== session) return;
@@ -178,16 +180,21 @@ function move(next, now) {
 
 function scan(now) {
   const hand = frames.scan(now, () => {
-    cameraFrame(feed, buffer, mirror);
-    const aspect = buffer.width / buffer.height;
+    cameraFrame(feed, preview, mirror);
+    const aspect = preview.width / preview.height;
     if (cameraAspect !== aspect) {
       cameraAspect = aspect;
       resetGrip();
       wrist.center();
     }
-    const result = detector.detectForVideo(buffer, now);
+    // Annotate the exact frame that was measured, after inference. The next
+    // camera frame replaces every pixel, including marks from a lost hand.
+    const result = detector.detectForVideo(preview, now);
+    preview.hidden = false;
     if (!result) return;
-    return measure(result.landmarks[0],result.worldLandmarks?.[0],buffer.width,buffer.height);
+    const points = result.landmarks[0];
+    markHand(preview, points);
+    return measure(points,result.worldLandmarks?.[0],preview.width,preview.height);
   });
   if (hand) {
     lastHand = now;
@@ -202,7 +209,7 @@ function scan(now) {
     $('notice').hidden = true;
     const message = now-signalSince > 4500
       ? 'Покажи всю кисть при хорошем освещении' : 'Подними руку перед камерой';
-    if ($('tip').textContent !== message) $('tip').textContent = message;
+    if ($('signal').textContent !== message) $('signal').textContent = message;
   }
 }
 

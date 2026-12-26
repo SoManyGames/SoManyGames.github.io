@@ -4,6 +4,7 @@ import {Group, Vector3} from '../games/face-racing/vendor/three.module.min.js';
 import {cameraFrame, measure, relative, Wrist, pointerPose, rest} from '../games/neon-blade/wrist.js';
 import {positionGrip} from '../games/neon-blade/view.js';
 import {forge} from '../games/neon-blade/forge.js';
+import {markHand} from '../games/neon-blade/preview.js';
 
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-5, x+' != '+y);
 function sample({roll=0,pitch=0,twist=0,w=960,h=540,x=.5,y=.52,size=1}={}) {
@@ -30,6 +31,24 @@ test('Вся кисть попадает в анализ, отражается �
   cameraFrame(video,buffer,true);
   assert.deepEqual(transforms,[[1,0,0,1,0,0],[-1,0,0,1,720,0]]);
   assert.deepEqual(draws,[[0,0,720,405],[0,0,720,405]]);
+});
+
+test('Разметка 21 точки совпадает с кадром в обеих ориентациях без повторного отражения', () => {
+  const points = Array.from({length:21},(_,i) => ({x:.15+i*.02,y:.8-i*.01}));
+  for (const [width,height] of [[720,405],[405,720]]) {
+    const calls = [], dots = [];
+    const ctx = {
+      setTransform:(...args)=>calls.push(args),
+      beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, fill(){},
+      arc:(x,y)=>dots.push([x,y])
+    };
+    const canvas = {width,height,getContext:()=>ctx};
+    markHand(canvas,undefined);
+    assert.equal(dots.length,0);
+    markHand(canvas,points);
+    assert.deepEqual(calls,[[1,0,0,1,0,0]]);
+    assert.deepEqual(dots,points.map(p=>[p.x*width,p.y*height]));
+  }
 });
 
 test('Вращение кулака в обе стороны не зависит от пропорций кадра и положения пальцев', () => {
