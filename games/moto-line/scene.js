@@ -1,4 +1,4 @@
-import { axle, gateWidth, pen, projection, radius, spacing } from './ride.js?v=1';
+import { axle, gateWidth, pen, projection, radius, spacing } from './ride.js?v=2';
 import { paintBike } from './bike.js?v=1';
 import { polygon, valley } from './valley.js?v=1';
 

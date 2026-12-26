@@ -1,6 +1,7 @@
-import {Calibration,edge,faceScanner,laneAngles,smoothTilt} from '../head-control.js?v=1';
-import {battle,moveShip,speedTilt,step} from './battle.js?v=2';
-import {scene} from './view.js?v=2';
+import {Calibration,edge,laneAngles,smoothTilt,steering} from '../head-control.js?v=2';
+import {faceScanner,faceTracker,filterSetting,TiltFilter} from '../tracking.js?v=1';
+import {battle,moveShip,speedTilt,step} from './battle.js?v=3';
+import {scene} from './view.js?v=3';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).hidden=!visible;
@@ -18,6 +19,8 @@ const fmt=n=>n.toLocaleString('ru-RU');
 const stage=$('stage'),video=$('video'),camera=faceScanner(video);
 const view=scene($('space')),sound=arcadeAudio($('sound'));
 const calibration=new Calibration(),sensitivity=$('sensitivity');
+const filter=new TiltFilter(),adaptive=$('adaptive');
+filterSetting(adaptive,storage+'filter',()=>filter.reset());
 const dialogs=[$('settings'),$('how')];
 let game=battle(speedMode),state='menu',best=0;
 let stream,model,loader,session=0,lastSeen=0,zero=0,steer=0;
@@ -105,7 +108,7 @@ function menu(error){
  say('notice',error||'');
 }
 function align(){
- calibration.reset();lastSeen=0;steer=0;
+ calibration.reset();filter.reset();lastSeen=0;steer=0;
  $('calibration').value=0;
  screen('align','Смотри прямо','Помести лицо в центр кадра','Калибровка');
 }
@@ -120,8 +123,8 @@ async function start(){
  const current=session;
  screen('loading','Разреши камеру','Смотри прямо в объектив');
  try{
-  const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
-  loader??=import('../morgni/face-v1.js').then(m=>m.engine()).catch(()=>{loader=null;return null});
+  const request=navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720},frameRate:{ideal:60}},audio:false});
+  loader??=faceTracker().catch(()=>{loader=null;return null});
   const result=await request;
   if(current!==session){result.getTracks().forEach(track=>track.stop());return}
   stream=result;
@@ -143,6 +146,7 @@ function scan(now){
  const angle=camera.scan(model,now);
  if(angle!==undefined){
   const dt=Math.max(.008,Math.min(.15,(now-lastSeen)/1000));
+  if(angle===null||now-lastSeen>300)filter.reset();
   if(angle!==null)lastSeen=now;
   if(state==='align'){
    const result=calibration.measure(angle,now);
@@ -156,8 +160,9 @@ function scan(now){
    }
   }else if(angle!==null){
    if(state==='lost')begin(true);
-   steer=speedMode?speedTilt(steer,angle-zero,fullSpeedAngle(),dt)
-    :smoothTilt(steer,angle-zero,laneAngles[sensitivity.valueAsNumber-1],dt);
+   const tilt=angle-zero,degrees=laneAngles[sensitivity.valueAsNumber-1];
+   if(speedMode)steer=speedTilt(steer,tilt,fullSpeedAngle(),dt,adaptive.checked?filter:null);
+   else steer=adaptive.checked?steering(filter.sample(tilt,dt),degrees):smoothTilt(steer,tilt,degrees,dt);
   }else if(speedMode)steer=0;
  }
  if(!lastSeen||now-lastSeen>300){
@@ -209,7 +214,7 @@ function frame(now){
  frameId=requestAnimationFrame(frame);
  const dt=Math.min(.068,(now-lastFrame)/1000);lastFrame=now;
  if(document.hidden||dialogs.some(d=>d.open)||!['align','count','play','lost'].includes(state))return;
- try{scan(now)}catch{menu('Распознавание остановилось. Попробуй ещё раз.');return}
+ try{scan(now)}catch{loader=model=null;menu('Распознавание остановилось. Попробуй ещё раз.');return}
  if(state==='lost'||state==='align')return;
  if(state==='count'){
   moveShip(game,dt,steer);

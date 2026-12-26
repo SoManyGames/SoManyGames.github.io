@@ -1,3 +1,5 @@
+import { TiltFilter, videoFrames } from '../tracking.js?v=1';
+
 // Face Landmarker scales depth like x. The forehead moves away from the
 // camera when the chin rises. Use the projected length to cancel side roll.
 const forehead = [109, 10, 338], jaw = [148, 152, 377];
@@ -19,18 +21,22 @@ export function pitch(points, width, height) {
   return Math.atan2(z * width, Math.hypot(x * width, y * height)) * 180 / Math.PI;
 }
 
-export function pitchCamera(video) {
-  let frame = -1, last = 0, filtered = null;
+export function pitchCamera(video, adaptive = () => true) {
+  const frames = videoFrames(video, 'Кивок'), filter = new TiltFilter();
+  let last = -Infinity, filtered = null;
   return {
-    reset() { frame = -1; filtered = null },
+    reset() { frames.reset(); filter.reset(); last = -Infinity; filtered = null },
     scan(model, now) {
-      if (video.readyState < 2 || video.currentTime === frame || now - last < 32) return;
-      frame = video.currentTime;
-      const points = model.detectForVideo(video, now).faceLandmarks[0];
-      const angle = pitch(points, video.videoWidth, video.videoHeight);
-      if (angle === null || filtered === null || now - last > 300) filtered = angle;
-      else filtered += (angle - filtered) * (1 - Math.exp(-(now-last)/65));
+      const result = frames.scan(now, () => model.detectForVideo(video, now));
+      if (!result) return;
+      const angle = pitch(result.faceLandmarks[0], video.videoWidth, video.videoHeight);
+      const dt = now - last;
       last = now;
+      if (angle === null || dt > 300) { filter.reset(); filtered = null }
+      if (angle === null) return null;
+      if (adaptive()) return filter.sample(angle, Math.max(.008, Math.min(.15, dt / 1000)));
+      if (filtered === null) filtered = angle;
+      else filtered += (angle - filtered) * (1 - Math.exp(-dt/65));
       return filtered;
     }
   };

@@ -1,19 +1,20 @@
+import { faceTracker, videoFrames } from '../tracking.js?v=1';
 import { coats, kitten } from './kitten.js?v=1';
 import { paintMenu } from './sky.js?v=1';
-import { measure, Motion, Round, tasks } from './motion.js?v=1';
+import { measure, Motion, Round, tasks } from './motion.js?v=2';
 
 const $ = id => document.getElementById(id);
 const stage = $('stage'), video = $('video'), mirror = $('mirror');
 const intro = $('intro'), hero = $('hero'), sky = $('sky');
 const help = document.querySelector('dialog');
-const motion = new Motion();
+const motion = new Motion(), frames = videoFrames(video, 'Мимика');
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const surface = mirror.getContext('2d', {alpha:false});
 const backdrop = $('backdrop').getContext('2d',{alpha:false});
 const source = document.createElement('canvas').getContext('2d', {alpha:false});
 const small = document.createElement('canvas').getContext('2d', {alpha:false});
 let coat = 0, round = null, stream, loader, model, session = 0;
-let frame, lastFrame = 0, lastVideo = -1, lastSeen = -Infinity;
+let frame, lastFrame = 0, lastSeen = -Infinity;
 
 function resize() {
   const box = stage.getBoundingClientRect();
@@ -26,14 +27,12 @@ function resize() {
   mirror.width = Math.min(sky.width, Math.round(sky.height * 1.9));
   mirror.height = Math.min(sky.height, Math.round(sky.width * 1.6));
   paintMenu(sky,hero,coat,0,true);
-  lastVideo = -1;
   $('photo').disabled = true;
 }
 
 function choose(index) {
   coat = index;
   [...$('coats').children].forEach((el,i) => el.setAttribute('aria-pressed',String(i===index)));
-  lastVideo = -1;
 }
 
 coats.forEach(({name},i) => {
@@ -82,7 +81,7 @@ function menu(message = '') {
   stopTracks(stream);
   stream = null;
   video.srcObject = null;
-  lastVideo = -1;
+  frames.reset();
   lastSeen = -Infinity;
   motion.reset();
   round = null;
@@ -111,9 +110,9 @@ async function start() {
   $('notice').textContent = 'Разреши доступ к камере';
   try {
     const request = navigator.mediaDevices.getUserMedia({
-      video:{ facingMode:'user', width:{ideal:1280}, height:{ideal:960} }, audio:false
+      video:{ facingMode:'user', width:{ideal:1280}, height:{ideal:960}, frameRate:{ideal:60} }, audio:false
     });
-    loader ??= import('../morgni/face-v1.js').then(m => m.engine()).catch(() => { loader = null; return null; });
+    loader ??= faceTracker({expressions:true}).catch(() => { loader = null; return null; });
     const feed = await request;
     if (session !== id) return stopTracks(feed);
     stream = feed;
@@ -139,9 +138,7 @@ async function start() {
 }
 
 // Keep the mirrored pixels and mask on the same captured frame, even during a fast turn.
-function scan(now) {
-  if (video.readyState < 2 || lastVideo === video.currentTime) return;
-  lastVideo = video.currentTime;
+function capture(now) {
   const w = video.videoWidth, h = video.videoHeight;
   const k = Math.min(1,640 / Math.max(w,h));
   if (source.canvas.width !== w || source.canvas.height !== h) {
@@ -155,7 +152,13 @@ function scan(now) {
   source.drawImage(video,0,0,w,h);
   source.resetTransform();
   small.drawImage(source.canvas,0,0,small.canvas.width,small.canvas.height);
-  const pose = measure(model.detectForVideo(small.canvas,now),w,h);
+  return model.detectForVideo(small.canvas,now);
+}
+function scan(now) {
+  const result = frames.scan(now, () => capture(now));
+  if (!result) return;
+  const {width:w, height:h} = source.canvas;
+  const pose = measure(result,w,h);
   if (pose) {
     const p = motion.update(pose,now);
     lastSeen = now;
@@ -193,9 +196,9 @@ function scan(now) {
 
 function tick(now) {
   frame = requestAnimationFrame(tick);
-  if (now - lastFrame < 26) return;
-  lastFrame = now;
   if (stage.dataset.state !== 'live') {
+    if (now - lastFrame < 26) return;
+    lastFrame = now;
     if (!still.matches) paintMenu(sky,hero,coat,now/1000,false);
     return;
   }
@@ -203,6 +206,7 @@ function tick(now) {
     scan(now);
   } catch (e) {
     console.error(e);
+    loader = model = null;
     menu('Не удалось распознать лицо. Попробуй ещё раз.');
   }
 }

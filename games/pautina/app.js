@@ -1,15 +1,17 @@
 import {classify,Trigger} from './gesture.js';
-import {Surface,makeTracker} from './vision.js';
+import {Surface,makeTracker} from './vision.js?v=3';
+import {PointFilter,videoFrames} from '../tracking.js?v=1';
 import {room} from './wall.js';
 import {sight,createShot,drawShot} from './web.js';
 const el=id=>document.getElementById(id);
 const feed=el('feed'),wall=el('wall'),fx=el('fx'),ctx=fx.getContext('2d'),arm=el('arm');
+const frames=videoFrames(feed,'Рука'),wristFilter=new PointFilter(),aimFilter=new PointFilter();
 const trigger=new Trigger(),surface=new Surface();
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const touch=matchMedia('(pointer:coarse)').matches;
 let w,h,u,targets=[],pivot,armSize,now=performance.now(),shots=[],total=0;
 let hand={x:0,y:0},aim={x:0,y:0},pointer=null,lastMove=0,held=null,auto=true,releaseDemo=Infinity;
-let busy=false,live=false,front=!touch,stream=null,tracker=null,videoTime=-1,lastDetect=0,lastTrack=-1e6;
+let busy=false,live=false,front=!touch,stream=null,tracker=null,lastTrack=-1e6;
 let lastSurface=-1e6,notifyTimer=0,camId='',handPose=null,tracked=false;
 const demoTitle='Согни два пальца',demoBody='Средний и безымянный. Указательный и мизинец выпрями.';
 function tell(txt,ms=4500){
@@ -81,6 +83,7 @@ window.addEventListener('keydown',e=>{
 });
 el('clear').onclick=()=>{clear();tell('',0)};
 function stopStream(){
+ frames.reset();wristFilter.reset();aimFilter.reset();
  if(stream)stream.getTracks().forEach(t=>t.stop());
  stream=null;feed.srcObject=null;camId='';
 }
@@ -114,7 +117,7 @@ async function start(flip=false){
   stopStream();
   let active=await navigator.mediaDevices.getUserMedia({video:{
    ...(id?{deviceId:{exact:id}}:{facingMode:{ideal:desired?'user':'environment'}}),
-   width:{ideal:960},height:{ideal:720},frameRate:{ideal:30,max:60}},audio:false});
+   width:{ideal:960},height:{ideal:720},frameRate:{ideal:60}},audio:false});
   if(mark!==token||document.hidden){active.getTracks().forEach(t=>t.stop());tell('');return}
   stream=active;
   const track=stream.getVideoTracks()[0],settings=track.getSettings();
@@ -127,7 +130,7 @@ async function start(flip=false){
   if(!tracker)tracker=await makeTracker();
   if(mark!==token||document.hidden){if(mark===token)stop();return}
   live=true;document.body.classList.add('live');
-  videoTime=-1;lastTrack=-1e6;lastSurface=-1e6;
+  lastTrack=-1e6;lastSurface=-1e6;
   setup();tell('');
  }catch(e){
    console.error(e);
@@ -158,11 +161,9 @@ function trackHand(result,t){
  if(from.x<0||from.x>w||from.y<0||from.y>h||length<10){trackHand({landmarks:[]},t);return}
  const reach=clamp(length*2.7,u*.27,u*.58);
  const target={x:clamp(from.x+reach*dx/length,26,w-26),y:clamp(from.y+reach*dy/length,30,h-34)};
- const smooth=(pt,goal,lambda)=>{
-   const f=tracked?1-Math.exp(-(t-lastTrack)/lambda):1;
-   return {x:pt.x+(goal.x-pt.x)*f,y:pt.y+(goal.y-pt.y)*f};
- };
- hand=smooth(hand,from,23);aim=smooth(aim,target,57);
+ if(!tracked){wristFilter.reset();aimFilter.reset()}
+ hand=wristFilter.sample(from,t,u);
+ aim=aimFilter.sample(target,t,u);
  lastTrack=t;tracked=true;
  const pose=classify(result.worldLandmarks?.[0]||p);
  const event=trigger.step(pose,t);
@@ -171,18 +172,18 @@ function trackHand(result,t){
  showPose(pose);
 }
 function updateCamera(t){
- if(feed.readyState<2||feed.videoWidth===0||videoTime===feed.currentTime||t-lastDetect<30)return;
- lastDetect=t;videoTime=feed.currentTime;
+ const result=frames.scan(t,()=>tracker.detectForVideo(feed,t));
+ if(!result)return;
  if(t-lastSurface>=55){
   surface.sample(feed,w,h,front);lastSurface=t;
   for(let shot of shots)surface.move(shot.anchor);
  }
- trackHand(tracker.detectForVideo(feed,t),t);
+ trackHand(result,t);
 }
 function frame(t){
  now=t;
  if(live){
-  try{updateCamera(t)}catch(e){console.error(e);stop('Ошибка распознавания. Попробуй включить камеру ещё раз.')}
+  try{updateCamera(t)}catch(e){tracker=null;console.error(e);stop('Ошибка распознавания. Попробуй включить камеру ещё раз.')}
  }else{
    if(t>releaseDemo){cut(t);releaseDemo=Infinity}
    aim=pointer||targets[0];

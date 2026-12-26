@@ -1,7 +1,7 @@
-import {Calibration,drive,edge,points,race} from './endless.js?v=tilt1';
-import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt2';
-import {laneAngles,smoothTilt,steering} from '../head-control.js?v=1';
-import {makeTracker,racingScanner,TiltFilter} from './tracking.js?v=2';
+import {Calibration,drive,edge,points,race} from './endless.js?v=tilt2';
+import {driveWheel,wheelAngles,wheelInput} from './wheel.js?v=tilt3';
+import {laneAngles,smoothTilt,steering} from '../head-control.js?v=2';
+import {makeTracker,faceScanner,TiltFilter,filterSetting} from '../tracking.js?v=1';
 const $=id=>document.getElementById(id);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(x,hi));
 const params=new URLSearchParams(window.frameElement?parent.location.search:location.search);
@@ -10,7 +10,7 @@ const storage=wheelMode?'smg-face-racing-wheel':'smg-face-racing';
 const key=storage+'-best';
 const scene=makeScene($('road'),wheelMode),sound=arcadeAudio($('sound'));
 const calibration=new Calibration();
-const video=$('video'),camera=racingScanner(video),filter=new TiltFilter();
+const video=$('video'),camera=faceScanner(video,null),filter=new TiltFilter();
 let state='menu',stream=null,model,loader,token=0,painted=false,best=0;
 let lastFrame=0,lastSeen=0,lastTick=0,zero=0,steer=0;
 let countdown=0,shown=-1,noticeTimer,fromPause=false;
@@ -23,13 +23,7 @@ if(wheelMode){
 try{best=Number(localStorage.getItem(key))||0}catch{}
 const settings=$('settings'),sensitivity=$('sensitivity');
 const adaptive=$('adaptive'),filterKey=storage+'-filter';
-try{adaptive.checked=localStorage.getItem(filterKey)!=='classic'}catch{}
-const variant=params.get('filter');
-if(variant==='classic'||variant==='adaptive')adaptive.checked=variant==='adaptive';
-adaptive.onchange=()=>{
- filter.reset();
- try{localStorage.setItem(filterKey,adaptive.checked?'adaptive':'classic')}catch{}
-};
+filterSetting(adaptive,filterKey,()=>filter.reset());
 const sensitivityKey=storage+'-sensitivity';
 const angles=wheelMode?wheelAngles:laneAngles;
 try{

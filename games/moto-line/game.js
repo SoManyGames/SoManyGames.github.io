@@ -1,7 +1,8 @@
-import { Calibration, faceScanner, laneAngles, edge } from '../head-control.js?v=1';
-import { ride, advance, step, inclination } from './ride.js?v=1';
-import { scene } from './scene.js?v=1';
-import { pitchAngles, pitchCamera, PitchCalibration, pitchInput } from './pitch.js?v=1';
+import { Calibration, laneAngles, edge } from '../head-control.js?v=2';
+import { faceScanner, faceTracker, filterSetting, TiltFilter } from '../tracking.js?v=1';
+import { ride, advance, step, inclination } from './ride.js?v=2';
+import { scene } from './scene.js?v=2';
+import { pitchAngles, pitchCamera, PitchCalibration, pitchInput } from './pitch.js?v=2';
 
 const $ = id => document.getElementById(id);
 const show = (id, visible) => $(id).hidden = !visible;
@@ -12,9 +13,10 @@ const stage = $('stage'), video = $('video'), view = scene($('valley'));
 const nod = window.frameElement?.dataset.variant === 'v2';
 const storage = nod ? 'smg-moto-line-v2-' : 'smg-moto-line-';
 const audio = arcadeAudio($('sound'));
-const camera = nod ? pitchCamera(video) : faceScanner(video);
+const adaptive = $('adaptive'), filter = new TiltFilter();
+const camera = nod ? pitchCamera(video, () => adaptive.checked) : faceScanner(video);
+filterSetting(adaptive, storage + 'filter', () => { filter.reset(); camera.reset(); });
 const calibration = nod ? new PitchCalibration() : new Calibration();
-const slope = nod ? pitchInput : inclination;
 if (nod) {
   stage.classList.add('pitch');
   document.querySelector('.game-title').textContent = window.frameElement.title;
@@ -143,6 +145,7 @@ function begin(seconds) {
 }
 function align() {
   calibration.reset();
+  filter.reset();
   seen = 0;
   $('holder').append(video);
   $('calibration').value = 0;
@@ -165,7 +168,7 @@ async function start(withoutCamera) {
   mode('loading', 'Разреши камеру', 'Она нужна для управления наклонами головы');
   try {
     const media = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: 'user', width: { ideal: nod ? 640 : 960 }, height: { ideal: nod ? 480 : 720 } }
+      audio: false, video: { facingMode: 'user', width: { ideal: nod ? 640 : 960 }, height: { ideal: nod ? 480 : 720 }, frameRate: { ideal: 60 } }
     });
     if (session !== current) { media.getTracks().forEach(track => track.stop()); return }
     stream = media;
@@ -177,7 +180,7 @@ async function start(withoutCamera) {
     if (current !== session) return;
     say('title', 'Настраиваем камеру');
     say('subtitle', 'Загружаем распознавание наклонов');
-    loader ??= import('../morgni/face-v1.js').then(m => m.engine()).catch(() => { loader = null; return null });
+    loader ??= faceTracker({pose: !nod}).catch(() => { loader = null; return null });
     model = await loader;
     if (current !== session) return;
     if (!model) return failed('Не загрузилась модель. Попробуй ещё раз.');
@@ -190,6 +193,8 @@ async function start(withoutCamera) {
 
 function scan(now) {
   const angle = camera.scan(model, now);
+  const dt = Math.max(.008, Math.min(.15, (now - seen) / 1000));
+  if (angle === null || now - seen > 300) filter.reset();
   if (angle != null) seen = now;
   const missing = now - seen > 350;
   if (state === 'align') {
@@ -206,7 +211,9 @@ function scan(now) {
   } else if (missing) {
     if (state !== 'lost') mode('lost', 'Лицо вне кадра', 'Вернись в кадр, чтобы продолжить');
   } else if (angle !== undefined) {
-    steer = angle === null ? 0 : slope(angle - zero, fullTilt());
+    const delta = angle === null ? 0 : angle - zero;
+    steer = nod ? pitchInput(delta, fullTilt()) :
+      inclination(delta, fullTilt(), adaptive.checked ? filter : null, dt);
     if (state === 'lost' && angle !== null) begin(2);
   }
 }
@@ -240,7 +247,7 @@ function frame(now) {
   }
   if (!['count','play','align','lost'].includes(state)) return;
   if (!manual) {
-    try { scan(now) } catch { failed('Распознавание прервалось. Попробуй ещё раз.'); return }
+    try { scan(now) } catch { loader = model = null; failed('Распознавание прервалось. Попробуй ещё раз.'); return }
   }
   if (state === 'count') {
     const before = Math.ceil(count);

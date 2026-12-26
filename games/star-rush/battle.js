@@ -1,4 +1,4 @@
-import {edge,follow} from '../head-control.js?v=1';
+import {edge,follow} from '../head-control.js?v=2';
 
 // X uses Face Racing steering units. Y is a fraction of the field below the HUD.
 export const shipY=.88;
@@ -7,9 +7,11 @@ const {sin,cos,abs}=Math;
 
 // V2 measures steering as a fraction of top speed. A full tilt crosses the field in one second.
 const deadZone=1.5;
-export function speedTilt(previous,angle,fullAngle,dt){
+export function speedTilt(previous,angle,fullAngle,dt,filter){
+ if(filter)angle=filter.direction(angle,dt,deadZone);
  if(abs(angle)<=deadZone)return 0;
  const target=Math.sign(angle)*Math.min(1,(abs(angle)-deadZone)/(fullAngle-deadZone));
+ if(filter)return target;
  if(previous*target<0)previous=0;
  return previous+(target-previous)*(1-Math.exp(-dt*20));
 }

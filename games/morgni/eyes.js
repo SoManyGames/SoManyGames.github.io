@@ -74,7 +74,12 @@ class BlinkTracker{
   }
   if(opened){
    this.count++;if(this.count>=2)this.armed=true;
-   if(this.count>5)this.base=this.base.map((b,i)=>b+.042*(v[i]-b));
+   if(this.count>5){
+    // Adapt the open-eye baseline at the same rate on 30 and 60 Hz cameras.
+    const weight=1-Math.pow(1-.042,Math.min(100,t-this.lastBaseline)*.03);
+    this.base=this.base.map((b,i)=>b+weight*(v[i]-b));
+   }
+   this.lastBaseline=t;
   }else this.count=0;
   // A blink between drops is consumed, never carried into the next drop.
   const ready=this.armed && active && t-this.last>350;
@@ -91,18 +96,22 @@ function calibrate(){
  $('meter').hidden=false;meter(0);$('status').textContent='Настраиваю камеру';
  message('Посмотри в камеру');
 }
-function snapshotAt(pts){
+function snapshotAt(pts,angle){
  const shot=newCtx(vid.videoWidth,vid.videoHeight);
  shot.translate(vid.videoWidth,0);shot.scale(-1,1);shot.drawImage(vid,0,0);
- return snapshot(shot.canvas,pts)
+ return snapshot(shot.canvas,pts,angle)
 }
-function analyze(t){
- if(!model||!stream||vid.readyState<2||t-lastDetect<23||vid.currentTime===lastVideo)return;
- lastVideo=vid.currentTime;lastDetect=t;
+function captureEyes(t){
  const w=vid.videoWidth,h=vid.videoHeight,factor=Math.min(1,960/Math.max(w,h)),sw=Math.round(factor*w),sh=Math.round(factor*h);
  if(feed.canvas.width!==sw||feed.canvas.height!==sh){feed.canvas.width=sw;feed.canvas.height=sh}
  feed.setTransform(-1,0,0,1,sw,0);feed.drawImage(vid,0,0,sw,sh);feed.resetTransform();
- const res=model.detectForVideo(feed.canvas,t),pts=res.faceLandmarks[0];
+ return model.detectForVideo(feed.canvas,t);
+}
+function analyze(t){
+ if(!model||!stream)return;
+ const res=frames.scan(t,()=>captureEyes(t));
+ if(!res)return;
+ const pts=res.faceLandmarks[0],sw=feed.canvas.width,sh=feed.canvas.height;
  const valid=pts && Math.abs(pts[454].x-pts[234].x)*sw>Math.min(sw,sh)*.2 && [10,152,234,454].every(i=>pts[i].x>.01&&pts[i].x<.99&&pts[i].y>.005&&pts[i].y<.995);
  if(mode==='selfie'){
   const ratio=Math.max(W/sw,H/sh),dw=sw*ratio,dh=sh*ratio;
@@ -118,7 +127,8 @@ function analyze(t){
  const reading=signals(res,sw,sh),ev=tracker.update(reading,t,active);meter(tracker.power);
  if(mode==='selfie'){
   if(ev==='sample'){
-   savedShot=snapshotAt(pts);
+   const roll=headRoll(res,sw,sh);
+   savedShot=snapshotAt(pts,roll===null?undefined:roll*Math.PI/180);
    $('flash').animate([{opacity:.85},{opacity:0}],{duration:245});
   }
   if(ev==='ready'){round(savedShot);savedShot=null;return}

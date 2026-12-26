@@ -46,28 +46,5 @@ export class Calibration{
  }
 }
 
-// Both measurements use the mirrored frame. The line between the outer eye corners
-// cancels head translation; the measured neutral roll also accommodates a tilted phone.
-export function roll(p,w,h){
- if(!p||!p[263]||!p[33])return null;
- const a=p[33],b=p[263],dx=(b.x-a.x)*w,dy=(b.y-a.y)*h;
- if(dx<Math.min(w,h)*.093||[a,b].some(q=>q.x<.01||q.x>.99||q.y<.01||q.y>.99))return null;
- return Math.atan2(dy,dx)*180/Math.PI;
-}
-// An undefined sample means the camera has not produced a new frame yet.
-export function faceScanner(video){
- const camera=document.createElement('canvas'),feed=camera.getContext('2d',{alpha:false});
- let lastVideo=-1,lastScan=0;
- return {
-  reset(){lastVideo=-1;feed.clearRect(0,0,camera.width,camera.height)},
-  scan(model,now){
-   if(video.readyState<2||video.currentTime===lastVideo||now-lastScan<32)return;
-   lastVideo=video.currentTime;lastScan=now;
-   const k=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));
-   const w=Math.round(video.videoWidth*k),h=Math.round(video.videoHeight*k);
-   if(camera.width!==w||camera.height!==h){camera.width=w;camera.height=h}
-   feed.setTransform(-1,0,0,1,w,0);feed.drawImage(video,0,0,w,h);
-   return roll(model.detectForVideo(camera,now).faceLandmarks[0],w,h);
-  }
- };
-}
+// Also used by cached versions of Star Rush and Moto Line.
+export {roll,faceScanner} from './tracking.js?v=1';

@@ -1,8 +1,8 @@
 import {distanceAt,speedAt,updateTraffic} from './traffic.js?v=flow1';
 export {speedAt,pilot} from './traffic.js?v=flow1';
 
-import {follow} from '../head-control.js?v=1';
-export {Calibration,edge,steering} from '../head-control.js?v=1';
+import {follow} from '../head-control.js?v=2';
+export {Calibration,edge,steering} from '../head-control.js?v=2';
 
 export function race(menu=false,random=Math.random){
  const game={time:0,traffic:[],bolts:[],distance:0,speed:0,x:0,turn:0,energy:0,closePasses:0,

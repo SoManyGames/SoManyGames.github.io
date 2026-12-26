@@ -87,6 +87,8 @@ dialog p{text-align:left}
 dialog button{width:100%;margin:12px auto 6px}
 label{display:flex;justify-content:space-between;margin:24px 0 14px}
 input{width:100%;accent-color:#5ceafe}
+.check{justify-content:flex-start;align-items:center;text-align:left;gap:10px;cursor:pointer}
+#adaptive{width:19px;height:19px;margin:0;flex-shrink:0}
 @container (max-aspect-ratio: 11/10){
  #intro{align-items:flex-end;justify-content:center;background:#03031e}
  .art{width:100%;height:60%;top:0;right:0;transform:none;background-position:41% center;

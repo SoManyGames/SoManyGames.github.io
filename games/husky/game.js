@@ -2,7 +2,7 @@ import * as T from '../face-racing/vendor/three.module.min.js';
 import { makeHusky } from './husky.js';
 import { drawStage } from './stage.js?v=bar1';
 import { makeTable } from './table.js';
-import { makeCamera } from './camera.js?v=bar1';
+import { makeCamera } from './camera.js?v=bar2';
 
 const $ = id => document.getElementById(id);
 const game = $('game'), touch = $('touch'), tip = $('tip');

@@ -1,3 +1,4 @@
+import {withFallback} from '../tracking.js?v=1';
 import {HandLandmarker} from './lib/mediapipe.js';
 
 function bytes(id) {
@@ -5,7 +6,10 @@ function bytes(id) {
  for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);
  return a;
 }
-export async function makeTracker(numHands=1){
+export function makeTracker(numHands=1){
+ return withFallback(delegate=>openHands(numHands,delegate));
+}
+async function openHands(numHands,delegate){
  const embedded=!!document.getElementById('loader');
  const url=(id,type,file)=>embedded?URL.createObjectURL(new Blob([bytes(id)],{type})):new URL('lib/'+file,import.meta.url).href;
  const wasmLoaderPath=url('loader','text/javascript','vision_wasm_internal.js');
@@ -13,7 +17,7 @@ export async function makeTracker(numHands=1){
  const baseOptions=embedded?{modelAssetBuffer:bytes('model')}:{modelAssetPath:new URL('lib/hand_landmarker.task',import.meta.url).href};
  try{
   return await HandLandmarker.createFromOptions({wasmLoaderPath,wasmBinaryPath},{
-    baseOptions:{...baseOptions,delegate:'CPU'},
+    baseOptions:{...baseOptions,delegate},
     numHands,runningMode:'VIDEO',minHandDetectionConfidence:.46,
     minTrackingConfidence:.45,minHandPresenceConfidence:.46
   });

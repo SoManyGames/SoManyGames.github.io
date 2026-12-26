@@ -6,7 +6,7 @@
   <title>Moto Line · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -72,6 +72,7 @@
   <label for="sensitivity">Наклон головы <b id="level"></b></label>
   <input type="range" min="1" max="10" value="5" id="sensitivity" aria-describedby="hint">
   <p id="hint"></p>
+  <label class="check"><input id="adaptive" type="checkbox" checked> Адаптивное сглаживание</label>
   <label class="check"><input id="reverse" type="checkbox"> Поменять направления местами</label>
   <button class="primary" id="apply">Готово</button>
 </dialog>
@@ -87,6 +88,6 @@
 <script src="../../games.js?v=12"></script>
 <script src="../nav.js?v=play1"></script>
 <script src="../arcade-audio.js?v=3"></script>
-<script type="module" src="game.js?v=2"></script>
+<script type="module" src="game.js?v=3"></script>
 </body>
 </html>

@@ -4,9 +4,11 @@ export const radius = .34, axle = .72, extension = .39, gateWidth = 1.65;
 const gravity = 9.81, spring = 52, travel = .255, inertia = .46, maxSlope = .62;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
-export function inclination(angle, fullTilt) {
+export function inclination(angle, fullTilt, filter, dt) {
   // Leave a small dead zone for face landmark noise at rest.
-  const fraction = clamp((Math.abs(angle) - 1) / (fullTilt - 1), 0, 1);
+  const neutral = 1;
+  if (filter) angle = filter.direction(angle, dt, neutral);
+  const fraction = clamp((Math.abs(angle) - neutral) / (fullTilt - neutral), 0, 1);
   return fraction ? Math.sign(angle) * fraction : 0;
 }
 

@@ -1,3 +1,5 @@
+import { headRoll, TiltFilter } from '../tracking.js?v=1';
+
 const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
 const range = (x, min, max) => clamp((x - min) / (max - min));
 
@@ -14,7 +16,8 @@ export function measure(result, w, h) {
     .map(c => [c.categoryName, c.score]));
   const score = name => scores[name] || 0;
   const avg = key => (score(key+'Right') + score(key+'Left')) / 2;
-  const angle = Math.atan2(dy(33,263), dx(33,263));
+  const roll = headRoll(result,w,h);
+  const angle = roll === null ? Math.atan2(dy(33,263), dx(33,263)) : roll * Math.PI / 180;
   const across = (a,b) => dx(a,b) * Math.cos(angle) + dy(a,b) * Math.sin(angle);
   const height = dist(10,152);
   const width = Math.hypot(dist(234,454), (p[454].z - p[234].z) * w);
@@ -52,27 +55,33 @@ export function measure(result, w, h) {
 }
 
 export class Motion {
+  angle = new TiltFilter();
   reset() {
     this.pose = null;
+    this.angle.reset();
     this.hold = {};
   }
   constructor() { this.reset(); }
   update(sample, now) {
     const prev = this.pose;
-    const dt = now - this.time;
+    const dt = now - (this.time ?? now);
     this.time = now;
     if (!prev || dt > 180) this.reset();
     const pose = { ...sample };
     for (const key of Object.keys(pose)) {
-      if (key.startsWith('blink')) {
+      if (key === 'angle') {
+        const base = this.pose?.angle ?? sample.angle;
+        const delta = sample.angle - base;
+        const unwrapped = base + Math.atan2(Math.sin(delta),Math.cos(delta));
+        pose.angle = this.angle.sample(unwrapped*180/Math.PI, Math.max(.008,dt/1000)) * Math.PI/180;
+      } else if (key.startsWith('blink')) {
         // Preserve even a one-frame blink on a slow camera.
         if (sample[key] > .82) this.hold[key] = now + 65;
         if (this.hold[key] > now) pose[key] = 1;
       } else if (this.pose) {
         const tau = key === 'size' ? 65 : key === 'x' || key === 'y' ? 16 : 33;
         const delta = sample[key] - prev[key];
-        const diff = key === 'angle' ? Math.atan2(Math.sin(delta), Math.cos(delta)) : delta;
-        pose[key] = prev[key] + diff * (1 - Math.exp(-dt / tau));
+        pose[key] = prev[key] + delta * (1 - Math.exp(-dt / tau));
       }
     }
     return this.pose = pose;

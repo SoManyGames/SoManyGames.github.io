@@ -1,4 +1,4 @@
-import {edge} from '../head-control.js?v=1';
+import {edge} from '../head-control.js?v=2';
 import {shipY} from './battle.js?v=2';
 import {sprites} from './sprites.js?v=1';
 

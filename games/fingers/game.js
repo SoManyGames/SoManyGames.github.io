@@ -1,5 +1,5 @@
 import { Gesture, MAX_ANSWER, TOTAL, levels, nextLevelIndex, points, questions } from './round.js?v=8';
-import { startCamera, stopCamera } from './camera.js?v=9';
+import { startCamera, stopCamera } from './camera.js?v=10';
 import { VoiceInput } from './voice.js?v=3';
 import { cue, soundtrack } from './sound.js?v=8';
 import { celebrate, clearCelebration, showVictory } from './victory.js?v=8';

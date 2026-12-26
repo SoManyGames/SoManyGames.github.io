@@ -1,6 +1,8 @@
+import { videoFrames } from '../tracking.js?v=1';
 import { raisedTips } from './round.js?v=8';
 
 const feed = document.getElementById('feed');
+const frames = videoFrames(feed, 'Рука');
 const marks = document.getElementById('marks');
 const ctx = marks.getContext('2d');
 let tracker, stream, frame, session = 0;
@@ -8,6 +10,7 @@ let tracker, stream, frame, session = 0;
 export function stopCamera() {
   session++;
   cancelAnimationFrame(frame);
+  frames.reset();
   stream?.getTracks().forEach(track => track.stop());
   stream = null;
   feed.srcObject = null;
@@ -68,7 +71,7 @@ export async function startCamera(ready, onCount, fail) {
   }
   try {
     const active = await navigator.mediaDevices.getUserMedia({
-      audio: false, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }
+      audio: false, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }
     });
     if (session !== token) {
       active.getTracks().forEach(track => track.stop());
@@ -81,26 +84,22 @@ export async function startCamera(ready, onCount, fail) {
     feed.srcObject = stream;
     await feed.play();
     if (session !== token) return;
-    tracker ??= import('../pautina/vision.js?v=2').then(module => module.makeTracker(1))
+    tracker ??= import('../pautina/vision.js?v=3').then(module => module.makeTracker(1))
       .catch(error => { tracker = null; throw error; });
     const detector = await tracker;
     if (session !== token) return;
     ready();
-    let last = -Infinity, time = -1;
     function detect(t) {
       if (session !== token) return;
-      if (feed.readyState >= 2 && feed.currentTime !== time && t - last >= 30) {
-        time = feed.currentTime;
-        last = t;
-        try {
-          const result = detector.detectForVideo(feed, t);
-          onCount(drawHand(result), t);
-        } catch {
-          fail('Не удалось распознать руки. Попробуй снова или выбери «Играть без камеры» в меню «?».');
-          return;
-        }
+      try {
+        const result = frames.scan(t, () => detector.detectForVideo(feed, t));
+        if (result) onCount(drawHand(result), t);
+      } catch {
+        tracker = null;
+        fail('Не удалось распознать руки. Попробуй снова или выбери «Играть без камеры» в меню «?».');
+        return;
       }
-      frame = requestAnimationFrame(detect);
+      if (session === token) frame = requestAnimationFrame(detect);
     }
     frame = requestAnimationFrame(detect);
   } catch (error) {
