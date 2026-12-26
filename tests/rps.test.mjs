@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Match, outcome, readHand } from '../games/rps/match.js';
+import { Match, outcome, readHand, handDots, beatMs, revealMs, roundResultMs, matchResultMs } from '../games/rps/match.js';
 
 function pose(extended, mirror = 1) {
   const point = (x, y, z = 0) => ({x: x * mirror, y, z});
@@ -26,6 +26,15 @@ test('Жест зависит от конкретных пальцев и раб
   assert.equal(readHand(), null);
 });
 
+test('Одна точка на кулаке, три на ножницах, шесть на ладони', () => {
+  const points = pose([0, 1, 2, 3]);
+  const palm = {x: 0, y: 8 / 3};
+  assert.deepEqual(handDots(points, 'rock'), [palm]);
+  assert.deepEqual(handDots(points, 'scissors'), [palm, points[8], points[12]]);
+  assert.deepEqual(handDots(points, 'paper'), [palm, points[4], points[8], points[12], points[16], points[20]]);
+  assert.deepEqual(handDots(undefined, null), []);
+});
+
 test('Все девять сочетаний жестов', () => {
   for (const [a, b] of [['paper','rock'], ['rock','scissors'], ['scissors','paper']]) {
     assert.equal(outcome(a, b), 'win');
@@ -37,29 +46,46 @@ test('Все девять сочетаний жестов', () => {
 function count(match, now = 0) {
   match.step(now, 'rock');
   match.step(now + 250, 'rock');
+  assert.equal(match.phase, 'waiting');
+  match.step(now + 500, 'rock');
   assert.equal(match.beat, 1);
   const choice = match.choice;
   assert.ok(['rock', 'paper', 'scissors'].includes(choice));
-  match.step(now + 1020, 'rock');
+  match.step(now + 500 + beatMs - 1, 'rock');
+  assert.equal(match.beat, 1);
+  match.step(now + 500 + beatMs, 'rock');
   assert.equal(match.beat, 2);
-  match.step(now + 1790, 'rock');
+  match.step(now + 500 + 2 * beatMs, 'rock');
   assert.equal(match.beat, 3);
   assert.equal(match.choice, choice);
-  return now + 1790;
+  return now + 500 + 2 * beatMs;
 }
+
+test('У игрока есть время на реакцию, чтение итогов и смену соперника', () => {
+  assert.equal(beatMs, 1300);
+  assert.equal(revealMs + roundResultMs, 4000);
+  assert.equal(matchResultMs, 6000);
+  const match = new Match();
+  const t = count(match);
+  for (let i = 0; i <= 700; i += 100) match.step(t + i, 'rock');
+  assert.equal(match.phase, 'count');
+  match.step(t + 800, 'paper');
+  match.step(t + 1000, 'paper');
+  assert.equal(match.phase, 'reveal');
+  assert.equal(match.hand, 'paper');
+});
 
 test('На «три» можно сменить жест. Старый кадр и потеря руки не подтверждают ход', () => {
   const match = new Match();
   const t = count(match);
-  match.step(t + 100, 'rock');
-  match.step(t + 250, 'rock');
-  match.step(t + 400, undefined);
-  match.step(t + 430, 'paper');
-  match.step(t + 500, null);
-  match.step(t + 620, 'paper');
-  match.step(t + 700, 'scissors');
+  match.step(t + 650, 'rock');
+  match.step(t + 850, undefined);
+  match.step(t + 900, 'paper');
+  match.step(t + 1030, null);
+  match.step(t + 1150, 'paper');
+  match.step(t + 1240, 'scissors');
   assert.equal(match.phase, 'count');
-  match.step(t + 900, 'scissors');
+  match.step(t + 1440, 'scissors');
   assert.equal(match.phase, 'reveal');
   assert.equal(match.hand, 'scissors');
 });
@@ -70,13 +96,13 @@ test('Неясный жест и пропажа кадров оставляют 
   match.step(350, 'rock');
   match.step(800, 'rock');
   assert.equal(match.phase, 'waiting');
-  const t = count(match, 850);
-  match.step(t + 300, 'rock');
-  match.step(t + 800, 'rock');
-  match.step(t + 1000, 'other');
-  match.step(t + 1500, 'other');
+  const t = count(match, 1200);
+  match.step(t + 700, 'rock');
+  match.step(t + 1200, 'rock');
+  match.step(t + 1400, 'other');
+  match.step(t + 2400, 'other');
   assert.equal(match.phase, 'retry');
-  match.step(t + 3000, null);
+  match.step(t + 3700, null);
   assert.deepEqual([match.phase, match.round, match.you, match.bot], ['waiting', 1, 0, 0]);
 });
 
@@ -85,11 +111,11 @@ test('Матч до трёх побед, ничьи без очков, посл�
     const match = new Match();
     for (const hand of ['rock', 'paper', 'scissors', 'rock', 'paper', last]) {
       assert.equal(match.points, 0);
-      const t = count(match, match.round * 4000);
+      const t = count(match, match.round * 8500);
       match.choice = 'scissors';
-      match.step(t + 300, hand);
-      match.step(t + 500, hand);
-      match.step(t + 750, hand);
+      match.step(t + 700, hand);
+      match.step(t + 950, hand);
+      match.step(t + 1250, hand);
       match.next();
     }
     assert.equal(match.over, true);

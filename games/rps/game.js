@@ -1,14 +1,17 @@
 import { videoFrames } from '../tracking.js?v=1';
-import { Match, names, readHand } from './match.js?v=1';
+import { Match, names, readHand, handDots, rivals, revealMs, roundResultMs, matchResultMs } from './match.js?v=2';
+import { soundtrack, cue } from './audio.js?v=1';
 
 const $ = id => document.getElementById(id);
 const arena = $('arena'), hint = $('hint'), start = $('start');
 const feed = $('feed'), frames = videoFrames(feed, 'Рука');
-const sound = arcadeAudio($('sound'));
+const marks = $('marks'), brush = marks.getContext('2d');
+const rules = $('rules');
 const ratingKey = 'smg-rps-rating';
 const prompt = hint.innerHTML;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-let match, tracker, frame, timeout, session = 0, rating = 0;
+let match, tracker, frame, session = 0, rating = 0;
+let opponent = 0, advanceAt = 0, pausedAt = 0;
 let lastView, lastHand;
 
 function loadRating() {
@@ -23,20 +26,24 @@ loadRating();
 function stopCamera() {
   session++;
   cancelAnimationFrame(frame);
-  clearTimeout(timeout);
+  advanceAt = pausedAt = 0;
   frames.reset();
+  soundtrack(false);
+  clearMarks();
   for (const track of feed.srcObject?.getTracks() || []) track.stop();
   feed.srcObject = null;
 }
 
-function lobby(text, button) {
+function home(text, button) {
   stopCamera();
   arena.hidden = true;
   $('lobby').hidden = false;
-  $('intro').hidden = match.over;
-  $('result').hidden = !match.over;
-  hint.hidden = !text;
-  hint.textContent = text;
+  $('lobby').classList.remove('lost');
+  $('intro').hidden = false;
+  $('result').hidden = $('nextMatch').hidden = $('stop').hidden = true;
+  hint.hidden = false;
+  if (text) hint.textContent = text;
+  else hint.innerHTML = prompt;
   start.disabled = false;
   start.querySelector('span').textContent = button;
 }
@@ -56,16 +63,49 @@ function celebrate() {
   }
 }
 
-function finish() {
+function timer(id, remaining, total) {
+  const box = $(id);
+  const seconds = Math.ceil(remaining / 1000) + ' с';
+  const label = box.querySelector('b');
+  if (label.textContent !== seconds) label.textContent = seconds;
+  box.querySelector('.track div').style.transform = 'scaleX(' + remaining / total + ')';
+}
+
+function finish(now) {
   const won = match.you === 3;
+  advanceAt = now + matchResultMs;
+  arena.hidden = true;
+  $('lobby').hidden = $('result').hidden = $('nextMatch').hidden = false;
+  $('intro').hidden = hint.hidden = true;
   $('lobby').classList.toggle('lost', !won);
   $('verdict').textContent = won ? 'Победа!' : 'Поражение';
   $('verdict').classList.toggle('gold', won);
   $('finalScore').textContent = match.you + ' : ' + match.bot;
   $('reward').textContent = '+' + match.points + ' к рейтингу';
-  sound.effect(won ? 'win' : 'miss');
-  lobby('', 'Ещё матч');
+  $('lastRival').textContent = rivals[opponent];
+  $('nextRival').textContent = 'Дальше — ' + rivals[(opponent + 1) % rivals.length] + ' через';
+  timer('nextMatch', matchResultMs, matchResultMs);
+  start.disabled = false;
+  start.querySelector('span').textContent = 'Играть сейчас';
+  cue(won ? 'victory' : 'defeat');
   if (won) celebrate();
+}
+
+function playMatch() {
+  if (match.over) {
+    opponent = (opponent + 1) % rivals.length;
+    match = new Match();
+  }
+  advanceAt = 0;
+  $('lobby').hidden = $('nextMatch').hidden = $('roundResult').hidden = true;
+  arena.hidden = false;
+  $('rivalName').textContent = rivals[opponent];
+  document.querySelectorAll('.confetti').forEach(piece => piece.remove());
+  lastView = lastHand = undefined;
+  match.wait();
+  clearMarks();
+  render();
+  cue('tap');
 }
 
 function award() {
@@ -84,8 +124,22 @@ function stars(id, score) {
   [...row.children].forEach((star, i) => star.classList.toggle('won', i < score));
 }
 
-const results = { win: 'Твой раунд!', draw: 'Ничья!', lose: 'Раунд за ботом' };
-const effects = { win: 'good', draw: 'near', lose: 'miss' };
+const results = { win: 'Победа!', draw: 'Ничья!', lose: 'Поражение' };
+const reasons = { rock: 'Камень бьёт ножницы', scissors: 'Ножницы режут бумагу', paper: 'Бумага накрывает камень' };
+
+function roundResult() {
+  const { hand, choice, result } = match;
+  $('roundNumber').textContent = 'Раунд ' + match.round;
+  $('roundTitle').textContent = results[result];
+  $('roundTitle').classList.toggle('gold', result === 'win');
+  $('myHand').className = 'hand ' + (hand === 'rock' ? 'blue' : hand);
+  $('theirHand').className = 'hand ' + choice;
+  $('theirName').textContent = rivals[opponent];
+  $('roundScore').textContent = match.you + ' : ' + match.bot;
+  $('reason').textContent = result === 'draw' ? 'Одинаковые жесты' : reasons[result === 'win' ? hand : choice];
+  $('nextLabel').textContent = match.over ? 'Итоги матча через' : 'Следующий раунд через';
+  $('roundResult').hidden = false;
+}
 
 function render() {
   const { phase, hand, result } = match;
@@ -119,69 +173,111 @@ function render() {
     reveal: results[result]
   };
   $('callout').textContent = messages[phase];
-  if (count) sound.effect(count === 3 ? 'go' : 'tap');
-  if (phase === 'retry') sound.effect('near');
+  if (count) cue(count);
+  if (phase === 'retry') cue('retry');
   if (reveal) {
-    feed.pause();
     $('move').className = 'hand ' + match.choice;
-    sound.effect(effects[result]);
+    cue(result);
     if (match.over) award();
   }
 }
 
+function clearMarks() {
+  brush.clearRect(0, 0, marks.width, marks.height);
+}
+
+function drawMarks(points, hand) {
+  if (marks.width !== feed.videoWidth || marks.height !== feed.videoHeight) {
+    marks.width = feed.videoWidth;
+    marks.height = feed.videoHeight;
+  }
+  clearMarks();
+  const {width, height} = marks;
+  // Freeze the scored frame on the overlay. The camera itself keeps playing.
+  if (match.phase === 'reveal') brush.drawImage(feed, 0, 0, width, height);
+  const size = Math.min(width, height);
+  handDots(points, hand).forEach(({x, y}, index) => {
+    const radius = size * (index ? .018 : .024);
+    brush.beginPath();
+    brush.arc(x * width, y * height, radius, 0, 2 * Math.PI);
+    brush.fillStyle = hand === 'other' ? '#ffb52e' : '#caff27';
+    brush.fill();
+    brush.lineWidth = size * .014;
+    brush.strokeStyle = '#100d30';
+    brush.stroke();
+    brush.lineWidth = size * .005;
+    brush.strokeStyle = '#fff';
+    brush.stroke();
+  });
+}
+
+function updateRound(now) {
+  const remaining = revealMs + roundResultMs - (now - match.at);
+  if (remaining > roundResultMs) return;
+  if (remaining > 0) {
+    if ($('roundResult').hidden) roundResult();
+    timer('nextRound', remaining, roundResultMs);
+    return;
+  }
+  $('roundResult').hidden = true;
+  clearMarks();
+  if (match.over) finish(now);
+  else {
+    match.next();
+    render();
+  }
+}
+
 function scan(detector, token) {
+  if (pausedAt) return;
   function tick(now) {
     if (token !== session) return;
-    let hand;
-    try {
-      hand = frames.scan(now, () => {
-        const sample = detector.detectForVideo(feed, now);
-        if (sample) return readHand(sample.worldLandmarks[0]);
-      });
-    } catch {
-      tracker = null;
-      lobby('Не удалось распознать руку. Попробуй ещё раз.', 'Повторить');
-      return;
-    }
-    match.step(now, hand);
-    render();
-    if (match.phase === 'reveal') {
-      timeout = setTimeout(async () => {
-        if (match.over) return finish();
-        match.next();
-        try { await feed.play() }
-        catch { if (token === session) lobby('Камера остановилась.', 'Продолжить') }
-        if (token === session) frame = requestAnimationFrame(tick);
-      }, 1750);
+    if (pausedAt) return;
+    if (advanceAt) {
+      if (now >= advanceAt) playMatch();
+      else timer('nextMatch', advanceAt - now, matchResultMs);
+    } else if (match.phase === 'reveal') {
+      updateRound(now);
     } else {
-      frame = requestAnimationFrame(tick);
+      let sample;
+      try {
+        sample = frames.scan(now, () => detector.detectForVideo(feed, now));
+      } catch {
+        tracker = null;
+        home('Не удалось распознать руку. Попробуй ещё раз.', 'Повторить');
+        return;
+      }
+      const hand = sample && readHand(sample.worldLandmarks[0]);
+      const previouslyTracked = match.hand;
+      match.step(now, hand);
+      if (sample) drawMarks(sample.landmarks[0], hand);
+      else if (previouslyTracked && !match.hand) clearMarks();
+      render();
     }
+    frame = requestAnimationFrame(tick);
   }
   frame = requestAnimationFrame(tick);
 }
 
-function interrupt(message, button) {
-  if (!match || (arena.hidden && !start.disabled)) return;
-  if (match.over) return finish();
+function interrupt(message) {
+  if (!feed.srcObject && !start.disabled) return;
   match.next();
-  lobby(message, button);
+  home(message, 'Продолжить');
 }
 
 async function begin() {
-  if (!match || match.over) match = new Match();
-  match.wait();
+  if (advanceAt) {
+    playMatch();
+    return;
+  }
+  match ??= new Match();
   const token = ++session;
-  sound.activate();
-  $('lobby').classList.remove('lost');
-  document.querySelectorAll('.confetti').forEach(piece => piece.remove());
-  $('intro').hidden = false;
-  $('result').hidden = true;
+  soundtrack(true);
   start.disabled = true;
   start.querySelector('span').textContent = 'Камера…';
-  hint.hidden = false;
   hint.innerHTML = prompt;
   if (!navigator.mediaDevices?.getUserMedia) {
-    lobby('Камера недоступна. Открой игру по HTTPS в браузере с поддержкой камеры.', 'Повторить');
+    home('Камера недоступна. Открой игру по HTTPS в браузере с поддержкой камеры.', 'Повторить');
     return;
   }
   try {
@@ -194,7 +290,7 @@ async function begin() {
       return;
     }
     active.getVideoTracks()[0].onended = () => {
-      if (token === session) interrupt('Камера отключилась. Подключи её и продолжи матч.', 'Продолжить');
+      if (token === session) interrupt('Камера отключилась. Подключи её и продолжи матч.');
     };
     feed.srcObject = active;
     await feed.play();
@@ -204,10 +300,7 @@ async function begin() {
       .catch(error => { tracker = null; throw error });
     const detector = await tracker;
     if (token !== session) return;
-    lastView = lastHand = undefined;
-    $('lobby').hidden = true;
-    arena.hidden = false;
-    render();
+    playMatch();
     scan(detector, token);
   } catch (error) {
     if (token !== session) return;
@@ -216,16 +309,37 @@ async function begin() {
       NotFoundError: 'Камера не найдена. Подключи её и попробуй снова.',
       NotReadableError: 'Камера занята. Закрой другие приложения с камерой.'
     };
-    lobby(reasons[error.name] || 'Не удалось запустить распознавание. Проверь подключение.', 'Повторить');
+    home(reasons[error.name] || 'Не удалось запустить распознавание. Проверь подключение.', 'Повторить');
   }
 }
 
 start.onclick = begin;
 $('help').onclick = () => {
-  interrupt('Матч на паузе', 'Продолжить');
-  $('rules').showModal();
+  $('stop').hidden = !feed.srcObject && !start.disabled;
+  if (!$('stop').hidden) {
+    pausedAt = performance.now();
+    cancelAnimationFrame(frame);
+    soundtrack(false);
+  }
+  rules.showModal();
+};
+$('stop').onclick = () => {
+  home('', 'Старт');
+  match = null;
+  rules.close();
+};
+rules.onclose = async () => {
+  if (!pausedAt) return;
+  const delay = performance.now() - pausedAt;
+  pausedAt = 0;
+  soundtrack(true);
+  if (advanceAt) advanceAt += delay;
+  else if (match.phase === 'reveal') match.at += delay;
+  else match.wait();
+  if (start.disabled && arena.hidden) return; // Camera or detector still loading.
+  scan(await tracker, session);
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) interrupt('Матч на паузе', 'Продолжить');
+  if (document.hidden) interrupt('Матч на паузе');
 });
 window.addEventListener('pagehide', stopCamera);

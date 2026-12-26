@@ -6,11 +6,10 @@
   <title>Камень, ножницы, бумага · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=1">
+  <link rel="stylesheet" href="game.css?v=2">
   <script defer src="../../games.js?v=16"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script defer src="../arcade-audio.js"></script>
-  <script type="module" src="game.js?v=1"></script>
+  <script type="module" src="game.js?v=2"></script>
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true"><defs>
@@ -28,7 +27,12 @@
     </symbol>
   </defs></svg>
   <nav class="game-nav" data-game-nav="rps" aria-label="Меню игр">
-    <button id="sound" title="Звук" aria-label="Звук"></button>
+    <button id="music" title="Музыка" aria-label="Музыка">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16V5l12-2v11M9 9l12-2"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5" fill="currentColor"/></svg>
+    </button>
+    <button id="sound" title="Звуки" aria-label="Звуки">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+    </button>
     <button id="help" title="Как играть" aria-label="Как играть" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg>
     </button>
@@ -53,11 +57,15 @@
       </div>
       <div id="result" hidden aria-live="polite">
         <h2 class="ink" id="verdict"></h2>
-        <div class="final-score chip">Ты <b id="finalScore"></b> Бот</div>
+        <div class="final-score chip">Ты <b id="finalScore"></b> <span id="lastRival"></span></div>
         <div id="reward"></div>
       </div>
       <div class="actions">
         <p id="hint" role="status"><svg><use href="#camera"/></svg>На «три» покажи жест в камеру</p>
+        <div id="nextMatch" class="timer" hidden>
+          <span id="nextRival"></span> <b id="seconds"></b>
+          <div class="track"><div></div></div>
+        </div>
         <button id="start" data-game-start class="cta">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4Q4 0 8 2L22 10Q25 12 22 14L8 22Q4 24 4 20Z"/></svg>
           <span>Старт</span>
@@ -69,10 +77,13 @@
       <header>
         <div class="score chip">Ты <span id="you"></span></div>
         <div id="round"></div>
-        <div class="score chip">Бот <span id="bot"></span></div>
+        <div class="score chip"><b id="rivalName"></b> <span id="bot"></span></div>
       </header>
       <div class="side player">
-        <div class="preview"><video id="feed" autoplay playsinline muted></video></div>
+        <div class="preview">
+          <video id="feed" autoplay playsinline muted></video>
+          <canvas id="marks" aria-hidden="true"></canvas>
+        </div>
         <div class="chip" id="sign"></div>
       </div>
       <div class="side rival">
@@ -82,21 +93,38 @@
       </div>
       <div id="burst" aria-hidden="true"><b id="beat" class="ink gold"></b></div>
       <div class="callout" role="status" id="callout"></div>
+      <div id="roundResult" role="status" hidden>
+        <div class="recap">
+          <div id="roundNumber"></div>
+          <h2 class="ink" id="roundTitle"></h2>
+          <div class="duel">
+            <div><i class="hand" id="myHand"></i>Ты</div>
+            <b id="roundScore"></b>
+            <div><i class="hand" id="theirHand"></i><span id="theirName"></span></div>
+          </div>
+          <div id="reason"></div>
+          <div class="timer" id="nextRound">
+            <span id="nextLabel"></span> <b id="roundSeconds"></b>
+            <div class="track"><div></div></div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
-    <p>Покажи руку целиком. На счёт «три» покажи жест и задержи его на полсекунды.</p>
+    <p>Покажи руку целиком. Точки отмечают центр ладони и кончики пальцев. На «три» покажи жест и держи его до сигнала.</p>
     <div class="gestures">
       <div><i class="hand rock"></i>Камень</div>
       <div><i class="hand scissors"></i>Ножницы</div>
       <div><i class="hand paper"></i>Бумага</div>
     </div>
     <p>Камень бьёт ножницы, ножницы режут бумагу, бумага накрывает камень. Бот выбирает случайно.</p>
-    <p>Побеждает тот, кто первым выиграет три раунда. При ничьей или неясном жесте счёт не меняется.</p>
+    <p>Побеждает тот, кто первым выиграет три раунда. При ничьей или неясном жесте счёт не меняется. Через 6 секунд после матча появится следующий бот.</p>
     <p>За матч получишь 5 очков, за каждый выигранный раунд ещё 10. Бонус за победу в матче — 15 очков. Рейтинг хранится в этом браузере.</p>
     <form method="dialog"><button class="cta">Понятно</button></form>
+    <button id="stop" hidden>Завершить игру и выключить камеру</button>
   </dialog>
 </body>
 </html>

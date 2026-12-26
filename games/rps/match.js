@@ -3,6 +3,23 @@ import { classify } from '../pautina/gesture.js';
 export const names = { rock: 'Камень', scissors: 'Ножницы', paper: 'Бумага' };
 const signs = Object.keys(names);
 const beats = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+export const rivals = ['Искра', 'Блиц', 'Турбо', 'Луна', 'Пикс', 'Гром'];
+export const beatMs = 1300;
+export const revealMs = 1000;
+export const roundResultMs = 3000;
+export const matchResultMs = 6000;
+
+const tips = { rock: [], scissors: [8, 12], paper: [4, 8, 12, 16, 20], other: [] };
+export function handDots(points, sign) {
+  if (!points || !sign) return [];
+  // Give the wrist extra weight so the marker stays below the row of knuckles.
+  const palm = {x: points[0].x / 3, y: points[0].y / 3};
+  for (const index of [5, 9, 13, 17]) {
+    palm.x += points[index].x / 6;
+    palm.y += points[index].y / 6;
+  }
+  return [palm, ...tips[sign].map(index => points[index])];
+}
 
 export function readHand(world) {
   if (!world) return null;
@@ -56,7 +73,7 @@ export class Match {
     if (this.phase === 'waiting') {
       if (!this.hand) this.ready = null;
       else this.ready ??= now;
-      if (this.ready !== null && now - this.ready >= 220 && hand) {
+      if (this.ready !== null && now - this.ready >= 500 && hand) {
         this.choice = signs[Math.floor(Math.random() * signs.length)];
         this.phase = 'count';
         this.beat = 1;
@@ -65,24 +82,25 @@ export class Match {
       return;
     }
     if (this.beat < 3) {
-      if (now - this.at >= 770) {
+      if (now - this.at >= beatMs) {
         this.beat++;
         this.at = now;
       }
       return;
     }
     // Leave time after "three" to open a fist. Only settle on fresh, consecutive samples.
-    if (now - this.at >= 1400) {
+    if (now - this.at >= 2300) {
       this.phase = 'retry';
       this.at = now;
       this.hand = null;
-    } else if (now - this.at >= 250 && signs.includes(hand)) {
+    } else if (now - this.at >= 650 && signs.includes(hand)) {
       this.since ??= now;
-      if (now - this.since < 150) return;
+      if (now - this.since < 180) return;
       this.result = outcome(hand, this.choice);
       if (this.result === 'win') this.you++;
       if (this.result === 'lose') this.bot++;
       this.phase = 'reveal';
+      this.at = now;
     }
   }
 
