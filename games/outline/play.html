@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Контур · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="../../games.js?v=21"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="camera.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="outline" aria-label="Меню игр"></nav>
+  <main id="stage">
+    <video id="feed" muted playsinline aria-hidden="true"></video>
+    <img id="sample" hidden src="../../assets/outline.webp" alt="">
+    <canvas id="view" aria-label="Комната с выбранным фильтром"></canvas>
+    <div id="divider" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4"/></svg>
+      <input id="split" type="range" min="0" max="100" value="34" aria-label="Доля оригинала">
+    </div>
+    <div class="top">
+      <div id="source" role="status">Пример</div>
+      <button id="compare" aria-label="До и после" aria-pressed="true" title="До и после">
+        <svg viewBox="0 0 24 24"><path d="M12 2v20M9 5H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m6-14h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4M16 9l4-3m-4 8 5-4m-5 9 5-4"/></svg>
+        До / после
+      </button>
+      <button id="tune" aria-label="Настроить фильтр" title="Настроить фильтр" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+      </button>
+    </div>
+    <section id="settings" hidden aria-label="Параметры фильтра">
+      <label><span id="amount-label">Чувствительность</span><output for="amount"></output>
+        <input id="amount" type="range" min="0" max="100">
+      </label>
+      <label><span>Толщина линий</span><output for="weight"></output>
+        <input id="weight" type="range" min="1" max="5" step="0.5">
+      </label>
+    </section>
+    <div class="bottom">
+      <div id="message" role="alert" hidden></div>
+      <div class="dock">
+        <div class="filters" role="group" aria-label="Фильтры">
+          <button aria-pressed="true"><canvas aria-hidden="true"></canvas>Контур</button>
+          <button aria-pressed="false"><canvas aria-hidden="true"></canvas>Комикс</button>
+          <button aria-pressed="false"><canvas aria-hidden="true"></canvas>Скетч</button>
+          <button aria-pressed="false"><canvas aria-hidden="true"></canvas>Неон</button>
+          <button aria-pressed="false"><canvas aria-hidden="true"></canvas>Лоу-поли</button>
+        </div>
+        <div class="actions">
+          <button id="start" data-game-start aria-label="Старт — включить камеру" title="Включить камеру">
+            <svg viewBox="0 0 24 24"><path d="M3 6.5h3.5L8.5 4h7l2 2.5H21a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.5a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+            Старт
+          </button>
+          <button id="stop" hidden aria-label="Выключить камеру" title="Выключить камеру">
+            <svg viewBox="0 0 24 24"><path d="M3 3l18 18M6 6H4Q2 6 2 8v9q0 2 2 2h13M10 6h4q2 0 2 2v2l6-3v10l-3-1"/></svg>
+          </button>
+          <button id="snap" hidden aria-label="Скачать снимок" title="Скачать снимок">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3"/></svg>
+          </button>
+          <button id="flip" hidden aria-label="Сменить камеру" title="Сменить камеру">
+            <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 0 1 15-6l3 3m0-5v5h-5m5 5a9 9 0 0 1-15 6l-3-3m0 5v-5h5"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

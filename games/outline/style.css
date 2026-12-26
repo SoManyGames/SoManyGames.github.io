@@ -1,0 +1,164 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: #08080b;
+  color: white;
+  font: 700 14px/1.35 Manrope, sans-serif;
+  overflow: hidden;
+}
+#stage {
+  --lime: #d4ff58;
+  --glass: rgba(15, 15, 20, .84);
+  --pad: clamp(12px, 2.4vmin, 28px);
+  --left: max(var(--pad), env(safe-area-inset-left));
+  --right: max(var(--pad), env(safe-area-inset-right));
+  position: relative;
+  width: 100%;
+  height: var(--game-height);
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#feed { position: absolute; width: 1px; height: 1px; pointer-events: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; }
+#stage svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor;
+  stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  pointer-events: none;
+}
+#stage button, #source {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 40px;
+  color: inherit;
+  background: transparent;
+}
+#stage button { cursor: pointer; touch-action: manipulation; transition: transform .15s, background-color .15s; }
+#stage button:active { transform: scale(.95); }
+#stage :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+#stage :is(.top button, #source, #settings, .dock, #message) {
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px #ffffff25, 0 6px 24px #08080b2b;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.top {
+  position: absolute;
+  top: var(--pad);
+  left: var(--left);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#stage #source { margin-right: auto; padding: 0 15px; font-size: 13px; min-height: 36px; }
+#source::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #e9e9ee; }
+#source.live::before { background: var(--lime); box-shadow: 0 0 10px #d4ff5877; }
+#stage #compare { padding: 0 16px; }
+#stage .top button:is([aria-pressed=true],[aria-expanded=true]) { color: var(--lime); }
+#settings {
+  position: absolute;
+  right: var(--right);
+  top: calc(var(--pad) + 52px);
+  width: min(292px, 100% - var(--left) - var(--right));
+  padding: 18px 20px 10px;
+  border-radius: 20px;
+  z-index: 2;
+}
+#settings label { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+#settings output { color: var(--lime); font-variant-numeric: tabular-nums; }
+#settings input { width: 100%; height: 42px; margin: 0; grid-column: 1/-1; accent-color: var(--lime); cursor: ew-resize; }
+#divider { position: absolute; inset: 0; pointer-events: none; }
+#divider::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  left: var(--split);
+  width: 2px;
+  transform: translateX(-50%);
+  background: white;
+  box-shadow: 0 0 6px #0005;
+}
+#stage #divider svg {
+  position: absolute;
+  top: 46%; left: clamp(22px, var(--split), 100% - 22px);
+  transform: translate(-50%, -50%);
+  width: 44px; height: 44px;
+  padding: 8px;
+  color: #141418;
+  background: white;
+  box-shadow: 0 3px 14px #0004;
+  border-radius: 50%;
+}
+#divider:focus-within svg { outline: 3px solid var(--lime); }
+#split {
+  position: absolute; top: 46%; transform: translateY(-50%);
+  width: 100%; height: 60px; margin: 0;
+  opacity: 0; touch-action: none; pointer-events: auto; cursor: ew-resize;
+}
+.bottom {
+  position: absolute;
+  left: var(--left); right: var(--right);
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.dock, .filters, .actions { display: flex; align-items: center; }
+.dock { max-width: 100%; gap: 20px; padding: 16px 22px 14px; border-radius: 28px; pointer-events: auto; }
+.filters { gap: clamp(6px, 1.25vw, 22px); }
+#stage .filters button { flex-direction: column; border-radius: 12px; min-width: 64px; gap: 7px; font-size: 12px; }
+.filters canvas {
+  display: block;
+  width: 58px; height: 58px;
+  border-radius: 15px;
+  outline: 1px solid #ffffff36;
+  outline-offset: -1px;
+}
+#stage .filters [aria-pressed=true] { color: var(--lime); }
+.filters [aria-pressed=true] canvas { outline: 3px solid var(--lime); outline-offset: 2px; }
+.actions { gap: 8px; padding-left: 20px; border-left: 1px solid #ffffff36; }
+#stage .actions button { background: #ffffff19; }
+#stage :is(#start,#snap) { background: var(--lime); color: #141416; min-height: 54px; min-width: 54px; }
+#stage #start { padding: 0 24px; font: 800 17px Manrope, sans-serif; }
+#message { max-width: 430px; padding: 12px 18px; border-radius: 16px; text-align: center; text-wrap: balance; }
+@media (hover: hover) {
+  #stage button:hover { transform: translateY(-2px); }
+  #stage .filters button:hover canvas { filter: brightness(1.13); }
+}
+@media (max-width: 680px) and (orientation: portrait), (max-width: 550px) {
+  .bottom { bottom: max(10px, env(safe-area-inset-bottom)); }
+  .dock { width: min(100%, 390px); padding: 14px 8px 10px; gap: 12px; flex-direction: column; border-radius: 24px; }
+  .filters { width: 100%; gap: 0; justify-content: space-around; }
+  #stage .filters button { min-width: 0; width: 20%; font-size: clamp(10px, 2.85vw, 12px); }
+  .filters canvas { width: min(12vw, 54px); height: min(12vw, 54px); border-radius: 12px; }
+  .actions { padding: 0; border: 0; gap: 30px; }
+  #stage :is(#start,#snap) { min-height: 48px; min-width: 48px; }
+  #stage #start { padding: 0 36px; }
+  #stage #compare { padding: 0 12px; font-size: 12px; gap: 5px; }
+  #stage #source { padding: 0 12px; font-size: 12px; }
+  #stage #divider svg, #split { top: 41%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #stage { --pad: 8px; }
+  .dock { width: auto; padding: 9px 14px; gap: 10px; flex-direction: row; border-radius: 18px; }
+  .filters { width: auto; gap: 4px; }
+  #stage .filters button { width: auto; min-width: 50px; font-size: 10px; gap: 4px; }
+  .filters canvas { width: 34px; height: 34px; border-radius: 9px; }
+  .actions { gap: 4px; padding-left: 0; border: 0; }
+  #stage :is(#start,#snap) { min-width: 44px; min-height: 44px; }
+  #stage #start { padding: 0 14px; font-size: 14px; }
+  #settings { padding-block: 10px 0; }
+  #message { font-size: 12px; }
+}
