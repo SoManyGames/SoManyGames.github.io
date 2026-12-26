@@ -1,6 +1,6 @@
 import { videoFrames } from '../tracking.js?v=1';
-import { Match, names, readHand, handDots, rivals, revealMs, roundResultMs, matchResultMs } from './match.js?v=2';
-import { soundtrack, cue } from './audio.js?v=1';
+import { Match, names, readHand, handDots, rivals, revealMs, roundResultMs, matchResultMs } from './match.js?v=3';
+import { soundtrack, cue } from './audio.js?v=2';
 
 const $ = id => document.getElementById(id);
 const arena = $('arena'), hint = $('hint'), start = $('start');
@@ -10,6 +10,7 @@ const rules = $('rules');
 const ratingKey = 'smg-rps-rating';
 const prompt = hint.innerHTML;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const beats = ['VS', 'Цу', 'Е', 'Фа'];
 let match, tracker, frame, session = 0, rating = 0;
 let opponent = 0, advanceAt = 0, pausedAt = 0;
 let lastView, lastHand;
@@ -162,13 +163,13 @@ function render() {
   $('unknown').hidden = reveal;
   $('move').hidden = !reveal;
   $('choice').textContent = reveal ? names[match.choice] : 'Знак скрыт';
-  $('beat').textContent = count || 'VS';
+  $('beat').textContent = beats[count];
   if (!reduceMotion.matches) {
     $('burst').animate([{scale: .65}, {scale: 1.14}, {scale: 1}], {duration: 260});
   }
   const messages = {
     waiting: 'Покажи руку в камеру',
-    count: count === 3 ? 'Покажи жест!' : 'Приготовься…',
+    count: count === 3 ? 'Покажи жест!' : 'На «фа» покажи жест',
     retry: 'Жест не виден. Повторим!',
     reveal: results[result]
   };

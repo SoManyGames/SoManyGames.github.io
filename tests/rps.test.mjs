@@ -45,37 +45,46 @@ test('Все девять сочетаний жестов', () => {
 
 function count(match, now = 0) {
   match.step(now, 'rock');
-  match.step(now + 250, 'rock');
-  assert.equal(match.phase, 'waiting');
-  match.step(now + 500, 'rock');
+  if (match.round === 1) {
+    match.step(now + 250, 'rock');
+    assert.equal(match.phase, 'waiting');
+    now += 500;
+    match.step(now, 'rock');
+  }
+  assert.equal(match.phase, 'count');
   assert.equal(match.beat, 1);
   const choice = match.choice;
   assert.ok(['rock', 'paper', 'scissors'].includes(choice));
-  match.step(now + 500 + beatMs - 1, 'rock');
+  match.step(now + beatMs - 1, 'rock');
   assert.equal(match.beat, 1);
-  match.step(now + 500 + beatMs, 'rock');
+  match.step(now + beatMs, 'rock');
   assert.equal(match.beat, 2);
-  match.step(now + 500 + 2 * beatMs, 'rock');
+  match.step(now + 2 * beatMs, 'rock');
   assert.equal(match.beat, 3);
   assert.equal(match.choice, choice);
-  return now + 500 + 2 * beatMs;
+  return now + 2 * beatMs;
 }
 
-test('У игрока есть время на реакцию, чтение итогов и смену соперника', () => {
+test('Бот отвечает через 550 мс после «фа», следующий раунд начинается через 1,5 с без лишней паузы', () => {
   assert.equal(beatMs, 1300);
-  assert.equal(revealMs + roundResultMs, 4000);
+  assert.equal(revealMs + roundResultMs, 1500);
   assert.equal(matchResultMs, 6000);
   const match = new Match();
   const t = count(match);
-  for (let i = 0; i <= 700; i += 100) match.step(t + i, 'rock');
+  for (let i = 0; i <= 300; i += 100) match.step(t + i, 'rock');
+  match.step(t + 400, 'paper');
+  match.step(t + 549, 'paper');
   assert.equal(match.phase, 'count');
-  match.step(t + 800, 'paper');
-  match.step(t + 1000, 'paper');
+  match.step(t + 550, 'paper');
   assert.equal(match.phase, 'reveal');
   assert.equal(match.hand, 'paper');
+  match.next();
+  match.step(t + 2050, 'rock');
+  assert.equal(match.beat, 1);
+  assert.equal(match.phase, 'count');
 });
 
-test('На «три» можно сменить жест. Старый кадр и потеря руки не подтверждают ход', () => {
+test('На «фа» можно сменить жест. Старый кадр и потеря руки не подтверждают ход', () => {
   const match = new Match();
   const t = count(match);
   match.step(t + 650, 'rock');

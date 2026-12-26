@@ -5,8 +5,8 @@ const signs = Object.keys(names);
 const beats = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
 export const rivals = ['Искра', 'Блиц', 'Турбо', 'Луна', 'Пикс', 'Гром'];
 export const beatMs = 1300;
-export const revealMs = 1000;
-export const roundResultMs = 3000;
+export const revealMs = 500;
+export const roundResultMs = 1000;
 export const matchResultMs = 6000;
 
 const tips = { rock: [], scissors: [8, 12], paper: [4, 8, 12, 16, 20], other: [] };
@@ -73,7 +73,8 @@ export class Match {
     if (this.phase === 'waiting') {
       if (!this.hand) this.ready = null;
       else this.ready ??= now;
-      if (this.ready !== null && now - this.ready >= 500 && hand) {
+      // Only the first round needs a settling period. Later rounds already have the recap.
+      if (hand && (this.round > 1 || now - this.ready >= 500)) {
         this.choice = signs[Math.floor(Math.random() * signs.length)];
         this.phase = 'count';
         this.beat = 1;
@@ -88,14 +89,14 @@ export class Match {
       }
       return;
     }
-    // Leave time after "three" to open a fist. Only settle on fresh, consecutive samples.
+    // Let the player open their fist on «фа». Never score a pose from an earlier beat.
     if (now - this.at >= 2300) {
       this.phase = 'retry';
       this.at = now;
       this.hand = null;
-    } else if (now - this.at >= 650 && signs.includes(hand)) {
+    } else if (now - this.at >= 400 && signs.includes(hand)) {
       this.since ??= now;
-      if (now - this.since < 180) return;
+      if (now - this.since < 150) return;
       this.result = outcome(hand, this.choice);
       if (this.result === 'win') this.you++;
       if (this.result === 'lose') this.bot++;

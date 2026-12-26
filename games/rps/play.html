@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Камень, ножницы, бумага · SoManyGames</title>
+  <link rel="preload" href="chant.mp3" as="fetch" crossorigin>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=2">
-  <script defer src="../../games.js?v=16"></script>
+  <link rel="stylesheet" href="game.css?v=3">
+  <script defer src="../../games.js?v=17"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=2"></script>
+  <script type="module" src="game.js?v=3"></script>
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true"><defs>
@@ -61,7 +62,7 @@
         <div id="reward"></div>
       </div>
       <div class="actions">
-        <p id="hint" role="status"><svg><use href="#camera"/></svg>На «три» покажи жест в камеру</p>
+        <p id="hint" role="status"><svg><use href="#camera"/></svg>На «фа» покажи жест в камеру</p>
         <div id="nextMatch" class="timer" hidden>
           <span id="nextRival"></span> <b id="seconds"></b>
           <div class="track"><div></div></div>
@@ -114,7 +115,7 @@
 
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
-    <p>Покажи руку целиком. Точки отмечают центр ладони и кончики пальцев. На «три» покажи жест и держи его до сигнала.</p>
+    <p>Покажи руку целиком. Точки отмечают центр ладони и кончики пальцев. Цу, е, фа! На «фа» покажи жест и задержи его до ответа бота.</p>
     <div class="gestures">
       <div><i class="hand rock"></i>Камень</div>
       <div><i class="hand scissors"></i>Ножницы</div>

@@ -1,4 +1,5 @@
 const files = {
+  chant: 'chant.mp3',
   music: 'groove.mp3', win: 'win.mp3', lose: 'lose.mp3',
   pop: '../fingers/pop.wav', sparkle: '../fingers/sparkle.wav'
 };
@@ -8,7 +9,7 @@ let context, music, playing = false;
 
 const enabled = id => document.getElementById(id).getAttribute('aria-pressed') === 'true';
 
-function play(name, volume, rate = 1, delay = 0) {
+function play(name, volume, rate = 1, delay = 0, offset = 0, duration) {
   if (!buffers[name] || context.state !== 'running' || document.hidden) return;
   const source = context.createBufferSource();
   const gain = context.createGain();
@@ -23,7 +24,7 @@ function play(name, volume, rate = 1, delay = 0) {
     effects.add(source);
     source.onended = () => effects.delete(source);
   }
-  source.start(context.currentTime + delay);
+  source.start(context.currentTime + delay, offset, duration);
 }
 
 function sync() {
@@ -55,6 +56,12 @@ export function soundtrack(on) {
 
 export function cue(event) {
   if (!playing || !enabled('sound')) return;
+  // Each half-second slice starts on the same frame as the matching syllable.
+  // Keep the original clicks as a fallback if the voice has not loaded yet.
+  if (buffers.chant && (event === 1 || event === 2 || event === 3)) {
+    play('chant', .85, 1, 0, (event - 1) * .5, .5);
+    return;
+  }
   switch (event) {
     case 1: play('pop', .78, .85); break;
     case 2: play('pop', .78, 1.12); break;

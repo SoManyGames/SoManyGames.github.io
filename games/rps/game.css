@@ -296,7 +296,7 @@ section, .backdrop, .backdrop div, .backdrop::before, .backdrop::after, .hero { 
 }
 #burst::after { background: #fff; transform: scale(.85) }
 #beat { z-index: 1; font-size: min(6.4cqw,11cqh); transform: skewX(-9deg); padding-right:.07em }
-#arena[data-count] #beat { font-size: min(9cqw,16cqh) }
+#arena[data-count="2"] #beat { font-size: min(9cqw,16cqh) }
 @keyframes pop { from { scale: .63 } 70% { scale: 1.15 } }
 .callout {
   top: 91%;
@@ -330,7 +330,7 @@ section, .backdrop, .backdrop div, .backdrop::before, .backdrop::after, .hero { 
   border-radius: 1.35em;
   background: linear-gradient(168deg, #fff 62%, #efecff);
   box-shadow: 0 .24em var(--accent), 0 .45em var(--ink), 0 .9em #07051c42;
-  animation: pop .28s ease-out;
+  animation: pop .15s ease-out;
 }
 [data-outcome=lose] .recap { --accent: #ff7d91 }
 [data-outcome=draw] .recap { --accent: #5be6ff }
@@ -444,7 +444,7 @@ dialog .cta { margin: .9em auto .4em; font-size: 20px }
   .player .chip { top: 86% }
   #burst { width: min(30cqw,15cqh) }
   #beat { font-size: min(11cqw,5.4cqh) }
-  #arena[data-count] #beat { font-size: min(17cqw,8cqh) }
+  #arena[data-count="2"] #beat { font-size: min(17cqw,8cqh) }
   .callout { top: 94%; font-size: min(4.5cqw,3.3cqh); padding: .58em .72em }
 }
 @container (height < 450px) and (aspect-ratio >= 1/1) {
