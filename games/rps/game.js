@@ -44,6 +44,7 @@ loadRating();
 
 function stopCamera() {
   session++;
+  $('gameMenu').hidden = true;
   cancelAnimationFrame(frame);
   advanceAt = pausedAt = 0;
   frames.reset();
@@ -79,13 +80,14 @@ function home(text, button) {
 }
 
 function leave(text = '') {
-  if (invitation()) {
+  if (call && invitation()) {
     const url = new URL(parent.location.href);
     url.hash = '';
     parent.history.replaceState(parent.history.state, '', url);
   }
   home(text, 'Старт');
   match = null;
+  document.querySelectorAll('.confetti').forEach(piece => piece.remove());
   if (rules.open) rules.close();
 }
 
@@ -107,7 +109,7 @@ $('share').onclick = async () => {
   try { await navigator.share({ title: 'Камень, ножницы, бумага', url: invite }) }
   catch (error) { if (error.name !== 'AbortError' && invite) $('copy').click() }
 };
-$('hangup').onclick = () => leave();
+$('gameMenu').onclick = $('stop').onclick = $('hangup').onclick = () => leave();
 function audioButtons() {
   for (const [id, off, label] of [['mic', call.muted, 'микрофон'], ['speaker', call.quiet, 'голос друга']]) {
     const button = $(id);
@@ -421,6 +423,7 @@ async function begin() {
   }
   if (!online) match ??= new Match();
   const token = ++session;
+  $('gameMenu').hidden = false;
   soundtrack(true, online);
   start.disabled = $('solo').disabled = $('duo').disabled = true;
   start.querySelector('span').textContent = 'Камера…';
@@ -501,12 +504,6 @@ $('help').onclick = () => {
     }
   }
   rules.showModal();
-};
-$('stop').onclick = () => {
-  if (call) return leave();
-  home('', 'Старт');
-  match = null;
-  rules.close();
 };
 rules.onclose = async () => {
   if (!pausedAt) return;

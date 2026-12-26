@@ -11,6 +11,31 @@ body {
   --heavy: 900 1em/1 Unbounded, sans-serif;
 }
 .icons { position: absolute }
+.game-nav #gameMenu {
+  order: -1;
+  height: 32px;
+  margin-right: 5px;
+  padding: 0 12px;
+  gap: 5px;
+  white-space: nowrap;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 14px;
+}
+.game-nav #gameMenu svg { width: 17px; stroke-width: 2.7 }
+.game-nav #gameMenu:hover { background: #fff38b }
+.game-nav #gameMenu:focus-visible { outline-color: var(--ink) }
+@media (min-width: 600px) and (max-width: 1080px) {
+  .game-nav:has(#gameMenu:not([hidden])) {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    column-gap: 10px;
+  }
+  .game-nav .game-title { justify-self: center; max-width: 100% }
+}
+@media (max-width: 680px) {
+  .game-nav #gameMenu { margin-right: 2px; padding: 0 8px; font-size: 13px }
+  .game-nav #gameMenu svg { display: none }
+}
 .game-nav button[aria-pressed=false]:is(#music,#sound)::after {
   content: "";
   position: absolute;
