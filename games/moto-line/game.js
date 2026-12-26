@@ -17,9 +17,9 @@ const adaptive = $('adaptive'), filter = new TiltFilter();
 const camera = nod ? pitchCamera(video, () => adaptive.checked) : faceScanner(video);
 filterSetting(adaptive, storage + 'filter', () => { filter.reset(); camera.reset(); });
 const calibration = nod ? new PitchCalibration() : new Calibration();
+if (window.frameElement) document.querySelector('.game-title').textContent = window.frameElement.title;
 if (nod) {
   stage.classList.add('pitch');
-  document.querySelector('.game-title').textContent = window.frameElement.title;
   document.querySelector('.heading p').textContent = 'Поднимай и опускай подбородок';
 }
 const sensitivity = $('sensitivity'), reverse = $('reverse'), keys = new Set();

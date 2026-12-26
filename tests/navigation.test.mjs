@@ -22,12 +22,18 @@ test('На стартовом экране каждой игры одна кно
   }
 });
 
-for (const id of ['star-rush', 'moto-line', 'face-racing']) {
-  test(id + ' V2 открывается по отдельной ссылке с тем же каталогом и плеером', () => {
-    const page = read('games/' + id + '/v2/index.html');
+test('Обычная ссылка Moto Line запускает V2 с управлением кивками', () => {
+  const game = games.find(game => game.id === 'moto-line');
+  assert.equal(game.variant, 'v2');
+  assert.equal(game.controls, 'Кивки головой');
+});
+
+for (const [id, variant] of [['star-rush', 'v2'], ['moto-line', 'v1'], ['moto-line', 'v2'], ['face-racing', 'v2']]) {
+  test(id + ' ' + variant + ' открывается по отдельной ссылке с тем же каталогом и плеером', () => {
+    const page = read('games/' + id + '/' + variant + '/index.html');
     assert.ok(page.includes('href="../../' + playerStyle + '"'));
     const registry = page.indexOf('src="../../../' + catalogVersion + '"');
-    assert.ok(registry >= 0 && registry < page.indexOf('src="../../' + playerScript + '" data-variant="v2"'));
+    assert.ok(registry >= 0 && registry < page.indexOf('src="../../' + playerScript + '" data-variant="' + variant + '"'));
     assert.equal(games.find(game => game.id === id).url, './games/' + id + '/');
   });
 }
