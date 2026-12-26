@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Неоновый клинок · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=1">
+  <script defer src="../../games.js?v=18"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="neon-blade" aria-label="Меню игр">
+    <button id="sound" title="Звуки" aria-label="Звуки" aria-pressed="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+    </button>
+    <button id="help" title="Как играть" aria-label="Как играть" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg>
+    </button>
+  </nav>
+
+  <main id="stage">
+    <section id="lobby">
+      <div class="keyart"></div>
+      <div class="intro">
+        <div class="eyebrow"><i></i> AR <b>/</b> Битва с дронами</div>
+        <h1>Неоновый <span>клинок</span></h1>
+        <p id="guide">Покажи руку в камеру и руби дронов<br>взмахами светового меча.</p>
+        <div class="launch">
+          <div class="modes" role="group" aria-label="Управление">
+            <button id="camera" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4z"/></svg>Камера
+            </button>
+            <button id="manual" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3l17 9-7 2-3 7z"/></svg>Без камеры
+            </button>
+          </div>
+          <button class="primary" data-game-start id="start">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M4 2v20l17-10Z"/></svg>Старт
+          </button>
+          <div id="record" hidden>Рекорд <b></b></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="arena" hidden>
+      <video id="feed" playsinline muted hidden></video>
+      <div id="world"></div>
+      <canvas id="action"></canvas>
+      <div id="hud">
+        <div class="health" aria-label="Жизни">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 3v6q0 7-9 11-9-4-9-11V5Z"/><path d="M12 6v11"/></svg>
+          <i></i><i></i><i></i>
+        </div>
+        <div id="wave"></div>
+        <div class="right">
+          <b id="score">0</b>
+          <button id="pause" aria-label="Пауза" title="Пауза">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="combo" hidden></div>
+      <div id="banner" hidden></div>
+      <div id="signal" role="status" hidden></div>
+      <button id="switch" aria-label="Сменить камеру" title="Сменить камеру" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11V6h4l2-3h6l2 3h4v5m0 3v6H3v-6"/><path d="M8 13a4 4 0 0 1 7-3l1 2m0-4v4h-4m4 2a4 4 0 0 1-7 2"/></svg>
+      </button>
+    </section>
+
+    <section id="panel" hidden>
+      <div class="window">
+        <h2 id="heading"></h2>
+        <p id="message" role="status"></p>
+        <button id="resume" class="primary"></button>
+        <button id="alternative" class="secondary">Без камеры</button>
+        <button id="home">К выбору режима</button>
+      </div>
+    </section>
+    <dialog id="rules" aria-labelledby="how">
+      <h2 id="how">Как играть</h2>
+      <p>Покажи камере ладонь. Рукоять появится в руке. Наклоняй кисть и делай короткие взмахи перед собой.</p>
+      <p>Разруби дрона до того, как сомкнётся красное кольцо. У тебя три жизни. На пятой волне нанеси боссу пять ударов.</p>
+      <p>Без камеры веди мышью или пальцем по экрану. Пробел ставит игру на паузу.</p>
+      <label><input id="adaptive" type="checkbox" checked> Сглаживать движения руки</label>
+      <form method="dialog"><button class="primary">Понятно</button></form>
+    </dialog>
+  </main>
+</body>
+</html>
