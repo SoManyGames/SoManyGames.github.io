@@ -1,7 +1,7 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {courtyard} from './court.js?v=1';
 import {forge} from './forge.js?v=3';
-import {clamp} from './wrist.js?v=3';
+import {clamp} from './wrist.js?v=4';
 
 const ray = new T.Vector3(), vertical = new T.Vector3(0,1,0);
 const direction=new T.Vector3(), correction=new T.Quaternion();
@@ -25,7 +25,7 @@ export function positionGrip(grip,pose,aspect,t) {
       // perspective term (X,Y)*dz/D. Remove it for the measured image angle.
       // End-on, the projected length vanishes and the depth axis takes over.
       direction.copy(vertical).applyQuaternion(pose.rotation);
-      const k=pose.fist*clamp((1-Math.abs(direction.z))*4,0,1)*direction.z/distance;
+      const k=pose.fist*direction.z/distance;
       ray.copy(direction);
       ray.x-=grip.position.x*k;
       ray.y-=grip.position.y*k;

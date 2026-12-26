@@ -1,7 +1,7 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
-import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=3';
-import {HandScan} from './preview.js?v=4';
-import {createView} from './view.js?v=3';
+import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=4';
+import {HandScan} from './preview.js?v=5';
+import {createView} from './view.js?v=4';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
@@ -13,15 +13,16 @@ const cameraGuide = $('guide').innerHTML;
 let camera = true, facing = 'environment', mirror, model, detector, view;
 let mode = 'lobby', session = 0, animation, lastDraw = 0;
 let pose = rest, previous, lastSwing, lastHand, signalSince, noticeUntil;
-let cameraAspect;
+let cameraAspect, reacquiring;
 
 function resetGrip(keepPose=false) {
-  wrist.reset();
+  wrist.reset(keepPose ? pose : null);
   previous = lastHand = null;
+  reacquiring = keepPose;
   lastSwing = 0;
   if (!keepPose) pose = rest;
 }
-filterSetting($('adaptive'), 'dawn-blade-filter', resetGrip);
+filterSetting($('adaptive'), 'dawn-blade-filter', () => resetGrip(true));
 
 function resize() {
   const size = stage.getBoundingClientRect();
@@ -197,7 +198,10 @@ function scan(now) {
     const points = result.landmarks[0];
     return measure(points,result.worldLandmarks?.[0],input.width,input.height,handScan.arm);
   });
+  // Don't restart on a single spurious detection after the hand leaves.
+  if (hand && reacquiring && handScan.hits < 2) return;
   if (hand) {
+    reacquiring = false;
     lastHand = now;
     move(wrist.sample(hand,now,$('adaptive').checked,handScan.motion),now);
   } else if (lastHand && now-lastHand > (hand === null ? 160 : 420)) {

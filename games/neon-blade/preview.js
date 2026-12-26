@@ -34,7 +34,7 @@ export class HandScan {
   reset() {
     this.forearm.reset();
     this.arm = null;
-    this.previous = this.motion = null;
+    this.reference = this.previous = this.motion = null;
     this.hits = 0;
     this.held = null;
     this.ctx.clearRect(0,0,32,32);
@@ -55,6 +55,27 @@ export class HandScan {
     return {pixels:this.ctx.getImageData(0,0,32,32).data,side};
   }
 
+  // A tracker can slowly shrink its crop onto one knuckle. Compare the
+  // proposed scale against the same area in a recent wider observation.
+  // Real retreat should match the smaller patch at least as well.
+  partial(frame,candidate,now) {
+    const ref=this.reference;
+    if (!ref || now-ref.time>1500 || candidate.side>=ref.side*.97) {
+      this.reference=candidate;
+      return false;
+    }
+    if (candidate.side>ref.side*.68) return false;
+    const original=this.pixels(frame,ref.result.landmarks[0]).pixels;
+    let fixed=0, scaled=0;
+    for(let i=1;i<original.length;i+=4) {
+      fixed+=Math.abs(original[i]-ref.pixels[i]);
+      scaled+=Math.abs(candidate.pixels[i]-ref.pixels[i]);
+    }
+    if (fixed<scaled*.82 && fixed<original.length/4*24) return true;
+    this.reference=candidate;
+    return false;
+  }
+
   detect(detector, frame, now) {
     this.motion = null;
     if (this.previous && now-this.previous.time>160) {
@@ -70,7 +91,7 @@ export class HandScan {
         sum += diff*diff;
       }
       if (this.held && sum < 32*32*2**2) {
-        this.previous.time = now;
+        this.previous={...this.previous,time:now};
         return result;
       }
       this.motion = matchPatch(pixels,current,side,frame.width,frame.height);
@@ -122,14 +143,21 @@ export class HandScan {
         z:p.z*crop.size/frame.width
       }));
     }
-    this.arm = this.forearm.read(frame,result.landmarks[0]);
     if (!result.landmarks[0]) {
       // Keep the last clear patch through the same brief dropout tolerated
       // by the camera controls, then reacquire with an empty history.
       this.hits = 0;
       this.exposure = (this.exposure+1)%4;
     } else {
-      this.previous = {...this.pixels(frame,result.landmarks[0]),result,time:now};
+      const candidate={...this.pixels(frame,result.landmarks[0]),result,time:now};
+      if (this.partial(frame,candidate,now)) {
+        // The wider observation still matches the live pixels. Use it
+        // while the detector refines the new box, just as on a still frame.
+        this.motion=null;
+        return this.reference.result;
+      }
+      this.arm = this.forearm.read(frame,result.landmarks[0]);
+      this.previous = candidate;
       if (++this.hits >= 5) this.held = this.previous;
     }
     return result;

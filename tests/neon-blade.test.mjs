@@ -74,6 +74,19 @@ test('Неподвижный кулак сохраняет позу, измен�
   assert.equal(scan.held,null);
 });
 
+test('Уменьшение области до одной костяшки отличимо от удаления всего кулака', () => {
+  const patch=value=>new Uint8ClampedArray(32*32*4).fill(value);
+  const scan=new HandScan(()=>({getContext:()=>({clearRect(){}})}));
+  const grip={time:0,side:100,pixels:patch(80),result:{landmarks:[[]]}};
+  assert.equal(scan.partial(null,grip,0),false);
+  scan.pixels=()=>({pixels:patch(84)});
+  assert.equal(scan.partial(null,{side:54,pixels:patch(126)},160),true);
+  scan.pixels=()=>({pixels:patch(125)});
+  assert.equal(scan.partial(null,{side:54,pixels:patch(83)},200),false);
+  scan.reset();
+  assert.equal(scan.reference,null);
+});
+
 test('Повторный поиск кулака возвращает точки в координатах всего видео', () => {
   for (const [width,height] of [[400,720],[720,400]]) {
     const scan=new HandScan(()=>({
@@ -122,6 +135,80 @@ test('Смена стороны костяшек не выворачивает �
   }
   assert.ok(blade(fist({z:-3})).z>.9);
   assert.ok(blade(fist({z:3})).z<-.9);
+});
+
+test('Открытый ряд костяшек задаёт ось хвата при повороте кулака обеими сторонами', () => {
+  function grasp(bases,thumb,fold) {
+    const points=[];
+    const put=(i,x,y)=>{points[i]={x:.5+x/405,y:.65-y/720,z:0}};
+    put(0,0,0);
+    put(2,...thumb);
+    bases.forEach(([x,y],j)=>{
+      put(5+4*j,x,y);
+      put(6+4*j,x+fold[0],y+fold[1]);
+      put(8+4*j,x*.7,y*.7);
+    });
+    const hand=measure(points,null,405,720);
+    assert.equal(hand.fist,1);
+    return blade(hand);
+  }
+  const back=grasp([[-57,79],[-31,81],[-7,77],[17,70]],[-65,0],[-15,-22]);
+  const palm=grasp([[10,82],[-15,68],[-38,54],[-63,40]],[50,70],[-8,24]);
+  assert.ok(back.x<-.8 && back.y>0);
+  assert.ok(palm.x>.65 && palm.y>0);
+});
+
+test('Перспектива не переворачивает меч у края экрана при сгибе к камере', () => {
+  const grip=new Group();
+  for(const z of [-3,-6,-12,-30]) {
+    const pose=fist({x:.78,z});
+    pose.y=.79;
+    positionGrip(grip,pose,.49,0);
+    const v=new Vector3(0,1,0).applyQuaternion(grip.quaternion);
+    const {x,y,z:depth}=grip.position;
+    const dx=v.x-x*v.z/depth, dy=v.y-y*v.z/depth;
+    const measured=blade(pose);
+    assert.ok(measured.z>.9 && v.z>0 && dy>0);
+    close(dx/dy,measured.x/measured.y);
+  }
+});
+
+test('Дрожание угла не разгоняет фильтр. Устойчивый поворот проходит целиком', () => {
+  for (const fps of [20,30,60]) {
+    const wrist=new Wrist(), step=1000/fps;
+    const noise={x:0,y:0,error:3};
+    wrist.sample(fist(),0,true,noise);
+    const angles=[];
+    for(let i=1;i<=fps;i++) {
+      const pose=wrist.sample(fist({angle:i%2?.06:-.06}),i*step,true,noise);
+      angles.push(Math.asin(blade(pose).x));
+    }
+    assert.ok(Math.max(...angles)-Math.min(...angles)<.03);
+    let pose;
+    for(let i=1;i<=fps;i++) {
+      pose=wrist.sample(fist({angle:1.55}),1000+i*step,true,{x:0,y:0,error:24});
+    }
+    assert.ok(blade(pose).x>.99);
+  }
+});
+
+test('Новая поза после пропуска начинается от видимого хвата и не скачет за один кадр', () => {
+  const wrist=new Wrist(), start=wrist.sample(fist(),0,true);
+  const end=fist({angle:1.4,x:.65});
+  wrist.reset(start);
+  const first=wrist.sample(end,300,true);
+  assert.ok(start.rotation.angleTo(first.rotation)<.15);
+  const progress=(first.x-start.x)/(end.x-start.x);
+  assert.ok(progress>0 && progress<.25);
+  const normal=new Wrist(), delayed=new Wrist();
+  for (const w of [normal,delayed]) w.sample(fist(),0,true);
+  const continuous=normal.sample(end,40,true);
+  const resumed=delayed.sample(end,145,true);
+  close(continuous.x,resumed.x);
+  close(continuous.y,resumed.y);
+  close(continuous.rotation.angleTo(resumed.rotation),0);
+  wrist.reset();
+  close(wrist.sample(end,600,true).rotation.angleTo(end.rotation),0);
 });
 
 test('Смещение изображения переносит хват при одиночном сбое. Реальный взмах проходит сразу', () => {
