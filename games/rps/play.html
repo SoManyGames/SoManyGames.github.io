@@ -7,10 +7,10 @@
   <link rel="preload" href="chant.mp3" as="fetch" crossorigin>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=3">
-  <script defer src="../../games.js?v=19"></script>
+  <link rel="stylesheet" href="game.css?v=4">
+  <script defer src="../../games.js?v=20"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=3"></script>
+  <script type="module" src="game.js?v=4"></script>
 </head>
 <body>
   <svg width="0" height="0" class="icons" aria-hidden="true"><defs>
@@ -62,6 +62,10 @@
         <div id="reward"></div>
       </div>
       <div class="actions">
+        <div id="modes" role="group" aria-label="С кем играть">
+          <button id="solo" aria-pressed="true">С ботом</button>
+          <button id="duo" aria-pressed="false">С другом</button>
+        </div>
         <p id="hint" role="status"><svg><use href="#camera"/></svg>На «фа» покажи жест в камеру</p>
         <div id="nextMatch" class="timer" hidden>
           <span id="nextRival"></span> <b id="seconds"></b>
@@ -88,12 +92,26 @@
         <div class="chip" id="sign"></div>
       </div>
       <div class="side rival">
+        <div class="preview" id="live" hidden><video id="remote" autoplay playsinline></video></div>
+        <div id="inviteBox" hidden>
+          <strong id="inviteTitle">Создаём комнату…</strong>
+          <div id="invites" hidden>
+            <p>Отправь ссылку только другу. Он увидит и услышит тебя.</p>
+            <button id="copy" class="cta">Скопировать ссылку</button>
+            <input id="link" aria-label="Ссылка на комнату" readonly hidden>
+            <button id="share" hidden>Поделиться</button>
+          </div>
+        </div>
         <div class="ink" id="unknown">?</div>
         <div class="hand" id="move" hidden></div>
         <div class="chip" id="choice"></div>
       </div>
       <div id="burst" aria-hidden="true"><b id="beat" class="ink gold"></b></div>
       <div class="callout" role="status" id="callout"></div>
+      <div id="roomFinal" hidden>
+        <b id="duelVerdict" class="ink gold"></b>
+        <span id="duelReward"></span>
+      </div>
       <div id="roundResult" role="status" hidden>
         <div class="recap">
           <div id="roundNumber"></div>
@@ -111,21 +129,34 @@
         </div>
       </div>
     </section>
+    <div id="callControls" hidden>
+      <button id="mic" aria-pressed="true" aria-label="Выключить микрофон">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>
+      </button>
+      <button id="speaker" aria-pressed="true" aria-label="Выключить голос друга">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>
+      </button>
+      <button id="hangup" aria-label="Выйти из комнаты" title="Выйти из комнаты">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 15v-3Q12 4 22 12v3a1 1 0 0 1-1 1h-4l-1-4a14 14 0 0 0-8 0l-1 4H3a1 1 0 0 1-1-1Z"/></svg>
+      </button>
+    </div>
+    <button id="hear" class="cta" hidden>Включить голос друга</button>
   </main>
 
   <dialog id="rules" aria-labelledby="rulesTitle">
     <h2 id="rulesTitle">Как играть</h2>
-    <p>Покажи руку целиком. Точки отмечают центр ладони и кончики пальцев. Цу, е, фа! На «фа» покажи жест и задержи его до ответа бота.</p>
+    <p>Покажи руку целиком. Точки отмечают центр ладони и кончики пальцев. Цу, е, фа! На «фа» покажи жест и задержи его до результата.</p>
     <div class="gestures">
       <div><i class="hand rock"></i>Камень</div>
       <div><i class="hand scissors"></i>Ножницы</div>
       <div><i class="hand paper"></i>Бумага</div>
     </div>
     <p>Камень бьёт ножницы, ножницы режут бумагу, бумага накрывает камень. Бот выбирает случайно.</p>
-    <p>Побеждает тот, кто первым выиграет три раунда. При ничьей или неясном жесте счёт не меняется. Через 6 секунд после матча появится следующий бот.</p>
+    <p>В режиме «С другом» разреши камеру и микрофон. Отправь ссылку другу. Когда оба покажете руки, начнётся отсчёт. Нажми на микрофон, чтобы выключить свой голос, на трубку — чтобы выйти.</p>
+    <p>Побеждает тот, кто первым выиграет три раунда. При ничьей или неясном жесте счёт не меняется. Через 6 секунд начнётся реванш с другом или матч с новым ботом.</p>
     <p>За матч получишь 5 очков, за каждый выигранный раунд ещё 10. Бонус за победу в матче — 15 очков. Рейтинг хранится в этом браузере.</p>
     <form method="dialog"><button class="cta">Понятно</button></form>
-    <button id="stop" hidden>Завершить игру и выключить камеру</button>
+    <button id="stop" hidden>Завершить игру и отключиться</button>
   </dialog>
 </body>
 </html>

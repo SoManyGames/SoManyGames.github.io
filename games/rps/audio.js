@@ -5,7 +5,7 @@ const files = {
 };
 const buffers = {};
 const effects = new Set();
-let context, music, playing = false;
+let context, music, playing = false, chatting = false;
 
 const enabled = id => document.getElementById(id).getAttribute('aria-pressed') === 'true';
 
@@ -15,7 +15,7 @@ function play(name, volume, rate = 1, delay = 0, offset = 0, duration) {
   const gain = context.createGain();
   source.buffer = buffers[name];
   source.playbackRate.value = rate;
-  gain.gain.value = volume;
+  gain.gain.value = chatting ? volume * (name === 'music' ? .22 : .7) : volume;
   source.connect(gain).connect(context.destination);
   if (name === 'music') {
     source.loop = true;
@@ -38,7 +38,8 @@ function sync() {
   }
 }
 
-export function soundtrack(on) {
+export function soundtrack(on, inCall = false) {
+  chatting = inCall;
   playing = on;
   if (on && !context) {
     try { context = new (window.AudioContext || window.webkitAudioContext)() }

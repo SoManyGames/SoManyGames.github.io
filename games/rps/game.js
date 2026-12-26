@@ -1,6 +1,8 @@
 import { videoFrames } from '../tracking.js?v=1';
-import { Match, names, readHand, handDots, rivals, revealMs, roundResultMs, matchResultMs } from './match.js?v=3';
-import { soundtrack, cue } from './audio.js?v=2';
+import { Match, names, readHand, handDots, rivals, revealMs, roundResultMs, matchResultMs } from './match.js?v=4';
+import { soundtrack, cue } from './audio.js?v=3';
+import { Call, invitation } from './call.js?v=1';
+import { FriendMatch } from './friend.js?v=1';
 
 const $ = id => document.getElementById(id);
 const arena = $('arena'), hint = $('hint'), start = $('start');
@@ -14,6 +16,22 @@ const beats = ['VS', 'Цу', 'Е', 'Фа'];
 let match, tracker, frame, session = 0, rating = 0;
 let opponent = 0, advanceAt = 0, pausedAt = 0;
 let lastView, lastHand;
+let call, online = !!invitation(), invite, copying;
+const rival = () => call ? 'Друг' : rivals[opponent];
+
+function choose(duo) {
+  online = duo;
+  $('solo').setAttribute('aria-pressed', String(!duo));
+  $('duo').setAttribute('aria-pressed', String(duo));
+  hint.innerHTML = prompt;
+  if (duo) hint.textContent = invitation()
+    ? 'Войти к другу с камерой и микрофоном'
+    : 'Создать комнату с камерой и микрофоном';
+  start.querySelector('span').textContent = 'Старт';
+}
+$('solo').onclick = () => choose(false);
+$('duo').onclick = () => choose(true);
+choose(online);
 
 function loadRating() {
   try {
@@ -30,6 +48,16 @@ function stopCamera() {
   advanceAt = pausedAt = 0;
   frames.reset();
   soundtrack(false);
+  if (call) {
+    call.close();
+    call = match = null;
+  }
+  clearTimeout(copying);
+  $('remote').onplaying = null;
+  $('link').value = '';
+  invite = null;
+  arena.classList.remove('online');
+  for (const id of ['callControls','hear','live','inviteBox','invites','link','roomFinal']) $(id).hidden = true;
   clearMarks();
   for (const track of feed.srcObject?.getTracks() || []) track.stop();
   feed.srcObject = null;
@@ -40,13 +68,89 @@ function home(text, button) {
   arena.hidden = true;
   $('lobby').hidden = false;
   $('lobby').classList.remove('lost');
-  $('intro').hidden = false;
+  $('intro').hidden = $('modes').hidden = false;
+  $('solo').disabled = $('duo').disabled = false;
   $('result').hidden = $('nextMatch').hidden = $('stop').hidden = true;
   hint.hidden = false;
+  choose(online);
   if (text) hint.textContent = text;
-  else hint.innerHTML = prompt;
   start.disabled = false;
   start.querySelector('span').textContent = button;
+}
+
+function leave(text = '') {
+  if (invitation()) {
+    const url = new URL(parent.location.href);
+    url.hash = '';
+    parent.history.replaceState(parent.history.state, '', url);
+  }
+  home(text, 'Старт');
+  match = null;
+  if (rules.open) rules.close();
+}
+
+$('copy').onclick = async () => {
+  const link = invite;
+  try {
+    await navigator.clipboard.writeText(link);
+    if (link !== invite) return;
+    $('copy').textContent = 'Ссылка скопирована!';
+    clearTimeout(copying);
+    copying = setTimeout(() => $('copy').textContent = 'Скопировать ссылку', 2300);
+  } catch {
+    if (link !== invite) return;
+    $('link').hidden = false;
+    $('link').select();
+  }
+};
+$('share').onclick = async () => {
+  try { await navigator.share({ title: 'Камень, ножницы, бумага', url: invite }) }
+  catch (error) { if (error.name !== 'AbortError' && invite) $('copy').click() }
+};
+$('hangup').onclick = () => leave();
+function audioButtons() {
+  for (const [id, off, label] of [['mic', call.muted, 'микрофон'], ['speaker', call.quiet, 'голос друга']]) {
+    const button = $(id);
+    button.setAttribute('aria-pressed', String(!off));
+    button.title = (off ? 'Включить ' : 'Выключить ') + label;
+    button.setAttribute('aria-label', button.title);
+  }
+  call.sync();
+}
+$('mic').onclick = () => { call.muted = !call.muted; audioButtons() };
+$('speaker').onclick = () => { call.quiet = !call.quiet; audioButtons() };
+$('hear').onclick = async () => {
+  try {
+    await $('remote').play();
+    $('hear').hidden = true;
+  } catch {}
+};
+
+function roomEvent(msg) {
+  if (msg.type === 'invite') {
+    const link = new URL('./', location.href);
+    link.hash = 'room=' + msg.code;
+    invite = $('link').value = link.href;
+    $('inviteTitle').textContent = 'Пригласи друга';
+    $('copy').textContent = 'Скопировать ссылку';
+    $('invites').hidden = false;
+    $('share').hidden = !navigator.share;
+  } else if (msg.type === 'connecting') {
+    $('inviteTitle').textContent = 'Подключаем видео…';
+    $('invites').hidden = $('live').hidden = true;
+    $('inviteBox').hidden = false;
+  } else if (msg.type === 'connected') {
+    $('inviteBox').hidden = true;
+    $('live').hidden = false;
+  } else if (msg.type === 'play') {
+    $('hear').hidden = false;
+    $('remote').onplaying = () => $('hear').hidden = true;
+  } else if (msg.type === 'mic') {
+    call.peerMuted = msg.muted;
+    if (match.phase !== 'reveal') $('choice').textContent = msg.muted ? 'Микрофон выкл.' : 'Друг';
+  } else {
+    match.receive(msg, performance.now(), time => time - call.offset);
+  }
 }
 
 function celebrate() {
@@ -77,7 +181,7 @@ function finish(now) {
   advanceAt = now + matchResultMs;
   arena.hidden = true;
   $('lobby').hidden = $('result').hidden = $('nextMatch').hidden = false;
-  $('intro').hidden = hint.hidden = true;
+  $('intro').hidden = hint.hidden = $('modes').hidden = true;
   $('lobby').classList.toggle('lost', !won);
   $('verdict').textContent = won ? 'Победа!' : 'Поражение';
   $('verdict').classList.toggle('gold', won);
@@ -100,7 +204,7 @@ function playMatch() {
   advanceAt = 0;
   $('lobby').hidden = $('nextMatch').hidden = $('roundResult').hidden = true;
   arena.hidden = false;
-  $('rivalName').textContent = rivals[opponent];
+  $('rivalName').textContent = rival();
   document.querySelectorAll('.confetti').forEach(piece => piece.remove());
   lastView = lastHand = undefined;
   match.wait();
@@ -135,7 +239,7 @@ function roundResult() {
   $('roundTitle').classList.toggle('gold', result === 'win');
   $('myHand').className = 'hand ' + (hand === 'rock' ? 'blue' : hand);
   $('theirHand').className = 'hand ' + choice;
-  $('theirName').textContent = rivals[opponent];
+  $('theirName').textContent = rival();
   $('roundScore').textContent = match.you + ' : ' + match.bot;
   $('reason').textContent = result === 'draw' ? 'Одинаковые жесты' : reasons[result === 'win' ? hand : choice];
   $('nextLabel').textContent = match.over ? 'Итоги матча через' : 'Следующий раунд через';
@@ -150,7 +254,8 @@ function render() {
     $('sign').textContent = names[hand] || (hand ? 'Смени жест' : 'Нет руки');
     lastHand = hand;
   }
-  const view = phase + count;
+  const view = phase + count + (call && phase === 'waiting'
+    ? [call.connected, match.paused, !!match.hand, !!invite].join() : '');
   if (lastView === view) return;
   lastView = view;
   const reveal = phase === 'reveal';
@@ -160,9 +265,13 @@ function render() {
   if (count) arena.dataset.count = count;
   else delete arena.dataset.count;
   arena.dataset.outcome = reveal ? result : '';
-  $('unknown').hidden = reveal;
-  $('move').hidden = !reveal;
-  $('choice').textContent = reveal ? names[match.choice] : 'Знак скрыт';
+  $('unknown').hidden = reveal || !!call;
+  $('move').hidden = !reveal || !!call;
+  $('choice').hidden = !!call && !call.connected;
+  $('choice').textContent = reveal ? names[match.choice] :
+    call ? (call.peerMuted ? 'Микрофон выкл.' : 'Друг') : 'Знак скрыт';
+  $('burst').hidden = phase === 'final';
+  $('roomFinal').hidden = phase !== 'final';
   $('beat').textContent = beats[count];
   if (!reduceMotion.matches) {
     $('burst').animate([{scale: .65}, {scale: 1.14}, {scale: 1}], {duration: 260});
@@ -171,8 +280,22 @@ function render() {
     waiting: 'Покажи руку в камеру',
     count: count === 3 ? 'Покажи жест!' : 'На «фа» покажи жест',
     retry: 'Жест не виден. Повторим!',
-    reveal: results[result]
+    locked: 'Жест принят!',
+    reveal: results[result],
+    final: 'Реванш'
   };
+  if (call) {
+    if (!call.connected) messages.waiting = invite && !call.pc ? 'Ждём друга' : 'Подключаемся…';
+    else if (match.paused) messages.waiting = 'Пауза у друга';
+    else if (hand) messages.waiting = 'Ждём руку друга';
+    if (phase === 'final') {
+      const won = match.you === 3;
+      $('duelVerdict').textContent = won ? 'Победа!' : 'Поражение';
+      $('duelVerdict').classList.toggle('gold', won);
+      $('duelReward').textContent = match.you + ' : ' + match.bot + ' · +' + match.points + ' к рейтингу';
+      cue(won ? 'victory' : 'defeat');
+    }
+  }
   $('callout').textContent = messages[phase];
   if (count) cue(count);
   if (phase === 'retry') cue('retry');
@@ -195,7 +318,7 @@ function drawMarks(points, hand) {
   clearMarks();
   const {width, height} = marks;
   // Freeze the scored frame on the overlay. The camera itself keeps playing.
-  if (match.phase === 'reveal') brush.drawImage(feed, 0, 0, width, height);
+  if (match.phase === 'reveal' || match.phase === 'locked') brush.drawImage(feed, 0, 0, width, height);
   const size = Math.min(width, height);
   handDots(points, hand).forEach(({x, y}, index) => {
     const radius = size * (index ? .018 : .024);
@@ -229,6 +352,28 @@ function updateRound(now) {
   }
 }
 
+function updateDuel(now, sample, hand) {
+  const before = match.phase;
+  match.step(now, hand, call.connected && call.offset !== null && !call.away);
+  if (!match.showingResult && match.phase !== 'locked') {
+    if (sample) drawMarks(sample.landmarks[0], hand);
+    else if (!match.hand) clearMarks();
+  } else if (match.phase === 'locked' && before !== 'locked') {
+    drawMarks(sample.landmarks[0], hand);
+  } else if (match.phase === 'final' && before !== 'final') clearMarks();
+  render();
+  const remaining = match.until - now;
+  const recap = remaining - (match.over ? matchResultMs : 0);
+  if (match.phase === 'reveal' && recap <= roundResultMs) {
+    if ($('roundResult').hidden) roundResult();
+    timer('nextRound', recap, roundResultMs);
+  } else $('roundResult').hidden = true;
+  if (match.phase === 'final') {
+    const text = 'Реванш через ' + Math.ceil(remaining / 1000) + ' с';
+    if ($('callout').textContent !== text) $('callout').textContent = text;
+  }
+}
+
 function scan(detector, token) {
   if (pausedAt) return;
   function tick(now) {
@@ -237,7 +382,7 @@ function scan(detector, token) {
     if (advanceAt) {
       if (now >= advanceAt) playMatch();
       else timer('nextMatch', advanceAt - now, matchResultMs);
-    } else if (match.phase === 'reveal') {
+    } else if (!call && match.phase === 'reveal') {
       updateRound(now);
     } else {
       let sample;
@@ -249,11 +394,14 @@ function scan(detector, token) {
         return;
       }
       const hand = sample && readHand(sample.worldLandmarks[0]);
-      const previouslyTracked = match.hand;
-      match.step(now, hand);
-      if (sample) drawMarks(sample.landmarks[0], hand);
-      else if (previouslyTracked && !match.hand) clearMarks();
-      render();
+      if (call) updateDuel(now, sample, hand);
+      else {
+        const previouslyTracked = match.hand;
+        match.step(now, hand);
+        if (sample) drawMarks(sample.landmarks[0], hand);
+        else if (previouslyTracked && !match.hand) clearMarks();
+        render();
+      }
     }
     frame = requestAnimationFrame(tick);
   }
@@ -262,7 +410,7 @@ function scan(detector, token) {
 
 function interrupt(message) {
   if (!feed.srcObject && !start.disabled) return;
-  match.next();
+  match?.next();
   home(message, 'Продолжить');
 }
 
@@ -271,29 +419,40 @@ async function begin() {
     playMatch();
     return;
   }
-  match ??= new Match();
+  if (!online) match ??= new Match();
   const token = ++session;
-  soundtrack(true);
-  start.disabled = true;
+  soundtrack(true, online);
+  start.disabled = $('solo').disabled = $('duo').disabled = true;
   start.querySelector('span').textContent = 'Камера…';
-  hint.innerHTML = prompt;
+  if (online) hint.textContent = 'Разреши доступ к камере и микрофону';
+  else hint.innerHTML = prompt;
+  if (online && !window.RTCPeerConnection) {
+    home('Открой ссылку в браузере с поддержкой видеозвонков.', 'Повторить');
+    return;
+  }
   if (!navigator.mediaDevices?.getUserMedia) {
     home('Камера недоступна. Открой игру по HTTPS в браузере с поддержкой камеры.', 'Повторить');
     return;
   }
   try {
     const active = await navigator.mediaDevices.getUserMedia({
-      audio: false,
+      audio: online && { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }
     });
     if (token !== session) {
       active.getTracks().forEach(track => track.stop());
       return;
     }
+    feed.srcObject = active;
+    if (!active.getVideoTracks().length || (online && !active.getAudioTracks().length)) {
+      throw new DOMException('Missing input', 'NotFoundError');
+    }
     active.getVideoTracks()[0].onended = () => {
       if (token === session) interrupt('Камера отключилась. Подключи её и продолжи матч.');
     };
-    feed.srcObject = active;
+    if (online) active.getAudioTracks()[0].onended = () => {
+      if (token === session) interrupt('Микрофон отключился. Проверь подключение.');
+    };
     await feed.play();
     if (token !== session) return;
     start.querySelector('span').textContent = 'Загрузка…';
@@ -301,6 +460,16 @@ async function begin() {
       .catch(error => { tracker = null; throw error });
     const detector = await tracker;
     if (token !== session) return;
+    if (online) {
+      const code = invitation();
+      call = new Call(code, active, $('remote'), roomEvent, leave);
+      match = new FriendMatch(code ? 1 : 0, message => call.send(message));
+      arena.classList.add('online');
+      $('inviteBox').hidden = $('callControls').hidden = false;
+      $('inviteTitle').textContent = code ? 'Входим в комнату…' : 'Создаём комнату…';
+      call.away = document.hidden || rules.open;
+      audioButtons();
+    }
     playMatch();
     scan(detector, token);
   } catch (error) {
@@ -310,6 +479,11 @@ async function begin() {
       NotFoundError: 'Камера не найдена. Подключи её и попробуй снова.',
       NotReadableError: 'Камера занята. Закрой другие приложения с камерой.'
     };
+    if (online) {
+      reasons.NotAllowedError = 'Разреши камеру и микрофон в настройках сайта.';
+      reasons.NotFoundError = 'Для звонка нужны камера и микрофон.';
+      reasons.NotReadableError = 'Камера или микрофон заняты. Закрой другие звонки.';
+    }
     home(reasons[error.name] || 'Не удалось запустить распознавание. Проверь подключение.', 'Повторить');
   }
 }
@@ -321,10 +495,15 @@ $('help').onclick = () => {
     pausedAt = performance.now();
     cancelAnimationFrame(frame);
     soundtrack(false);
+    if (call) {
+      call.away = true;
+      call.sync();
+    }
   }
   rules.showModal();
 };
 $('stop').onclick = () => {
+  if (call) return leave();
   home('', 'Старт');
   match = null;
   rules.close();
@@ -333,14 +512,22 @@ rules.onclose = async () => {
   if (!pausedAt) return;
   const delay = performance.now() - pausedAt;
   pausedAt = 0;
-  soundtrack(true);
-  if (advanceAt) advanceAt += delay;
-  else if (match.phase === 'reveal') match.at += delay;
-  else match.wait();
+  soundtrack(true, online);
+  if (call) {
+    call.away = document.hidden;
+    call.sync();
+  } else if (advanceAt) advanceAt += delay;
+  else if (match?.phase === 'reveal') match.at += delay;
+  else match?.wait();
   if (start.disabled && arena.hidden) return; // Camera or detector still loading.
   scan(await tracker, session);
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) interrupt('Матч на паузе');
+  if (call) {
+    // Let the host share the invite in another app without ending the room.
+    call.away = document.hidden || rules.open;
+    call.sync();
+    soundtrack(!call.away, true);
+  } else if (document.hidden) interrupt('Матч на паузе');
 });
 window.addEventListener('pagehide', stopCamera);

@@ -55,12 +55,7 @@ export class Match {
   }
 
   // An absent frame (undefined) is different from a fresh frame without a hand (null).
-  step(now, hand) {
-    if (this.over || this.phase === 'reveal') return;
-    if (this.phase === 'retry') {
-      if (now - this.at < 1250) return;
-      this.wait();
-    }
+  observe(now, hand) {
     if (now - this.last > 320) {
       this.hand = null;
       this.ready = this.since = null;
@@ -70,6 +65,21 @@ export class Match {
       this.hand = hand;
       this.last = now;
     }
+  }
+
+  captured(now, hand) {
+    if (now - this.at < 400 || !signs.includes(hand)) return false;
+    this.since ??= now;
+    return now - this.since >= 150;
+  }
+
+  step(now, hand) {
+    if (this.over || this.phase === 'reveal') return;
+    if (this.phase === 'retry') {
+      if (now - this.at < 1250) return;
+      this.wait();
+    }
+    this.observe(now, hand);
     if (this.phase === 'waiting') {
       if (!this.hand) this.ready = null;
       else this.ready ??= now;
@@ -94,9 +104,7 @@ export class Match {
       this.phase = 'retry';
       this.at = now;
       this.hand = null;
-    } else if (now - this.at >= 400 && signs.includes(hand)) {
-      this.since ??= now;
-      if (now - this.since < 150) return;
+    } else if (this.captured(now, hand)) {
       this.result = outcome(hand, this.choice);
       if (this.result === 'win') this.you++;
       if (this.result === 'lose') this.bot++;

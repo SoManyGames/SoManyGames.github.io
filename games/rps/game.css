@@ -458,3 +458,142 @@ dialog .cta { margin: .9em auto .4em; font-size: 20px }
 @media (prefers-reduced-motion: reduce) {
   #stage * { animation: none; transition: none }
 }
+
+/* Choose a mode before granting access to the camera. */
+#lobby:has(#modes:not([hidden])) .actions { top: 82%; gap: min(1.7cqh,16px) }
+#lobby:has(#modes:not([hidden])) #intro { top: 39% }
+#modes {
+  display: flex;
+  padding: .23em;
+  background: var(--ink);
+  border: 2px solid #fff9;
+  border-radius: 2em;
+  font: var(--heavy);
+  font-size: clamp(13px,min(2.4cqw,2.4cqh),23px);
+}
+#modes button, #callControls button, #share {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 2em;
+  padding: .68em 1em;
+}
+#modes button[aria-pressed=true] { color: var(--ink); background: #64f3ff }
+#modes #duo[aria-pressed=true] { background: var(--gold) }
+#modes button:hover { box-shadow: inset 0 0 0 2px #fff9 }
+#modes + #hint { font-size: clamp(13px,min(2.2cqw,2.5cqh),25px) }
+#lobby:has(#modes:not([hidden])) #start { font-size: min(3.2cqw,4.2cqh,43px) }
+#lobby:has(#modes:not([hidden])) .target { margin-top: 6cqh }
+#start:disabled { opacity: .8 }
+
+#remote {
+  grid-area: 1 / 1;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: min(3cqw,5cqh);
+  outline: .15em solid white;
+  box-shadow: 0 0 0 .32em var(--ink), 0 .6em #14074688;
+  background: var(--ink);
+}
+#inviteBox {
+  background: var(--ink);
+  color: #fff;
+  text-align: center;
+  padding: 1.15em;
+  border-radius: 1.35em;
+  border: .14em solid #fff;
+  box-shadow: 0 .32em #180d4b8c;
+  width: min(96%,21em);
+  font-size: min(2cqw,3cqh,26px);
+}
+#inviteTitle { font: var(--heavy); font-size: 1.15em; color: var(--gold) }
+#invites p { margin: .7em 0 1.1em; text-wrap: balance }
+#copy { font-size: .94em; margin: auto; padding: .75em .9em; border-color: #391931; min-width: 90% }
+#share { margin: .95em auto -.4em; text-decoration: underline }
+#link { display: block; width: 100%; padding: .5em; border-radius: .5em; margin-top: 1em; user-select: all }
+#arena.online { --mid: 44% }
+.online .side { height: 52%; width: 40% }
+.online #burst { width: min(14cqw,27cqh) }
+.online #beat { font-size: min(5.2cqw,9cqh) }
+.online .callout { top: 82%; font-size: min(2.7cqw,3.8cqh) }
+#callControls {
+  position: absolute;
+  bottom: max(1.6cqh,env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: .55em;
+  font-size: clamp(14px,3cqh,24px);
+}
+#callControls button {
+  position: relative;
+  background: var(--ink);
+  width: 2.45em;
+  height: 2.45em;
+  border: .11em solid white;
+  padding: 0;
+  box-shadow: 0 .17em #100d3077;
+}
+#callControls #hangup { background: #de1642; width: 3.8em }
+#callControls button:hover { border-color: var(--gold) }
+#stage #callControls svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+#stage #hangup svg { fill: white }
+#callControls button[aria-pressed=false]::after {
+  content: "";
+  width: 80%;
+  height: .14em;
+  rotate: -45deg;
+  background: #ff6d82;
+  box-shadow: 0 0 0 .08em var(--ink);
+  position: absolute;
+}
+#hear, #roomFinal { position: absolute; top: var(--mid,48%); left: 50%; translate: -50% -50%; text-align: center }
+#hear { font-size: clamp(13px,3cqmin,24px) }
+#roomFinal {
+  background: var(--ink);
+  border: .16em solid white;
+  padding: 1.15em;
+  border-radius: 1.2em;
+  font: var(--heavy);
+  font-size: min(2.1cqw,3cqh);
+  box-shadow: 0 .32em #180d4b8c;
+}
+#duelVerdict { font-size: 1.7em; margin-bottom: .5em }
+@container (aspect-ratio < 1/1) {
+  #lobby:has(#modes:not([hidden])) #intro { top: 25% }
+  #lobby:has(#modes:not([hidden])) .target { margin-top: min(7cqw,4cqh) }
+  #lobby:has(#modes:not([hidden])) .hero .hand { top: 55%; width: min(49cqw,27cqh) }
+  #lobby:has(#modes:not([hidden])) .actions { top: 84%; gap: 1.5cqh }
+  #modes { font-size: min(4cqw,2.4cqh) }
+  #modes + #hint { font-size: min(4cqw,2.35cqh) }
+  #lobby:has(#modes:not([hidden])) #start { font-size: min(6.6cqw,4.1cqh) }
+  #arena.online { --mid: 45% }
+  .online .side { height: 28%; width: 94% }
+  .online .player { top: 24% }
+  .online .rival { top: 64% }
+  .online #burst { width: min(29cqw,12cqh) }
+  .online #beat { font-size: min(10cqw,4.7cqh) }
+  .online .callout { top: 84%; font-size: min(4.2cqw,2.55cqh) }
+  #inviteBox { font-size: min(3.8cqw,2.1cqh); padding: .85em }
+  #invites p { margin: .4em 0 .7em }
+  #share { padding: .3em; margin: .7em auto 0 }
+  #roomFinal { font-size: min(4cqw,2cqh); padding: .65em .9em }
+  #callControls { bottom: max(1.6cqh,min(3cqh,env(safe-area-inset-bottom))) }
+}
+@container (height < 500px) and (aspect-ratio >= 1/1) {
+  #modes { font-size: 3.6cqh; padding: .1em }
+  #modes button { padding: .45em .8em }
+  #modes + #hint { font-size: 3.8cqh }
+  #lobby:has(#modes:not([hidden])) .actions { top: 81% }
+  #lobby:has(#modes:not([hidden])) #start { font-size: 5.3cqh }
+  .online .side { height: 46%; top: 41% }
+  .online .callout { top: 76% }
+  #callControls { font-size: min(5cqh,18px) }
+  #inviteBox { font-size: min(2cqw,3.6cqh) }
+}
