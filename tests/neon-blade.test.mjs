@@ -4,7 +4,7 @@ import {Group, Quaternion, Vector3} from '../games/face-racing/vendor/three.modu
 import {cameraFrame, measure, Wrist, pointerPose, rest} from '../games/neon-blade/wrist.js';
 import {positionGrip} from '../games/neon-blade/view.js';
 import {forge} from '../games/neon-blade/forge.js';
-import {HandScan, markHand, matchPatch} from '../games/neon-blade/preview.js';
+import {HandScan, matchPatch} from '../games/neon-blade/preview.js';
 import {armAxis} from '../games/neon-blade/forearm.js';
 
 const close = (x,y) => assert.ok(Math.abs(x-y)<1e-5, x+' != '+y);
@@ -34,22 +34,17 @@ test('Вся кисть попадает в анализ, отражается �
   assert.deepEqual(draws,[[0,0,720,405],[0,0,720,405]]);
 });
 
-test('Разметка 21 точки совпадает с кадром в обеих ориентациях без повторного отражения', () => {
-  const points = Array.from({length:21},(_,i) => ({x:.15+i*.02,y:.8-i*.01}));
-  for (const [width,height] of [[720,405],[405,720]]) {
-    const calls = [], dots = [];
-    const ctx = {
-      setTransform:(...args)=>calls.push(args),
-      beginPath(){}, moveTo(){}, lineTo(){}, stroke(){}, fill(){},
-      arc:(x,y)=>dots.push([x,y])
-    };
-    const canvas = {width,height,getContext:()=>ctx};
-    markHand(canvas,undefined);
-    assert.equal(dots.length,0);
-    markHand(canvas,points);
-    assert.deepEqual(calls,[[1,0,0,1,0,0]]);
-    assert.deepEqual(dots,points.map(p=>[p.x*width,p.y*height]));
-  }
+test('Вертикальный кадр для распознавания сохраняет пропорции и не рисует поверх видео', () => {
+  const video={videoWidth:720,videoHeight:1280};
+  const calls=[];
+  const ctx={
+    setTransform:(...args)=>calls.push(args),
+    drawImage:(...args)=>calls.push(args)
+  };
+  const buffer={getContext:()=>ctx};
+  cameraFrame(video,buffer,true);
+  assert.deepEqual([buffer.width,buffer.height],[405,720]);
+  assert.deepEqual(calls,[[-1,0,0,1,405,0],[video,0,0,405,720]]);
 });
 
 test('Неподвижный кулак сохраняет позу, изменение картинки возобновляет анализ', () => {

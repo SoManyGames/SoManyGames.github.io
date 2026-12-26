@@ -6,10 +6,10 @@
   <title>Клинок рассвета · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=3">
+  <link rel="stylesheet" href="game.css?v=4">
   <script defer src="../../games.js?v=21"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=5"></script>
+  <script type="module" src="game.js?v=6"></script>
 </head>
 <body>
   <nav class="game-nav" data-game-nav="neon-blade" aria-label="Меню игр">
@@ -53,8 +53,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M2 12h5m10 0h5M12 2v5m0 10v5"/></svg>Центр
         </button>
       </div>
-      <video id="feed" playsinline muted hidden></video>
-      <canvas id="preview" aria-label="Камера с точками на кисти и пальцах" hidden></canvas>
+      <video id="preview" aria-label="Камера игрока" playsinline muted disablepictureinpicture hidden></video>
       <p id="signal" role="status" hidden></p>
       <div id="notice" role="status" hidden></div>
     </div>

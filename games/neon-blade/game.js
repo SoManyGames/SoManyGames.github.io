@@ -1,12 +1,13 @@
 import {videoFrames, filterSetting} from '../tracking.js?v=1';
 import {cameraFrame, measure, Wrist, pointerPose, rest} from './wrist.js?v=3';
-import {markHand, HandScan} from './preview.js?v=3';
+import {HandScan} from './preview.js?v=4';
 import {createView} from './view.js?v=3';
 import {power, swing} from './sound.js?v=2';
 
 const $ = id => document.getElementById(id);
-const feed = $('feed'), action = $('action'), stage = $('stage');
-const preview = $('preview'), frames = videoFrames(feed, 'Рука');
+const feed = $('preview'), action = $('action'), stage = $('stage');
+// Show the live video at camera speed, even when tracking skips frames.
+const input = document.createElement('canvas'), frames = videoFrames(feed, 'Рука');
 const wrist = new Wrist(), handScan = new HandScan();
 const cameraGuide = $('guide').innerHTML;
 let camera = true, facing = 'environment', mirror, model, detector, view;
@@ -46,8 +47,8 @@ function stop() {
   handScan.reset();
   for (const track of feed.srcObject?.getTracks() || []) track.stop();
   feed.srcObject = null;
-  preview.hidden = true;
-  preview.width = 0;
+  feed.hidden = true;
+  input.width = 0;
   resetGrip();
   wrist.center();
   power(false);
@@ -123,6 +124,7 @@ async function start() {
       const track = stream.getVideoTracks()[0];
       track.onended = () => { if (token === session) failure('Камера отключилась. Проверь подключение.'); };
       mirror = (track.getSettings().facingMode || facing) === 'user';
+      feed.classList.toggle('mirrored', mirror);
       $('message').textContent = 'Загружаем распознавание руки…';
       await feed.play();
       if (token !== session) return;
@@ -140,7 +142,7 @@ async function start() {
   mode = 'live';
   $('hud').hidden = false;
   $('panel').hidden = true;
-  $('tools').hidden = !camera;
+  feed.hidden = $('tools').hidden = !camera;
   $('center').disabled = true;
   document.activeElement?.blur();
   signalSince = performance.now();
@@ -182,22 +184,18 @@ function move(next, now) {
 
 function scan(now) {
   const hand = frames.scan(now, () => {
-    cameraFrame(feed, preview, mirror);
-    const aspect = preview.width / preview.height;
+    cameraFrame(feed, input, mirror);
+    const aspect = input.width / input.height;
     if (cameraAspect !== aspect) {
       cameraAspect = aspect;
       handScan.reset();
       resetGrip();
       wrist.center();
     }
-    // Annotate the exact frame that was measured, after inference. The next
-    // camera frame replaces every pixel, including marks from a lost hand.
-    const result = handScan.detect(detector, preview, now);
-    preview.hidden = false;
+    const result = handScan.detect(detector, input, now);
     if (!result) return;
     const points = result.landmarks[0];
-    markHand(preview, points);
-    return measure(points,result.worldLandmarks?.[0],preview.width,preview.height,handScan.arm);
+    return measure(points,result.worldLandmarks?.[0],input.width,input.height,handScan.arm);
   });
   if (hand) {
     lastHand = now;

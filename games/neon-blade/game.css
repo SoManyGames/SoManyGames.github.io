@@ -204,12 +204,13 @@ h1 span { display:block; font-size:.84em; color: var(--gold) }
   position:absolute;
   right:max(14px,env(safe-area-inset-right));
   bottom:max(14px,env(safe-area-inset-bottom));
-  max-width:min(clamp(150px,22cqw,310px),calc(100cqw - 196px));
-  max-height:clamp(118px,22cqh,230px);
+  max-width:min(clamp(200px,31cqw,440px),calc(100cqw - 196px));
+  max-height:clamp(150px,31cqh,330px);
   border:1px solid #f7d38db3;
   border-radius:9px;
   box-shadow:0 3px 14px #08080bb3;
 }
+#preview.mirrored { transform:scaleX(-1) }
 #signal, #notice {
   position:absolute;
   top:12%;
