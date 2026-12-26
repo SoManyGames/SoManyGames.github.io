@@ -1,19 +1,18 @@
 import {faceTracker,filterSetting} from '../tracking.js?v=1';
-import {laneAngles} from '../head-control.js?v=2';
-import {newRun,advance,command,score} from './run.js?v=2';
-import {Gestures,scanner} from './gestures.js?v=2';
-import {gameScene} from './scene.js?v=2';
+import {newRun,advance,command,score} from './run.js?v=3';
+import {Gestures,scanner} from './gestures.js?v=3';
+import {gameScene} from './scene.js?v=3';
 import {sounds} from './audio.js?v=1';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>$(id).hidden=!visible;
 const text=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value};
 const stage=$('stage'), video=$('video'), audio=sounds($('sound'));
-const continuous=window.frameElement?.dataset.variant==='v2';
-const camera=scanner(video), gestures=new Gestures(continuous);
-if(continuous)document.querySelector('.game-title').textContent='Riviera Run V2';
+const v2=window.frameElement?.dataset.variant==='v2';
+const camera=scanner(video), gestures=new Gestures();
+if(v2)document.querySelector('.game-title').textContent='Riviera Run V2';
 const tilt=()=>$('turn').value==='roll';
-const storage=continuous?'riviera-run-v2-':'riviera-run-';
+const storage=v2?'riviera-run-v2-':'riviera-run-';
 const read=(key,fallback)=>{try{return localStorage.getItem(storage+key)??fallback}catch{return fallback}};
 const save=(key,value)=>{try{localStorage.setItem(storage+key,value)}catch{}};
 let g=newRun(), best=Number(read('best',0))||0, useHead=true, state='menu';
@@ -21,17 +20,15 @@ let scene, model, opening, stream, session=0, last=0, seen=0, frame, touch;
 let limits;
 function settings(){
   const level=$('side').valueAsNumber;
-  const full=continuous&&tilt()?laneAngles[level-1]:(tilt()?14:16)-1.25*level;
+  const full=(tilt()?14:16)-1.25*level;
   limits=[full,14-1.2*$('nod').valueAsNumber];
   text('sideLabel',tilt()?'Чувствительность наклона':'Чувствительность поворота');
   for(const key of ['side','nod'])text(key+'Value',$(key).value);
   $('head').setAttribute('aria-pressed',String(useHead));
   $('hands').setAttribute('aria-pressed',String(!useHead));
   const move=tilt()?'Наклоняй голову к плечу':'Поворачивай голову влево и вправо';
-  text('guide',useHead?move+'\nПодбородок вверх — прыжок, вниз — подкат':'Свайпы или стрелки для смены полосы\nВверх — прыжок, вниз — подкат');
-  text('directions',continuous
-    ? move+'. Чем сильнее движение, тем дальше смещается героиня. Выпрямись, чтобы вернуться в центр.'
-    : move+', чтобы сменить полосу. Один жест — одна полоса.');
+  text('guide',useHead?move+'\nРезко вверх — прыжок, вниз — подкат':'Свайпы или стрелки для смены полосы\nВверх — прыжок, вниз — подкат');
+  text('directions',move+', чтобы сменить полосу. Один жест — одна полоса. Когда выпрямишься, героиня останется на выбранной полосе.');
 }
 for(const key of ['side','nod','turn']){
   // The old 'turn' key was saved even when the player never chose yaw.
@@ -180,7 +177,7 @@ function tick(now){
   if(state!=='play')return;
   const dt=Math.max(0,Math.min(.1,(now-last)/1000));
   last=now;
-  advance(g,dt,continuous&&useHead?gestures.side:null);
+  advance(g,dt);
   for(const event of g.events)audio.play(event);
   scene.draw(g,dt,g.events);
   g.events.length=0;
@@ -209,10 +206,6 @@ for(const [id,panel] of [['tune','settings'],['help','how']]){
   $(id).onclick=()=>{pause();$(panel).showModal()};
   $(panel).onclose=()=>{if(state==='align')calibrate()};
 }
-function manual(action){
-  if(continuous&&useHead&&(action==='left'||action==='right'))return;
-  command(g,action);
-}
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]'))return;
   if(e.code==='Space'&&(state==='play'||state==='pause')){
@@ -224,7 +217,7 @@ window.addEventListener('keydown',e=>{
     KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}[e.code];
   if(action&&state==='play'){
     e.preventDefault();
-    if(!e.repeat)manual(action);
+    if(!e.repeat)command(g,action);
   }
 });
 stage.addEventListener('pointerdown',e=>{
@@ -236,7 +229,7 @@ function swipe(e){
   if(!touch||e.pointerId!==touch.id)return;
   const dx=e.clientX-touch.x, dy=e.clientY-touch.y;
   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
-  manual(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+  command(g,Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
   touch=null;
 }
 stage.addEventListener('pointermove',swipe);

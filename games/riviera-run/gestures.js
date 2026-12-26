@@ -1,8 +1,8 @@
 import {headRoll, TiltFilter, videoFrames} from '../tracking.js?v=1';
-import {steering} from '../head-control.js?v=2';
 import {pitch} from '../moto-line/pitch.js?v=2';
 
 const degrees = 180/Math.PI;
+const unit=value=>Math.max(-1,Math.min(1,value));
 
 // A mirrored frame makes positive yaw point to the player's right. Measure
 // depth across both eyes and temples. Translation and screen roll cancel out.
@@ -49,10 +49,7 @@ export function scanner(video) {
 
 export class Gestures {
   filters=[new TiltFilter(), new TiltFilter()];
-  constructor(continuous=false){
-    this.continuous=continuous;
-    this.reset();
-  }
+  constructor(){this.reset()}
   reset(){
     this.samples=[];
     this.zero=null;
@@ -63,7 +60,8 @@ export class Gestures {
     this.side=this.nod=0;
     this.sideLatch=null;
     this.nodReady=false;
-    this.centerSince=null;
+    this.motion=[];
+    this.rest=null;
     this.filters.forEach(f=>f.reset());
   }
   calibrate(pair,now){
@@ -76,10 +74,48 @@ export class Gestures {
     if(progress===1) {
       this.zero=pair.map((_,i)=>this.samples.map(s=>s[i]).sort((a,b)=>a-b)[this.samples.length>>1]);
       this.clear();
+      this.last=now;
+      this.motion.push({angle:0,time:now});
       this.sideLatch=0;
       this.nodReady=true;
     }
     return progress;
+  }
+  // Measure the stroke from a recent pose, even if it is already far from
+  // the calibrated centre. The final side of centre decides the action.
+  stroke(angle,now,limit){
+    if(!this.nodReady){
+      // One stroke, one action. Ignore follow-through, rebound and a quick
+      // passage through zero. Any steady pose can start the next stroke.
+      if(!this.rest||Math.abs(angle-this.rest.angle)>1.8){
+        this.rest={angle,time:now,frames:1};
+      }else if(++this.rest.frames>=3 && now-this.rest.time >= (Math.abs(this.rest.angle)>3 ? 300 : 150)){
+        this.nodReady=true;
+        this.motion.push({angle,time:now});
+      }
+      return;
+    }
+
+    while(this.motion.length && now-this.motion[0].time>170)this.motion.shift();
+    const direction=Math.sign(angle);
+    const travel=Math.max(2.8,limit*.62);
+    const speed=24+limit*1.25; // degrees per second
+    const endZone=Math.max(2,travel*.65);
+    const previous=this.motion.at(-1);
+    if(previous && Math.abs(angle)>=endZone && (angle-previous.angle)*direction>0){
+      for(const start of this.motion){
+        const distance=(angle-start.angle)*direction;
+        const elapsed=(now-start.time)/1000;
+        if(distance<travel||distance<speed*elapsed)continue;
+        // A return from the other side must clearly travel past centre.
+        if(start.angle*direction < -endZone && Math.abs(angle)<travel)continue;
+        this.nodReady=false;
+        this.rest={angle,time:now,frames:1};
+        this.motion.length=0;
+        return direction>0?'up':'down';
+      }
+    }
+    this.motion.push({angle,time:now});
   }
   read(pair,now,thresholds,smooth){
     if(!pair||!this.zero){this.clear();return []}
@@ -89,35 +125,19 @@ export class Gestures {
     const commands=[];
     const [sideLimit,nodLimit]=thresholds;
     const side=pair[0]-this.zero[0], nod=pair[1]-this.zero[1];
-    const dead=this.continuous?Math.min(.45,sideLimit*.1):sideLimit*.34;
-    const horizontal=smooth?this.filters[0].direction(side,dt,dead):side;
-    const vertical=smooth?this.filters[1].direction(nod,dt,nodLimit*.34):nod;
-    this.side=Math.max(-1,Math.min(1,steering(horizontal,sideLimit)));
-    this.nod=Math.max(-1,Math.min(1,vertical/nodLimit));
-    if(!this.continuous){
-      if(Math.abs(this.side)<.47)this.sideLatch=0;
-      else if(this.sideLatch!==null && Math.abs(this.side)===1 && this.side!==this.sideLatch){
-        this.sideLatch=this.side;
-        commands.push(this.side>0?'right':'left');
-      }
+    const horizontal=smooth?this.filters[0].direction(side,dt,sideLimit*.34):side;
+    const vertical=smooth?this.filters[1].sample(nod,dt):nod;
+    this.side=unit(horizontal/sideLimit);
+    this.nod=unit(vertical/Math.max(12,nodLimit));
+    if(Math.abs(this.side)<.47)this.sideLatch=0;
+    else if(this.sideLatch!==null && Math.abs(this.side)===1 && this.side!==this.sideLatch){
+      this.sideLatch=this.side;
+      commands.push(this.side>0?'right':'left');
     }
 
-    // Both vertical directions share a lock. A fast return can overshoot zero
-    // or skip it entirely. Only fresh, settled neutral frames unlock a new nod.
-    if(!this.nodReady){
-      if(Math.abs(nod)>Math.min(3,nodLimit*.45))this.centerSince=null;
-      else {
-        this.centerSince??=now;
-        if(now-this.centerSince>=150){
-          this.nodReady=true;
-          this.filters[1].reset();
-        }
-      }
-    }else if(Math.abs(this.nod)===1){
-      commands.push(this.nod>0?'up':'down');
-      this.nodReady=false;
-      this.centerSince=null;
-    }
+    // Keep the gauge smooth without adding filter latency to short flicks.
+    const command=this.stroke(nod,now,nodLimit);
+    if(command)commands.push(command);
     return commands;
   }
 }

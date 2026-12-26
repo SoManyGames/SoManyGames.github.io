@@ -49,16 +49,16 @@ test('Riviera Run — удержание жеста, шум и возврат л
   assert.deepEqual(read([20,-5]),['right']);
 });
 
-function calibrated(continuous=true) {
-  const tracker=new Gestures(continuous);
+function calibrated() {
+  const tracker=new Gestures();
   for(let t=0;t<=1250;t+=50)tracker.calibrate([2,-9],t);
   return tracker;
 }
 
 test('Riviera Run — возврат через центр с перелётом не даёт подката после прыжка или прыжка после подката',()=>{
-  for(const continuous of [true,false])for(const smooth of [true,false])for(const hz of [15,30,60]){
+  for(const smooth of [true,false])for(const hz of [15,30,60]){
     for(const dir of [-1,1]){
-      const tracker=calibrated(continuous);
+      const tracker=calibrated();
       let t=1250;
       const sample=y=>tracker.read([2,-9+y*dir],t+=1000/hz,[6,6],smooth);
       const first=dir>0?'up':'down', second=dir>0?'down':'up';
@@ -73,31 +73,31 @@ test('Riviera Run — возврат через центр с перелётом
   }
 });
 
-test('Riviera Run V2 — угол задаёт дробное положение даже в полёте, выпрямление возвращает к центру',()=>{
+test('Riviera Run — один боковой жест меняет полосу один раз, выпрямление не сдвигает героиню',()=>{
   for(const hz of [30,60,120]){
     const g=newRun(), tracker=calibrated();
     let t=1250;
     function hold(angle,duration,nod=0){
       for(let i=0;i<duration*hz;i++){
         const commands=tracker.read([2+angle,-9+nod],t+=1000/hz,[6,7],true);
-        for(const key of commands){
-          assert.ok(['up','down'].includes(key));
-          command(g,key);
-        }
-        advance(g,1/hz,tracker.side);
+        for(const key of commands)command(g,key);
+        advance(g,1/hz);
       }
     }
     hold(3,.4);
-    assert.ok(Math.abs(g.x-.5)<.01);
+    assert.equal(g.x,0);
     hold(3,.2,16);
-    assert.ok(Math.abs(g.x-.5)<.01 && g.y>1);
+    assert.ok(g.x===0 && g.y>1);
     hold(-16,.4,-9);
-    assert.ok(g.x<-.96 && g.y>0 && !g.slide);
+    assert.ok(g.x===-1 && g.y>0 && !g.slide);
     hold(0,.4);
-    assert.ok(Math.abs(g.x)<.01 && !g.slide && g.grounded);
-    assert.equal(tracker.side,0);
-    assert.equal(tracker.nod,0);
-    assert.deepEqual(tracker.read([11,-24],t+=40,[6,7],true),['down']);
+    assert.ok(g.x===-1 && !g.slide && g.grounded);
+    hold(12,.6);
+    assert.equal(g.x,0);
+    assert.equal(g.events.filter(e=>e==='shift').length,2);
+    hold(0,.2);
+    hold(10,.2,-16);
+    assert.ok(g.x===1 && g.slide>0);
     tracker.read(null,t+=40,[6,7],true);
     assert.equal(tracker.side,0);
     assert.equal(tracker.nod,0);
@@ -105,7 +105,49 @@ test('Riviera Run V2 — угол задаёт дробное положение
   }
 });
 
-test('Riviera Run V2 — пропуск кадров и одиночный замер в центре не открывают обратный жест',()=>{
+test('Riviera Run — резкий кивок из уже наклонённой позы работает повторно без возврата в центр',()=>{
+  for(const hz of [15,24,30,60,120])for(const sign of [-1,1])for(const smooth of [true,false]){
+    const tracker=calibrated(), events=[];
+    let t=1250;
+    function move(from,to,ms){
+      const frames=Math.max(1,Math.round(hz*ms/1000));
+      for(let i=1;i<=frames;i++){
+        const angle=sign*(from+(to-from)*i/frames);
+        events.push(...tracker.read([2,angle-9],t+=1000/hz,[6,6.8],smooth));
+      }
+    }
+    const event=sign>0?'up':'down';
+    move(0,8,1100);
+    move(8,8,300);
+    assert.deepEqual(events,[]);
+    move(8,13,95);
+    assert.deepEqual(events,[event]);
+    move(13,16,85);
+    move(16,16,550);
+    assert.ok(tracker.nodReady);
+    move(16,22,105);
+    move(22,22,550);
+    move(22,0,85);
+    move(0,0,300);
+    assert.deepEqual(events,[event,event]);
+  }
+});
+
+test('Riviera Run — короткий импульс ниже прежнего порога, смена направления и медленный дрейф',()=>{
+  for(const sign of [-1,1]){
+    const tracker=calibrated();
+    let t=1250;
+    const read=(angle,dt=40)=>tracker.read([2,-9+sign*angle],t+=dt,[6,6.8],true);
+    for(let i=0;i<=30;i++)assert.deepEqual(read(-i*.25),[]);
+    for(const angle of [-7,-4,-1,0,1.3])assert.deepEqual(read(angle,24),[]);
+    for(let i=0;i<6;i++)assert.deepEqual(read(0),[]);
+    assert.deepEqual(read(5,65),[sign>0?'up':'down']);
+    for(let i=0;i<12;i++)assert.deepEqual(read(5+(i%2)*.5),[]);
+    assert.deepEqual(read(-9,90),[sign>0?'down':'up']);
+  }
+});
+
+test('Riviera Run — пропуск кадров и одиночный замер в центре не открывают обратный жест',()=>{
   const tracker=calibrated();
   const read=(y,t)=>tracker.read([2,-9+y],t,[6,7],true);
   assert.deepEqual(read(12,1300),['up']);
