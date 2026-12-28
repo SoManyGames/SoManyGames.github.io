@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Телекинез · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=1">
+  <script defer src="../../games.js?v=23"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script defer src="../arcade-audio.js?v=3"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="telekinesis" aria-label="Меню игр">
+    <button id="sound" title="Звук" aria-label="Звук"></button>
+    <button id="help" title="Как играть" aria-label="Как играть" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14m0 3h.01"/></svg>
+    </button>
+  </nav>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="aim">
+        <path d="M19 54v-5l-8-12-1-12c0-4 5-6 7-3v-4c0-5 7-6 8-2 0-7 9-7 9 0 2-4 9-3 9 2v3c4-3 9-1 9 5l-1 11-7 12v5M17 22v8m8-14v11m9-11v11m9-6v8M17 32c3 2 6 1 8-2 3 2 6 2 9-1 3 2 7 2 9 0m-23 19h23"/>
+        <path class="magic" d="M22 6h-6l-4 5M41 6h6l4 5"/>
+      </g>
+      <g id="lock">
+        <path d="M20 54v-7l-6-7-2-12c0-4 5-6 8-2-1-6 5-8 8-4 0-5 6-7 9-3l1-11c1-5 7-6 8 0l1 14 4 12-6 13v7M20 26l2 7c1 4-6 6-8 1m14-12 2 8c1 5-6 7-8 3m15-14 1 10c0 5-7 6-8 1m8-1 4-4M20 47h25"/>
+        <path class="magic" d="M26 13V2m-5 5 5-5 5 5"/>
+      </g>
+      <g id="pull">
+        <path d="M22 54v-6L12 36 6 25c-2-4 3-6 5-3l9 11-7-20c-1-5 5-6 7-1l6 15-3-21c0-5 6-5 7-1l4 21 1-19c1-5 7-4 7 1l-1 20 7-8c4-4 9-1 6 3l-5 9-3 11-4 6v5M42 31c-5 0-9 4-9 9m-11 8h20"/>
+        <path class="magic" d="M48 4v10m-4-4 4 4 4-4"/>
+      </g>
+      <g id="push">
+        <path d="M21 54v-7L10 34l-6-7c-2-4 2-7 6-4l10 7-1-17c0-5 6-5 7-1l2 13 3-17c1-5 7-4 7 1l-2 17 6-14c2-4 7-2 6 2l-5 15 7-9c3-4 8-1 5 4l-6 11-5 12v7M21 47h24M27 29l1 8m7-8-1 9m8-7-3 7"/>
+        <path class="magic" d="M10 15V3m-5 5 5-5 5 5"/>
+      </g>
+      <g id="cameraIcon"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4z"/></g>
+      <g id="pointer"><path d="M4 3l17 9-7.5 1.5L11 21zM14 14l6 6"/></g>
+    </defs>
+  </svg>
+
+  <main id="stage">
+    <video id="feed" autoplay playsinline muted disablepictureinpicture hidden></video>
+    <canvas id="scene" aria-label="Три парящие реликвии и золотое кольцо" hidden></canvas>
+
+    <section id="lobby">
+      <div class="intro">
+        <div class="ornament" aria-hidden="true">
+          <svg viewBox="0 0 150 56">
+            <path d="M5 28h46l24-24 24 24h46M45 28l30 14 30-14M55 28l20 24 20-24M43 28l32-14 32 14"/>
+            <path class="magic" d="M75 11l13 17-13 17-13-17z"/>
+            <path fill="#bdfff7" stroke="none" d="M75 17l5 11-5 11-5-11Z"/>
+            <path fill="currentColor" d="M5 25l3 3-3 3-3-3zm140 0 3 3-3 3-3-3z"/>
+          </svg>
+        </div>
+        <h1><img src="title.svg" alt="Телекинез"></h1>
+        <p id="tagline">Управляй реликвиями движениями руки</p>
+        <button id="guide" title="Как играть" aria-label="Показать жесты и правила" aria-haspopup="dialog">
+          <span><svg viewBox="0 0 60 60"><use href="#aim"/></svg>Наведи</span>
+          <span><svg viewBox="0 0 60 60"><use href="#lock"/></svg>Захвати</span>
+          <span><svg viewBox="0 0 60 60"><use href="#pull"/></svg>Притяни</span>
+          <span><svg viewBox="0 0 60 60"><use href="#push"/></svg>Брось</span>
+        </button>
+        <p id="touchGuide" hidden>Перетащи реликвию к кольцу.<br>Выбери «Притянуть» или «Бросить».</p>
+        <div class="launch">
+          <div class="modes" role="group" aria-label="Управление">
+            <button id="camera" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#cameraIcon"/></svg>Камера</button>
+            <button id="manual" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#pointer"/></svg>Без камеры</button>
+          </div>
+          <button class="primary" data-game-start id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9z"/></svg>Старт</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="hud" hidden>
+      <div class="tools">
+        <button id="pause" aria-label="Пауза" title="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+        <button id="switch" aria-label="Сменить камеру" title="Сменить камеру">
+          <svg viewBox="0 0 24 24"><path d="M2 12V6h5l2-3h6l2 3h5v6m0 3v5H2v-5M8 13a4 4 0 0 1 7-3l1 2m0-4v4h-4m4 2a4 4 0 0 1-7 2"/></svg>
+        </button>
+      </div>
+      <div class="score" title="Попадания в кольцо">
+        <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="6"/><path d="M14 1v6m0 14v6M1 14h6m14 0h6"/></svg>
+        <output id="hits" aria-label="Попадания">0</output>
+      </div>
+      <div id="feedback" aria-live="polite"></div>
+      <div class="bottom">
+        <p id="hint"></p>
+        <div id="spells" hidden>
+          <button id="attract"><svg viewBox="0 0 60 60"><use href="#pull"/></svg>Притянуть</button>
+          <button id="throw"><svg viewBox="0 0 60 60"><use href="#push"/></svg>Бросить</button>
+        </div>
+      </div>
+    </div>
+
+    <section id="panel" hidden>
+      <div class="window">
+        <h2 id="heading"></h2>
+        <p id="message" role="status"></p>
+        <button id="resume" class="primary"></button>
+        <button id="alternative" class="secondary">Без камеры</button>
+        <button id="home">К выбору режима</button>
+      </div>
+    </section>
+
+    <dialog id="rules" aria-labelledby="how">
+      <h2 id="how">Как играть</h2>
+      <p>Направь камеру на руку. Оставь в кадре пальцы и запястье.</p>
+      <ol>
+        <li><svg viewBox="0 0 60 60"><use href="#aim"/></svg><span><b>Наведи кулак.</b> Когда прицел окажется рядом с реликвией, она засияет.</span></li>
+        <li><svg viewBox="0 0 60 60"><use href="#lock"/></svg><span><b>Подними большой палец.</b> После захвата двигай кистью, чтобы вести реликвию.</span></li>
+        <li><svg viewBox="0 0 60 60"><use href="#pull"/></svg><span><b>Притяни.</b> Разверни кисть и раскрой ладонь к камере. Реликвия прилетит в руку.</span></li>
+        <li><svg viewBox="0 0 60 60"><use href="#push"/></svg><span><b>Брось.</b> Раскрой руку ладонью вниз, тыльной стороной к камере. За бросок в кольцо получишь очко.</span></li>
+      </ol>
+      <p>Без камеры перетаскивай предметы мышью или пальцем. Для притяжения и броска используй кнопки.</p>
+      <label><input id="adaptive" type="checkbox" checked> Сглаживать движения руки</label>
+      <form method="dialog"><button class="primary">Понятно</button></form>
+    </dialog>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 696 92" fill-rule="evenodd">
+  <title>Телекинез</title>
+  <defs>
+    <linearGradient id="stone" x1="0" x2="0.08" y1="0" y2="1">
+      <stop stop-color="#fff5c9"/>
+      <stop offset=".32" stop-color="#fffef0"/>
+      <stop offset=".55" stop-color="#fffbee"/>
+      <stop offset=".8" stop-color="#efcf90"/>
+      <stop offset="1" stop-color="#ffebb2"/>
+    </linearGradient>
+    <path id="e" d="M1 0H58L60 17 51 7H19V36H45L52 30V49L45 43H19V73H52L62 62 59 80H1L7 74V6Z"/>
+    <g id="type">
+      <path d="M0 0H73L75 18 65 7H43V73L51 80H22L30 73V7H8L-2 18Z"/>
+      <use href="#e" x="81"/>
+      <path d="M148 80L157 72 185 0H193L222 72 231 80H202L208 74 186 17 164 74 170 80Z"/>
+      <use href="#e" x="235"/>
+      <path d="M306 0H332L325 6V39L359 6 354 0H380L368 8 338 37 373 72 385 80H354L358 75 325 42V74L332 80H306L313 74V6Z"/>
+      <path d="M386 0H412L405 6V60L454 0H464L458 6V74L464 80H439L446 74V20L397 80H386L393 74V6Z" transform="translate(7)"/>
+      <path d="M473 0H499L492 6V36H530V6L523 0H549L542 6V74L549 80H523L530 74V43H492V74L499 80H473L480 74V6Z" transform="translate(7)"/>
+      <use href="#e" x="564"/>
+      <path d="M626 17L627 3Q634 -1 646 -1C677 -1 682 28 658 38C688 47 675 81 646 81Q633 81 625 76L624 60Q632 74 646 74C667 74 671 42 644 42H637L642 35H646C664 35 665 5 646 5Q634 5 626 17Z" transform="translate(11)"/>
+    </g>
+  </defs>
+  <use href="#type" fill="#844d27" stroke="#382313" stroke-width="1.5" y="2"/>
+  <use href="#type" fill="url(#stone)" stroke="#ffedbc" stroke-width=".75"/>
+</svg>
