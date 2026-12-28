@@ -1,0 +1,268 @@
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body {
+  margin:0;
+  overflow:hidden;
+  color:#fff;
+  background:#13162f;
+  font:650 16px/1.45 Manrope,Arial,sans-serif;
+}
+#stage {
+  --blue:#2731e4;
+  --yellow:#ffdb35;
+  --dark:#171636;
+  position:relative;
+  width:100%;
+  height:var(--game-height);
+  overflow:hidden;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+#stage :where(button) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.55em;
+  border:none;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  font-weight:800;
+  cursor:pointer;
+  touch-action:manipulation;
+  transition:background .15s, color .15s, transform .15s;
+}
+#stage button:active:not(:disabled) { transform:scale(.96) }
+#stage :focus-visible { outline:3px solid #ff95cc; outline-offset:3px }
+#stage svg {
+  width:1.35em;
+  height:1.35em;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+#lobby,#panel,#studio,#feed,#paper { position:absolute; inset:0; width:100%; height:100% }
+#lobby {
+  display:flex;
+  align-items:center;
+  padding-left:max(7vw, env(safe-area-inset-left));
+  background:var(--blue);
+  isolation:isolate;
+}
+.art {
+  position:absolute;
+  right:-1%;
+  bottom:0;
+  width:min(63vw, 130vh);
+  transform-origin:80% 100%;
+  transform:rotate(11deg);
+  z-index:-1;
+  pointer-events:none;
+  mask-image:linear-gradient(to bottom,transparent,#000 7%),linear-gradient(to right,transparent,#000 3%);
+  mask-composite:intersect;
+}
+.intro { width:min(36vw,66vh); display:flex; flex-direction:column; align-items:flex-start }
+h1,h2,.primary { font-family:Unbounded,Manrope,sans-serif }
+h1 {
+  position:relative;
+  margin:0 0 .69em;
+  font-size:min(5.42vw,10vh);
+  font-weight:850;
+  line-height:1.13;
+  transform:rotate(-3deg);
+  white-space:nowrap;
+}
+h1 span { display:block; color:var(--yellow) }
+#stage h1 svg { position:absolute; stroke-width:5; color:#ff81c0 }
+#stage h1>svg { width:1em; height:.85em; margin:-.15em 0 0 .12em; transform:rotate(5deg) }
+#stage h1 span svg { width:98%; height:.4em; left:1%; bottom:-.36em }
+#guide {
+  max-width:23em;
+  min-height:4.35em;
+  margin:0 0 1.4em;
+  font-size:clamp(15px,min(1.47vw,2.7vh),27px);
+  text-wrap:pretty;
+}
+.modes {
+  display:flex;
+  align-items:stretch;
+  padding:4px;
+  background:#0f148355;
+  border:1px solid #ffffff50;
+  border-radius:1.15em;
+}
+.modes,#start {
+  width:min(100%,21em);
+  font-size:clamp(14px,min(1.28vw,2.3vh),24px);
+}
+#stage .modes button { flex:1; white-space:nowrap; padding:.75em .4em; border-radius:.9em }
+#stage .modes [aria-pressed=true] { background:white; color:#242abb }
+#stage .primary {
+  background:var(--yellow);
+  color:var(--dark);
+  border-radius:1em;
+  padding:1em;
+  box-shadow:0 .28em 0 #121786;
+  font-family:Unbounded,Manrope,sans-serif;
+}
+#stage #start { margin-top:1.1em; min-height:3.9em; letter-spacing:.015em }
+#stage #start svg { stroke-width:3 }
+
+#studio { --size:10px; background:#13162f; isolation:isolate }
+#feed { object-fit:cover; transform:scaleX(-1); opacity:.68; pointer-events:none }
+#paper { touch-action:none }
+.manual #paper { cursor:none }
+#cursor {
+  position:absolute;
+  width:calc(var(--size) + 18px);
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  border:3px solid var(--ink);
+  box-shadow:0 0 0 1px #0007, inset 0 0 0 1px #0007,0 2px 6px #0005;
+  pointer-events:none;
+}
+#cursor::after {
+  content:"";
+  position:absolute;
+  inset:calc(50% - 2px);
+  background:var(--ink);
+  border-radius:50%;
+}
+.drawing #cursor { border:2px solid white; box-shadow:0 0 0 2px #13162f90 }
+.drawing #cursor::after,.manual #cursor::after { inset:6px; background:var(--ink) }
+#stage .top {
+  position:absolute;
+  top:14px;
+  left:max(14px,env(safe-area-inset-left));
+  right:max(14px,env(safe-area-inset-right));
+  display:flex;
+  justify-content:space-between;
+  pointer-events:none;
+}
+.tools {
+  display:flex;
+  align-items:center;
+  padding:5px;
+  gap:3px;
+  background:#242542ee;
+  border:1px solid #ffffff25;
+  border-radius:19px;
+  box-shadow:0 6px 26px #05051c33;
+  pointer-events:auto;
+}
+#stage .tools button { width:42px; height:42px; padding:0; border-radius:13px }
+#stage .tools button:disabled { opacity:.42; cursor:default }
+#stage #save { width:auto; padding:0 16px; background:var(--yellow); color:var(--dark); font-size:14px }
+#toggle[aria-pressed=true] #slash { display:none }
+#stage #toggle[aria-pressed=true], #stage #eraser[aria-pressed=true] { color:#151638; background:white }
+#status { padding:0 12px 0 8px; font-size:14px; font-weight:800 }
+.drawing #status { color:var(--yellow) }
+.tray {
+  position:absolute;
+  bottom:max(18px,env(safe-area-inset-bottom));
+  left:50%;
+  transform:translateX(-50%);
+  padding:10px 14px;
+  gap:14px;
+  border-radius:24px;
+}
+#palette,.brushes,.brushes label { display:flex; align-items:center; gap:4px }
+#stage #palette button::before {
+  content:"";
+  border-radius:50%;
+  width:73%;
+  aspect-ratio:1;
+  background:var(--swatch);
+  box-shadow:inset 0 0 0 1px #ffffff38;
+}
+#stage #palette button[aria-pressed=true]::before { outline:2px solid white; outline-offset:3px }
+.brushes { border-left:1px solid #ffffff33; padding-left:12px; gap:12px }
+.brushes label { gap:8px; padding:0 5px }
+.brushes label::before,.brushes label::after { content:""; border-radius:50%; background:#fff; width:5px; height:5px }
+.brushes label::after { width:16px; height:16px }
+input { accent-color:var(--yellow); cursor:pointer }
+#size { margin:0; width:110px; height:36px }
+
+#panel { display:grid; place-items:center; background:#141636bf }
+.card {
+  width:min(90vw,440px);
+  max-height:calc(var(--game-height) - 24px);
+  overflow:auto;
+  color:white;
+  background:var(--blue);
+  padding:clamp(22px,5vw,36px);
+  border-radius:28px;
+  border:0;
+  text-align:center;
+}
+.card h2 { margin:0; font-size:clamp(20px,4vw,25px); letter-spacing:-.04em }
+.card p { font-size:16px; margin:1em 0 }
+.card label { display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer }
+.card input { width:20px; height:20px }
+.card button { margin-top:12px; width:100%; min-height:44px }
+.card form { margin-top:1em }
+#rules { margin:auto; top:var(--game-bar) }
+#rules::backdrop { top:var(--game-bar); background:#10102dbf }
+@media (hover:hover) {
+  #stage button:hover:not(:disabled,[aria-pressed=true],.primary) { background-color:#ffffff20 }
+  #stage .primary:hover,#stage #save:hover:not(:disabled) { background:#ffea74; transform:translateY(-2px) }
+  #stage #palette button:hover { transform:scale(1.09) }
+}
+@media (max-aspect-ratio:1/1) {
+  #lobby { justify-content:center; padding:0 0 min(66vw,42vh); text-align:center }
+  .art { width:min(100vw,66vh); right:0; transform:none }
+  .intro { align-items:center; width:88vw }
+  h1 { font-size:min(11.9vw,6.6vh) }
+  #guide { font-size:clamp(14px,min(4.4vw,2.1vh),22px); max-width:23em; min-height:auto; margin:0 0 1.1em }
+  .modes,#start { font-size:clamp(14px,1.9vh,20px) }
+  #stage #start { margin-top:.85em; min-height:3.5em }
+}
+@media (max-aspect-ratio:1/1) and (max-height:740px) {
+  #lobby { padding-bottom:min(65vw,35vh) }
+  .art { width:min(100vw,57vh) }
+  #stage .modes button { padding:.55em .3em }
+  #stage #start { min-height:3.2em; padding:.8em }
+}
+@media (orientation:landscape) and (max-width:950px), (orientation:landscape) and (max-height:520px) {
+  #lobby { padding-left:max(5vw,env(safe-area-inset-left)) }
+  .intro { width:42vw }
+  .art { width:min(55vw,119vh); transform:rotate(8deg) }
+  h1 { font-size:min(6.2vw,10vh); margin-bottom:.68em }
+  #guide { min-height:0; font-size:clamp(13px,2.85vh,17px); margin-bottom:.75em; line-height:1.3 }
+  .modes,#start { font-size:clamp(12px,2.6vh,15px) }
+  #stage .modes button { padding:.52em .25em }
+  #stage #start { margin-top:.7em; min-height:3.1em; padding:.65em }
+}
+@media (max-height:540px) and (orientation:portrait) {
+  #lobby { padding-bottom:29vh }
+  .art { width:46vh }
+  #guide { font-size:13px; line-height:1.3; margin-bottom:.65em }
+  #stage #start { margin-top:.65em; min-height:2.9em; padding:.6em }
+}
+@media (max-width:700px), (max-height:520px) {
+  #stage .top { top:8px; left:max(8px,env(safe-area-inset-left)); right:max(8px,env(safe-area-inset-right)) }
+  .tools { padding:4px; gap:0; border-radius:15px }
+  #stage .tools button { width:36px; height:36px; border-radius:10px }
+  #stage #save { padding:0; width:36px }
+  #save span { display:none }
+  #status { font-size:12px; padding:0 6px }
+  .tray { bottom:max(8px,env(safe-area-inset-bottom)); gap:6px; padding:6px }
+  #palette { gap:0 }
+  .brushes { gap:5px; padding-left:5px }
+  #size { width:80px }
+}
+@media (max-width:490px) {
+  .tray { flex-direction:column; gap:2px; padding:7px }
+  .brushes { border:0; padding:0; gap:16px }
+  #size { width:160px }
+}
+@media (max-width:350px) {
+  #stage .tools button,#stage #save { width:32px; height:34px }
+  #status { padding:0 4px; font-size:11px }
+  #stage .modes button { font-size:13px }
+}

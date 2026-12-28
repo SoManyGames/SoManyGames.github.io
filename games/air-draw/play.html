@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Рисуй в воздухе · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=1">
+  <script defer src="../../games.js?v=26"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="air-draw" aria-label="Меню игр">
+    <button id="help" title="Как рисовать" aria-label="Как рисовать" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01"/></svg>
+    </button>
+  </nav>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="cam"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></g>
+      <g id="mouse"><path d="M4 3l16.5 8-7 2.5L11 21zM14 14l6 6"/></g>
+      <g id="back"><path d="M9 5l-6 6 6 6M4 11h10q7 0 7 8"/></g>
+      <g id="download"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></g>
+    </defs>
+  </svg>
+  <main id="stage">
+    <section id="lobby">
+      <img class="art" src="../../assets/air-draw.webp" alt="" fetchpriority="high">
+      <div class="intro">
+        <h1>Рисуй<svg viewBox="0 0 80 70" aria-hidden="true"><path d="M5 34 15 3 11 31M27 44 61 10 32 43M40 60 76 51 46 62"/></svg>
+          <span>в воздухе<svg viewBox="0 0 410 28" aria-hidden="true"><path d="M4 24Q180 -3 405 12Q220 6 21 24M35 21Q245 -5 389 11"/></svg></span>
+        </h1>
+        <p id="guide">Соедини большой и указательный пальцы и веди рукой. Разомкни пальцы, чтобы закончить линию.</p>
+        <div class="modes" role="group" aria-label="Управление">
+          <button id="camera" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#cam"/></svg>Камера</button>
+          <button id="manual" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#mouse"/></svg>Без камеры</button>
+        </div>
+        <button id="start" class="primary" data-game-start>Старт<svg viewBox="0 0 24 24"><path d="M3 12h17M13 4l8 8-8 8"/></svg></button>
+      </div>
+    </section>
+    <section id="studio" hidden>
+      <video id="feed" autoplay playsinline muted></video>
+      <canvas id="paper" aria-label="Холст"></canvas>
+      <div id="cursor" hidden></div>
+      <div class="top">
+        <div class="tools">
+          <button id="toggle" aria-pressed="true" aria-label="Камера" title="Камера"><svg viewBox="0 0 24 24"><use href="#cam"/><path id="slash" d="M2 2l20 20"/></svg></button>
+          <span id="status" role="status">Покажи руку</span>
+        </div>
+        <div class="tools">
+          <button id="undo" aria-label="Отменить" title="Отменить (Ctrl+Z)" disabled><svg viewBox="0 0 24 24"><use href="#back"/></svg></button>
+          <button id="redo" aria-label="Повторить" title="Повторить (Ctrl+Shift+Z)" disabled><svg viewBox="0 0 24 24"><use href="#back" transform="translate(24 0) scale(-1 1)"/></svg></button>
+          <button id="clear" aria-label="Очистить холст" title="Очистить холст" disabled><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 14q0 1 2 1h8q2 0 2-1l1-14m-9 4v7m4-7v7"/></svg></button>
+          <button id="save" aria-label="Сохранить PNG без камеры" title="Сохранить PNG без камеры" disabled><svg viewBox="0 0 24 24"><use href="#download"/></svg><span>Сохранить</span></button>
+        </div>
+      </div>
+      <div class="tray tools">
+        <div id="palette" role="group" aria-label="Цвет кисти"></div>
+        <div class="brushes">
+          <button id="eraser" aria-label="Ластик" title="Ластик" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3Zm5-5 8 8m-5 5h10"/></svg></button>
+          <label title="Толщина линии">
+            <input id="size" type="range" min="2" max="40" value="10" aria-label="Толщина линии">
+          </label>
+        </div>
+      </div>
+    </section>
+    <section id="panel" hidden>
+      <div class="card">
+        <h2 id="heading"></h2>
+        <p id="message" role="status"></p>
+        <button id="resume" class="primary">Продолжить</button>
+        <button id="alternative">Рисовать без камеры</button>
+      </div>
+    </section>
+    <dialog id="rules" class="card" aria-labelledby="tips">
+      <h2 id="tips">Как рисовать</h2>
+      <p>Держи руку в кадре. Коснись большим пальцем кончика указательного и веди рукой. Разомкни пальцы, чтобы перенести кисть без следа.</p>
+      <p>Выбери цвет и толщину линии внизу. Кнопка камеры переключает на мышь или касания. В PNG попадёт только рисунок на тёмном фоне.</p>
+      <label><input id="adaptive" type="checkbox" checked> Сглаживать движения руки</label>
+      <form method="dialog"><button class="primary">Понятно</button></form>
+    </dialog>
+  </main>
+</body>
+</html>
