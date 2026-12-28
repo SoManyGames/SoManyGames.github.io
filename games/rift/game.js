@@ -1,18 +1,17 @@
-import {Pen} from './pen.js?v=1';
+import {Pen} from './pen.js?v=2';
 import {makeScene} from './scene.js?v=3';
 import {Duel} from './duel.js?v=3';
 import {makeAudio} from './audio.js?v=3';
-import {createHands} from './hands.js?v=2';
-import {profile,saveKey,stats} from './campaign.js?v=1';
-import {makeCamp,fork} from './camp.js?v=1';
-import {begin,build,opponent,loot,paths,bank,gifts} from './run.js?v=1';
+import {createHands} from './hands.js?v=3';
+import {profile,saveKey,stats} from './campaign.js?v=2';
+import {makeCamp,fork} from './camp.js?v=2';
+import {begin,build,opponent,loot,paths,bank,gifts} from './run.js?v=2';
 
 const $=id=>document.getElementById(id);
 const arena=$('arena'),video=$('feed'),dialog=document.querySelector('dialog'),filter=$('smooth');
 const audio=makeAudio($('sound'));
 let camera=true,mode='lobby',generation=0,raf,previous,hero,tracker,pendingTracker,scene,duel;
 let lastHand,finishAt,plannedLesson,run,prize,pan,lines,cut,returnMode,helpPaused;
-const held=new Map();
 const spells={fire:'Огненный шар',bolt:'Молния',ward:'Щит · 3 секунды'};
 let feedbackUntil=0,feedback,offerBolt=false;
 const pen=new Pen((rune,center,small)=>{
@@ -24,7 +23,6 @@ const pen=new Pen((rune,center,small)=>{
     if(rune==='bolt')offerBolt=false;
   }
 },()=>{
-  duel.putDown();
   feedbackUntil=0;
   delete arena.dataset.rune;
   audio.play('ink');
@@ -54,16 +52,6 @@ function select(useCamera){
   $('drawTips').textContent=camera?
     'Соедини большой и указательный пальцы. Нарисуй знак одним движением и разомкни пальцы.':
     'Зажми левую кнопку мыши или коснись экрана. Нарисуй знак одним движением и отпусти.';
-  const tips=camera?[
-    'Сожми кулак и дождись полного заряда.',
-    'Раскрой ладонь. Заклинание само найдёт цель.',
-    'Подними большой палец, когда шар летит к тебе. Своевременный щит вернёт удар. Ранний щит отобьёт его в сторону.'
-  ]:[
-    'Удерживай левую кнопку мыши или пробел. На телефоне прижми палец к полю боя.',
-    'Отпусти для выстрела. Целиться не нужно.',
-    'Когда шар летит к тебе, удерживай Shift, правую кнопку мыши или «Щит». Ранний щит отобьёт шар в сторону.'
-  ];
-  document.querySelectorAll('li span').forEach((el,i)=>el.textContent=tips[i]);
   filter.closest('label').hidden=!camera;
 }
 $('camera').onclick=()=>select(true);
@@ -82,7 +70,7 @@ function release(){
     for(const track of video.srcObject.getTracks())track.stop();
     video.srcObject=null;
   }
-  held.clear();pen.reset();
+  pen.reset();
 }
 function menu(next){
   release();audio.stop();camp.close();
@@ -138,7 +126,7 @@ async function connect(token){
   video.srcObject=stream;
   stream.getVideoTracks()[0].onended=()=>{if(token===generation)fail(new DOMException('Ended','NotReadableError'))};
   $('message').textContent='Настраиваем распознавание рук…';
-  pendingTracker??=createHands(video,filter).catch(e=>{pendingTracker=null;throw e});
+  pendingTracker??=createHands(video,filter,{poses:false}).catch(e=>{pendingTracker=null;throw e});
   const [model]=await Promise.all([pendingTracker,video.play()]);
   if(generation!==token)return;
   tracker=model;tracker.reset();
@@ -170,10 +158,9 @@ async function start(){
   delete arena.dataset.rune;
   arena.classList.remove('protected','drawing');
   $('feedBox').hidden=!camera;
-  $('block').hidden=camera;
   $('pose').textContent='Рука вне кадра';$('dot').hidden=true;
   $('location').textContent=(enemy.index+1)+' / 5   ·   '+enemy.area+(run.risk?'  ·  Угроза':'');
-  $('player').querySelector('b').textContent='Рен  ·  '+duel.hero.spell.name;
+  $('player').querySelector('b').textContent='Рен  ·  Ур. '+duel.hero.level;
   $('combat').hidden=true;
   $('chapter').textContent=enemy.area;
   const opening=!hero.intro||plannedLesson;
@@ -256,7 +243,7 @@ function pause(){
   if(!['playing','story'].includes(mode)||duel.ended)return;
   returnMode=mode;
   cancelAnimationFrame(raf);
-  audio.pause(true);held.clear();pen.reset();
+  audio.pause(true);pen.reset();
   tracker?.reset();duel.resetHands();
   const effects=run.gifts.map(id=>gifts[id].name).join(' · ');
   const warning=run.bag?' При отступлении останется половина золота.':'';
@@ -280,29 +267,16 @@ document.addEventListener('keydown',e=>{
   if(dialog.open||e.repeat)return;
   if(e.code==='KeyP'){if(mode==='paused')resume();else pause();return}
   if(mode==='story'&&e.code==='Space'){e.preventDefault();play();return}
-  if(camera||mode!=='playing')return;
-  if(e.code==='Space'||e.key==='Shift'){
-    e.preventDefault();held.set(e.code,e.code==='Space'?'fist':'thumb');
-  }
 });
-document.addEventListener('keyup',e=>held.delete(e.code));
-window.addEventListener('blur',()=>{
-  held.clear();pen.reset();
-  if(mode==='playing')duel.putDown();
-});
+window.addEventListener('blur',()=>pen.reset());
 function localPoint(e){
   const r=arena.getBoundingClientRect();
   return {x:e.clientX-r.left,y:e.clientY-r.top};
 }
 arena.onpointerdown=e=>{
-  if(camera||mode!=='playing')return;
-  const target=e.target.closest('button');
-  if(target&&target!==$('block'))return;
-  if(![0,2].includes(e.button))return;
+  if(camera||mode!=='playing'||e.button!==0||pen.touch||e.target.closest('button'))return;
   e.preventDefault();arena.setPointerCapture(e.pointerId);
-  const shield=e.button===2||!!target;
-  held.set(e.pointerId,shield?'thumb':'fist');
-  if(!shield)pen.down(localPoint(e),e.pointerId);
+  pen.down(localPoint(e),e.pointerId);
 };
 arena.onpointermove=e=>{
   if(pen.touch?.id!==e.pointerId)return;
@@ -310,10 +284,7 @@ arena.onpointermove=e=>{
   pen.drag(localPoint(e),e.pointerId);
 };
 arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=e=>{
-  if(!held.delete(e.pointerId))return;
-  const cancel=e.type!=='pointerup';
-  if(cancel)duel.putDown();
-  pen.up(localPoint(e),e.pointerId,cancel);
+  if(pen.touch?.id===e.pointerId)pen.up(localPoint(e),e.pointerId,e.type!=='pointerup');
 };
 arena.oncontextmenu=e=>e.preventDefault();
 
@@ -337,10 +308,9 @@ function hud(){
   const b=$('enemy').querySelector('b');
   const name=duel.enemy.name+(duel.armor?' · Броня':duel.rage?' · Ярость':'');
   if(b.textContent!==name)b.textContent=name;
-  $('power').style.setProperty('--hp',100*duel.power+'%');
   arena.style.setProperty('--hurt',duel.hurt);
   if(camera){
-    const label=pen.current?'Рисую':duel.time-lastHand>.42?'Рука вне кадра':({fist:'Кулак',open:'Ладонь',thumb:'Щит'})[duel.pose]||'Покажи жест';
+    const label=pen.current?'Рисую':duel.time-lastHand>.42?'Рука вне кадра':'Соедини пальцы';
     if($('pose').textContent!==label)$('pose').textContent=label;
   }
   arena.classList.toggle('drawing',!!pen.current);
@@ -351,28 +321,24 @@ function hud(){
   if(duel.ended)return cue();
   const touch=matchMedia('(pointer:coarse)').matches;
   const triangle=camera?'Сомкни большой и указательный пальцы. Нарисуй треугольник':'Нарисуй треугольник одним штрихом';
-  const circle=camera?'Нарисуй круг или подними большой палец':'Нарисуй круг или удерживай «Щит»';
-  const hold=camera?'Сожми кулак и удерживай':touch?'Удерживай палец на поле':'Зажми пробел или кнопку мыши';
-  const open=camera?'Раскрой ладонь':'Отпусти для выстрела';
+  const circle='Нарисуй круг';
   if(pen.current){
     const target=lesson==='charge'?'Треугольник':lesson==='guard'?'Круг':offerBolt?'Зигзаг':'Рисование';
     return cue('star',camera?'Разомкни пальцы для заклинания':'Отпусти для заклинания',target);
   }
   if(duel.time<feedbackUntil)return cue(spells[arena.dataset.rune]?arena.dataset.rune:'star',feedback);
-  if(lesson==='charge')return duel.held>.06?cue('fist',hold,'Заряд посоха'):cue('fire',triangle,'1 / 3  ·  Огонь');
-  if(lesson==='release')return cue('palm',open,'Выстрел посоха');
-  if(lesson==='guard')return cue('ward',duel.wardLeft>0?'Щит отражает удар':duel.shield?'Держи щит до удара':circle,'2 / 3  ·  Защита');
+  if(lesson==='charge')return cue('fire',triangle,'1 / 3  ·  Огонь');
+  if(lesson==='guard')return cue('ward',duel.wardLeft>0?'Щит отражает удар':circle,'2 / 3  ·  Защита');
   if(lesson==='return')return cue('shield','Шар летит обратно!');
   if(camera&&duel.time-lastHand>.68)return cue('palm','Покажи руку в кадре');
   if(duel.progress>.01){
     const ready=duel.incoming.duration*(1-duel.progress)<duel.parryWindow;
-    if(duel.shield)return cue('shield',duel.wardLeft>0?'Щит активен':'Держи щит');
+    if(duel.shield)return cue('shield','Щит активен');
     if(ready)return cue('ward',circle);
   }
   if(offerBolt&&duel.casts<=1)return cue('bolt','Нарисуй зигзаг из трёх линий','3 / 3  ·  Молния');
   if(!duel.casts){
-    if(duel.held>.06)return cue(duel.power>.8?'palm':'fist',duel.power>.8?open:hold);
-    return cue('fire',camera?'Сомкни пальцы и нарисуй руну':touch?'Нарисуй руну пальцем':'Нарисуй руну или зажми пробел');
+    return cue('fire',camera?'Сомкни пальцы и нарисуй руну':touch?'Нарисуй руну пальцем':'Нарисуй руну мышью');
   }
   return cue();
 }
@@ -388,29 +354,27 @@ function loop(now){
     if(p===1)play();
   }else if(mode==='playing'){
     pen.tick(dt);
-    let hands;
-    if(!duel.ended){
-      if(camera){
-        try{hands=tracker.scan(now,video.videoWidth,video.videoHeight)}
-        catch(error){fail(error);return}
-        if(hands?.length)lastHand=duel.time;
-        pen.scan(hands,now,video.videoWidth,video.videoHeight,filter.checked);
-        if(hands){
-          const dot=$('dot');
-          dot.hidden=!hands.length;
-          const writer=hands.find(h=>h.id===pen.current?.id);
-          const hand=writer??hands[0];
-          if(hand){
-            const x=writer?(hand.points[4].x+hand.points[8].x)/2:hand.x;
-            const y=writer?(hand.points[4].y+hand.points[8].y)/2:hand.y;
-            dot.style.left=x*100+'%';dot.style.top=y*100+'%';
-          }
+    if(camera&&!duel.ended){
+      let hands;
+      try{hands=tracker.scan(now,video.videoWidth,video.videoHeight)}
+      catch(error){fail(error);return}
+      if(hands?.length)lastHand=duel.time;
+      pen.scan(hands,now,video.videoWidth,video.videoHeight,filter.checked);
+      if(hands){
+        const dot=$('dot');
+        dot.hidden=!hands.length;
+        const writer=hands.find(h=>h.id===pen.current?.id);
+        const hand=writer??hands[0];
+        if(hand){
+          const x=writer?(hand.points[4].x+hand.points[8].x)/2:hand.x;
+          const y=writer?(hand.points[4].y+hand.points[8].y)/2:hand.y;
+          dot.style.left=x*100+'%';dot.style.top=y*100+'%';
         }
-        if(duel.casts&&duel.time-lastHand>2.5){pause();return}
-      }else hands=held.size?[...held.values()].map(pose=>({pose})):[{pose:'open'}];
+      }
+      if(duel.casts&&duel.time-lastHand>2.5){pause();return}
     }
-    const busy=pen.suppress(now);
-    duel.update(dt,busy?[]:hands,!!pen.current);
+    // Only completed pen strokes can cast. Never pass hand poses into combat.
+    duel.update(dt,[],!!pen.current);
     scene.render(duel,dt,0,pen);hud();
     if(duel.time>=finishAt){finish();return}
   }else return;

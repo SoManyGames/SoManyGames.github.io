@@ -36,7 +36,7 @@ function profile({side = 'Right', tilt = 0, x = .5, y = .5, up = true, raised = 
   return p;
 }
 
-async function setup(t) {
+async function setup(t, options) {
   let result, time = 0;
   const video = {readyState:2, currentTime:0, videoWidth:1280, videoHeight:720};
   const ctx = {
@@ -56,7 +56,7 @@ async function setup(t) {
     assert.equal(options.numHands, 2);
     return {detectForVideo:() => result};
   });
-  const scanner = await createHands(video, checkbox);
+  const scanner = await createHands(video, checkbox, options);
   const frame = (hands, w = 640, h = 480) => {
     time += 33;
     video.currentTime = time / 1000;
@@ -69,6 +69,19 @@ async function setup(t) {
   };
   return {frame, scanner, ctx, checkbox, storage, video};
 }
+
+test('Для рисования трекер выдаёт точки без команд кулака, ладони и большого пальца', async t => {
+  const {frame} = await setup(t, {poses:false});
+  const ambiguous = hand(.5, 4);
+  ambiguous.world[6] = ambiguous.world[5];
+  for (const shape of [hand(.5), hand(.5, 4), profile(), ambiguous]) {
+    for (let i = 0; i < 3; i++) {
+      const [tracked] = frame([shape]);
+      assert.equal(tracked.pose, 'other');
+      assert.equal(tracked.points, shape.image);
+    }
+  }
+});
 
 test('Зеркальное видео обрезается по центру. Ширина ладони измеряется в CSS-пикселях', async t => {
   const {frame, scanner, ctx} = await setup(t);

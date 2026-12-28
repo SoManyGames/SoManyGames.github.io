@@ -14,7 +14,9 @@ export function nib(hand,w,h){
   return {id:hand.id,x:(p[4].x+p[8].x)/2,y:(p[4].y+p[8].y)/2,
     ready:reach>1.02&&extension>.32&&gap<.93,
     closed:reach>1.04&&extension>.34&&gap<.24,
-    open:gap>.39||reach<.87||extension<.23};
+    // Once a stroke starts, turning the wrist can shorten the index projection.
+    // Only separation of the two fingertips finishes the stroke.
+    open:gap>.39};
 }
 
 export class Pen {
@@ -27,7 +29,7 @@ export class Pen {
   reset(){
     this.filter.reset();
     this.tip=this.current=this.after=this.candidate=this.touch=null;
-    this.lastSeen=this.lastUser=-Infinity;
+    this.lastSeen=-Infinity;
     this.lift=0;
   }
   size(w,h){
@@ -64,7 +66,7 @@ export class Pen {
   tick(dt){
     if(this.after&&(this.after.age+=dt)>.72)this.after=null;
   }
-  // Manual play keeps a stationary hold for the equipped staff. Only a drag draws.
+  // Ignore stationary taps and pointer jitter.
   down(p,id){if(!this.touch)this.touch={p,id}}
   drag(p,id){
     if(this.touch?.id!==id)return;
@@ -85,6 +87,7 @@ export class Pen {
     const owner=this.current?.id??this.candidate?.id;
     const point=owner!=null?tips.find(p=>p.id===owner):tips.find(p=>p.closed)??tips.find(p=>p.ready);
     if(!point){
+      this.lift=0;
       this.candidate=null;
       if(!this.current)this.tip=null;
       return;
@@ -94,7 +97,7 @@ export class Pen {
     const pos={x:this.w/2+(point.x-.5)*extent*w,y:this.h/2+(point.y-.5)*extent*h};
     if(this.current){
       if(point.open){
-        if(++this.lift>=2){this.finish();this.lastUser=now;this.filter.reset()}
+        if(++this.lift>=2){this.finish();this.filter.reset()}
         return;
       }
       this.lift=0;
@@ -116,5 +119,4 @@ export class Pen {
     this.start(first.p,point.id);
     this.move(smooth?this.filter.sample(pos,now,this.unit*.44):pos);
   }
-  suppress(now){return !!(this.current||this.candidate)||now-this.lastUser<160}
 }

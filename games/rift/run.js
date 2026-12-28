@@ -1,9 +1,9 @@
-import {encounter,stats,reward,stages} from './campaign.js?v=1';
+import {encounter,stats,reward,stages} from './campaign.js?v=2';
 
 export const gifts=[
   {name:'Сердце огня',desc:'+12 к урону'},
   {name:'Роза льда',desc:'+30 к запасу здоровья'},
-  {name:'Пески времени',desc:'Заряд на 25% быстрее'},
+  {name:'Пески времени',chargeOnly:true,desc:'Заряд на 25% быстрее'},
   {name:'Зеркало душ',desc:'+70% к урону отражения'},
   {name:'Крыло ночи',desc:'Удар лечит на 4 здоровья'},
   {name:'Глаз льва',desc:'+50% золота за победу'}
@@ -53,7 +53,7 @@ export function loot(h,run,d){
 
 export function paths(run,random=Math.random){
   const n=run.n+1,index=n%stages.length;
-  const pool=gifts.map((_,i)=>i).filter(i=>!run.gifts.includes(i));
+  const pool=gifts.map((_,i)=>i).filter(i=>!gifts[i].chargeOnly&&!run.gifts.includes(i));
   const options=[[],['crypt','forest'],['crypt','crypt'],['abbey','crypt'],['abbey','abbey']][index];
   return options.map((place,i)=>{
     const id=pool.splice(Math.floor(random()*pool.length),1)[0];

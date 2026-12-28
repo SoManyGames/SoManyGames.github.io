@@ -45,7 +45,7 @@ h1 span{display:block;font-size:.742em;letter-spacing:.028em}
 #story>div{margin:auto;max-width:798px}
 #chapter,#floor{font-size:clamp(12px,1.5vw,16px);text-transform:uppercase;letter-spacing:.22em}
 #line{margin:10px auto 0;font:clamp(18px,2.3vw,31px)/1.34 var(--serif)}
-#skipStory,#pause,#block{position:absolute;top:8%;right:2%;padding:9px 15px;background:#050707bf;border:1px solid var(--line)}
+#skipStory,#pause{position:absolute;top:8%;right:2%;padding:9px 15px;background:#050707bf;border:1px solid var(--line)}
 #pause{top:3%;height:42px;width:42px;display:grid;place-items:center;padding:0}
 #location{position:absolute;top:4.5%;left:3%;color:var(--gold);font-size:13px;letter-spacing:.08em;text-transform:uppercase}
 .life{position:absolute;font-variant-numeric:tabular-nums;--hp:100%;pointer-events:none}
@@ -58,12 +58,10 @@ h1 span{display:block;font-size:.742em;letter-spacing:.028em}
 #player{bottom:5%;left:3.4%;width:clamp(195px,21%,365px)}
 #player b{font-size:clamp(16px,1.4vw,25px)}
 #player span{float:right;line-height:1.6}
-#power{width:83%;margin-top:7px;background:linear-gradient(transparent,#07293473),linear-gradient(to right,#29e9ff var(--hp),#0b171c var(--hp))}
 #feedBox{position:absolute;bottom:calc(5% + 86px);left:3.4%;width:clamp(125px,14vw,214px);background:#000;box-shadow:0 4px 20px #000a;border:1px solid #91724c}
 #feed{width:100%;height:100%;transform:scaleX(-1);object-fit:contain;display:block}
 #feedBox small{position:absolute;bottom:0;background:#000a;padding:3px 6px;width:100%;text-align:center}
 #dot{position:absolute;background:#92fff1;border-radius:50%;border:1px solid #1e5359;box-shadow:0 0 7px #39e6ed;width:9px;height:9px;transform:translate(-50%,-50%)}
-#block{top:auto;bottom:5%;right:3.5%;display:flex;gap:9px;align-items:center;color:#b9f4ff;padding:13px 22px;touch-action:none;background:#071e28de;border-color:#94e7ffad}
 #cue,#skipLesson{position:absolute;left:50%;transform:translateX(-50%);bottom:6%;text-align:center}
 #cue{pointer-events:none;display:flex;gap:12px;align-items:center;text-align:left;background:linear-gradient(90deg,transparent,#050708de 12%,#050708de 88%,transparent);padding:11px 26px;width:max-content;max-width:46%}
 #cue:has(small:not(:empty)){bottom:10%}
@@ -165,7 +163,6 @@ li svg{color:var(--gold)}
   #player{width:52%;left:5%;bottom:4%}
   #player span{font-size:12px}
   #feedBox{width:min(30%,160px);top:15.5%;left:4%;bottom:auto}
-  #block{bottom:4%;width:30%;justify-content:center}
   #cue,#cue:has(small:not(:empty)){max-width:95%;bottom:20%}
   #skipLesson{bottom:14%}
   #pause{right:1.5%;width:38px;height:38px}
@@ -201,7 +198,6 @@ li svg{color:var(--gold)}
   #cue strong{font-size:15px}
   #cue small{font-size:10px}
   #skipLesson{padding:3px 6px;bottom:1%;font-size:11px}
-  #block{padding:8px 15px}
   #player b{font-size:13px}
   #player span{font-size:10px}
   #enemy{top:2%;width:42%}

@@ -10,12 +10,12 @@ function setup(width=1200,height=700){
   pen.size(width,height);
   let now=0;
   // Simulate a 4:3 camera on wide and narrow screens, with raw landmarks.
-  function frame(x,y,gap=.11,id=0){
+  function frame(x,y,gap=.11,id=0,turned=false){
     const points=Array.from({length:21},()=>({x:0,y:0}));
     const pt=(dx,dy)=>({x:(x+dx)/640,y:(y+dy)/480});
     points[0]=pt(-28,123);
     points[4]=pt(-gap*40,0);
-    points[5]=pt(-26,49);
+    points[5]=turned?pt(4,12):pt(-26,49);
     points[8]=pt(gap*40,0);
     points[9]=pt(-28,43);
     points[17]=pt(33,60);
@@ -66,11 +66,26 @@ test('Interrupted pinch, stationary pinch and another hand cannot fire a spell',
   assert.equal(events.length,0);
 });
 
-test('Manual input keeps a stationary click for the staff and supports free drawing',()=>{
+test('Turning the wrist or briefly losing sight of a finger does not lift the pen',()=>{
+  const {frame,events,pen}=setup();
+  const path=strokes.ward;
+  frame(...path[0]);frame(...path[0]);
+  for(let i=1;i<path.length;i++)frame(...path[i],.12,0,i>=8&&i<=15);
+  assert.ok(pen.current);
+  frame(...path.at(-1),.6);
+  frame(null);
+  frame(...path.at(-1),.6);
+  assert.equal(events.length,0);
+  frame(...path.at(-1),.6);
+  assert.deepEqual(events.map(e=>e.rune),['ward']);
+});
+
+test('Manual input ignores stationary clicks and supports free drawing',()=>{
   const {pen,events}=setup();
   const a={x:170,y:210};
   pen.down(a,3);pen.drag({x:173,y:211},3);pen.up(a,3);
   assert.equal(pen.after,null);
+  assert.equal(events.length,0);
   pen.down(a,3);pen.drag({x:300,y:270},3);pen.up({x:350,y:330},3);
   assert.equal(events[0].rune,null);
   assert.equal(pen.after.points.length,3);

@@ -9,8 +9,7 @@ const last = () => .99999;
 const duel = (hero, run) => new Duel(() => {}, opponent(run), build(hero, run));
 const step = (d, pose) => d.update(.01, pose ? [{pose}] : []);
 
-// Use the same gesture-driven combat as the browser. Wait until the projectile
-// is close to parry, then resume charging after the shield drops.
+// Exercise the staff combat rules independently of the browser input mode.
 function win(hero, run, d = duel(hero, run)) {
   for (let i=0; i<12000 && !d.ended; i++) {
     step(d, d.progress >= .72 ? 'thumb' : d.power === 1 ? 'open' : 'fist');
@@ -43,6 +42,7 @@ test('Обе ветви предлагают разные новые дары и
       assert.deepEqual(option.gifts.slice(0, -1), run.gifts);
       const id = option.gifts.at(-1);
       assert.ok(gifts[id] && !run.gifts.includes(id));
+      assert.ok(!gifts[id].chargeOnly);
     }
     run = i%2 ? safe : risk;
   }

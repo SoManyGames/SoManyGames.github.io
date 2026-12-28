@@ -1,5 +1,5 @@
-import {items,stages,stats,equip,forgeCost,forge,balance,rate,collect} from './campaign.js?v=1';
-import {gifts,opponent} from './run.js?v=1';
+import {items,stages,stats,equip,forgeCost,forge,balance,rate,collect} from './campaign.js?v=2';
+import {gifts,opponent} from './run.js?v=2';
 
 const $=id=>document.getElementById(id);
 const icon=id=>'<i class="art" style="background-position:'+id%4*100/3+'% '+Math.floor(id/4)*100/3+'%"></i>';
@@ -19,10 +19,11 @@ export function makeCamp(h,save,embark,switchCamera){
     const row=entry=>{
       const active=h[entry.slot]===entry.id,owned=h.owned.includes(entry.id);
       const locked=!owned&&entry.drop!=null;
-      const label=active?'Выбрано':owned?'Выбрать':locked?stages[entry.drop].name:coin(entry.price);
-      const disabled=active||locked||(!owned&&h.gold<entry.price);
+      const label=entry.chargeOnly?(owned?'В коллекции':'Закрыто'):active?'Выбрано':owned?'Выбрать':locked?stages[entry.drop].name:coin(entry.price);
+      const disabled=entry.chargeOnly||active||locked||(!owned&&h.gold<entry.price);
+      const desc=entry.chargeOnly?'Временно недоступно для рун':entry.desc;
       return '<button class="item'+(active?' active':'')+'" data-buy="'+entry.id+'" '+(disabled?'disabled':'')+'>'+
-        icon(entry.id)+'<span><b>'+entry.name+'</b><small>'+entry.desc+'</small></span><em>'+label+'</em></button>';
+        icon(entry.id)+'<span><b>'+entry.name+'</b><small>'+desc+'</small></span><em>'+label+'</em></button>';
     };
     return '<div class="store">'+items.filter(e=>(e.slot==='spell')===spells).map(row).join('')+'</div>';
   }

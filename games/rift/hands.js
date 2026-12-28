@@ -20,7 +20,7 @@ function thumbUp(p, w, h) {
   return rise > .32 * length && (highest - p[4].y) * h > .12 * length;
 }
 
-function measure(result, i, w, h) {
+function measure(result, i, w, h, poses) {
   const p = result.landmarks[i];
   if (!valid(p)) return;
   const size = Math.hypot((p[5].x - p[17].x) * w, (p[5].y - p[17].y) * h);
@@ -30,6 +30,10 @@ function measure(result, i, w, h) {
   const center = k => .4 * p[0][k] + .15 * (p[5][k] + p[9][k] + p[13][k] + p[17][k]);
   const x = center('x'), y = center('y');
   if (x < 0 || x > 1 || y < 0 || y > 1) return;
+
+  const label = (result.handednesses ?? result.handedness)?.[i]?.[0];
+  const side = label?.score > .75 ? label.categoryName : null;
+  if (!poses) return {x, y, size, pose:'other', points:p, side};
 
   const world = result.worldLandmarks?.[i];
   const joints = valid(world) ? world : p.map(q => ({x:q.x*w, y:q.y*h, z:(q.z ?? 0)*w}));
@@ -44,8 +48,7 @@ function measure(result, i, w, h) {
   let pose = 'other';
   if (straight >= 3) pose = 'open';
   else if (!straight && bent >= 3) pose = thumbUp(p, w, h) ? 'thumb' : 'fist';
-  const label = (result.handednesses ?? result.handedness)?.[i]?.[0];
-  return {x, y, size, pose, points:p, side:label?.score > .75 ? label.categoryName : null};
+  return {x, y, size, pose, points:p, side};
 }
 
 class Hand {
@@ -95,7 +98,7 @@ class Hand {
   }
 }
 
-export async function createHands(video, filterCheckbox) {
+export async function createHands(video, filterCheckbox, {poses = true} = {}) {
   const {makeTracker} = await import('../pautina/vision.js?v=3');
   const tracker = await makeTracker(2);
   const frames = videoFrames(video, 'Рука');
@@ -132,7 +135,7 @@ export async function createHands(video, filterCheckbox) {
         if (!result) return;
 
         // Compare both assignments, including frames with only one visible hand.
-        let [a, b] = result.landmarks.map((_, i) => measure(result, i, w, h)).filter(Boolean);
+        let [a, b] = result.landmarks.map((_, i) => measure(result, i, w, h, poses)).filter(Boolean);
         const [first, second] = hands;
         if (first.cost(b, now) + second.cost(a, now) < first.cost(a, now) + second.cost(b, now)) {
           [a, b] = [b, a];
