@@ -1,0 +1,425 @@
+:root {
+  --ink:#432337;
+  --rose:#db176b;
+  --wash:#fff2f7;
+  --pink:#ff59a1;
+  --ring:#ff4d96;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  overflow:hidden;
+  color:var(--ink);
+  background:#ffc2d3;
+  font:700 16px/1.35 Manrope,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;
+}
+[hidden] {display:none!important}
+#stage {
+  position:relative;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(432px,39vw,620px);
+  height:var(--game-height);
+  width:100%;
+  user-select:none;
+}
+#stage button {
+  cursor:pointer;
+  border:none;
+  padding:0;
+  font:inherit;
+  color:inherit;
+  background:none;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  transition:transform .15s,background-color .15s,box-shadow .15s;
+}
+#stage :is(button,input):focus-visible {outline:3px solid #6c36bd;outline-offset:1px}
+#stage button:active:not(:disabled) {transform:scale(.94)}
+#stage button:disabled {opacity:.42;cursor:default}
+#stage svg {width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mirror {position:relative;min-width:0;min-height:0;isolation:isolate;overflow:hidden;background:#ffbfce}
+#view {position:absolute;inset:0;width:100%;height:100%;display:block}
+#mirror::after {content:"";position:absolute;inset:auto 0 0;height:22%;pointer-events:none;background:linear-gradient(transparent,#770b452e)}
+#mirror .heart,#mirror .shine {position:absolute;pointer-events:none;width:10%;height:auto;max-width:90px;stroke:white;stroke-width:4;opacity:.87}
+#mirror .heart {left:10%;top:32%;transform:rotate(-25deg)}
+#mirror .shine {right:10%;top:54%;fill:#ffffffb5;transform:rotate(12deg)}
+#stage:not([data-state="model"]) .doodles {display:none}
+.upper,.actions {
+  display:flex;
+  align-items:center;
+  position:absolute;
+  z-index:2;
+  left:max(22px,env(safe-area-inset-left));
+  right:46px;
+  pointer-events:none;
+}
+.upper {top:22px;justify-content:space-between}
+#stage .float,#stage .hot {
+  padding:0 18px;
+  height:46px;
+  gap:9px;
+  border-radius:40px;
+  font-weight:800;
+  border:1px solid #ffffffeb;
+  background:#fffafcef;
+  box-shadow:0 4px 14px #7f29451f,0 1px 3px #8f285a14;
+  pointer-events:auto;
+}
+#stage .hot {
+  background:linear-gradient(#ff559e,#ed1f78);
+  border-color:#ff86b4;
+  color:white;
+  box-shadow:inset 0 2px 2px #ffffff57,0 4px 0 #c51c64,0 9px 22px #ad10494a;
+}
+#stage .upper button {font-size:14px}
+#stage .upper svg {width:21px;height:21px}
+#stage .prize {stroke:#d48312;fill:#ffd655}
+#score {color:var(--rose);font-weight:800}
+#stage #before,#stage #quests {transition:transform .15s,box-shadow .15s}
+#stage #before[aria-pressed=true],#stage #quests[aria-expanded=true] {background:var(--ink);color:white;border-color:#fff8}
+#quests[aria-expanded=true] #score {color:#ffb5d3}
+.actions {bottom:max(28px,env(safe-area-inset-bottom));justify-content:center;gap:17px}
+#stage .actions button {height:56px;width:56px;padding:0;color:#a21c58}
+#stage .actions svg {width:26px;height:26px}
+#stage :is(#start,#stop) {width:168px;height:62px;font:700 21px/1 Unbounded,Manrope,sans-serif;gap:12px}
+#stage #start {color:white}
+#stage #start svg {fill:#ffffff36}
+#stage #random {color:#9e3dd1}
+#view.painting {touch-action:none;cursor:crosshair}
+#message,#hint {
+  position:absolute;
+  z-index:3;
+  bottom:110px;
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:90%;
+  border-radius:22px;
+  background:#361228dd;
+  color:#fff;
+  padding:12px 20px;
+  text-align:center;
+  pointer-events:none;
+}
+#message:not([hidden]) + #hint {display:none}
+#hint {font-size:13px;padding:8px 14px}
+#studio {
+  --gap:clamp(22px,4.5vh,48px);
+  --item-gap:clamp(10px,1.9vh,20px);
+  --gutter:clamp(24px,3vw,48px);
+  display:flex;
+  flex-direction:column;
+  gap:var(--gap);
+  position:relative;
+  z-index:1;
+  margin-left:-24px;
+  min-height:0;
+  overflow:auto;
+  padding:clamp(26px,5.4vh,74px) max(var(--gutter),env(safe-area-inset-right)) 22px var(--gutter);
+  background:linear-gradient(160deg,#fff 15%,#fff8fb);
+  border-radius:36px 0 0 36px;
+  box-shadow:-8px 0 36px #a0385a0f;
+  scrollbar-width:thin;
+  scrollbar-color:#f8ccdd transparent;
+}
+.title,.history,#tabs,.extras,.options,.colors,.sketch {display:flex;align-items:center}
+.title {justify-content:space-between}
+h1,h2 {margin:0}
+h1 {display:flex;align-items:center;gap:9px;font:730 clamp(23px,2.1vw,33px)/1.2 Unbounded,sans-serif;letter-spacing:-.05em}
+#stage h1 svg {fill:var(--pink);stroke:none;width:1em;height:1em}
+.history {gap:9px}
+#stage :is(.history,#editor) :is(#undo,#reset,#clear) {
+  border-radius:50%;
+  background:var(--wash);
+  width:41px;
+  height:41px;
+  color:#ac456f;
+  flex:none;
+}
+#tabs {gap:5px;border-bottom:1px solid #f6e2eb;padding-bottom:calc(var(--gap)*.68)}
+#stage #tabs button {
+  flex:1;
+  flex-direction:column;
+  min-width:0;
+  font-weight:800;
+  font-size:clamp(12px,1.04vw,16px);
+  gap:6px;
+  border:1.5px solid transparent;
+  padding:10px 0;
+  border-radius:20px;
+}
+#tabs i {
+  background:url(tools.webp) no-repeat;
+  background-size:500% 100%;
+  width:min(4.5vw,7.6vh,74px);
+  aspect-ratio:1;
+}
+#stage #tabs button[aria-pressed=true] {
+  background:#ffebf4;
+  color:var(--rose);
+  border-color:#ffafd2;
+}
+#editor {display:flex;flex-direction:column;gap:var(--gap)}
+#editor section {display:flex;flex-direction:column;gap:var(--item-gap)}
+h2,.meter {font:800 clamp(16px,1.36vw,22px)/1.3 Manrope,Arial,sans-serif;letter-spacing:-.025em}
+#editor h2 {display:flex;align-items:baseline;justify-content:space-between}
+small,output {font:750 14px/1.3 Manrope,Arial,sans-serif;letter-spacing:normal;color:var(--rose)}
+.options {gap:clamp(6px,.75vw,14px)}
+#stage .options button {
+  flex:1;
+  min-width:0;
+  gap:8px;
+  font:750 clamp(11px,.98vw,15px)/1.25 Manrope,Arial,sans-serif;
+  flex-direction:column;
+  color:#725465;
+}
+#editor .options button[aria-pressed=true] {color:var(--rose)}
+#editor .options span,#stage .finishes button {
+  width:100%;
+  display:grid;
+  place-items:center;
+  position:relative;
+  height:min(12vh,6.65vw,112px);
+  border-radius:18px;
+  background:#f9eff4;
+  border:2px solid transparent;
+  transition:background .15s,border-color .15s;
+}
+#editor .options span {overflow:hidden;isolation:isolate}
+#editor .options img {position:absolute;width:94%;height:91%;object-fit:contain;filter:drop-shadow(0 3px 2px #5b21332b)}
+#editor .options canvas {width:85%;height:auto}
+#editor .options svg {width:34%;height:auto;color:#ae96a2}
+#editor .options .lashes {width:86%;fill:#3e2333;stroke:#3e2333}
+#editor .options [data-brow="4"] svg {color:var(--rose)}
+#editor .options [aria-pressed=true] span,#stage .finishes button[aria-pressed=true] {border-color:var(--ring);background:#ffe5f1}
+.colors {justify-content:space-between;gap:5px}
+#stage .colors button {
+  flex:1;
+  aspect-ratio:1;
+  border-radius:50%;
+  max-width:61px;
+  padding:4px;
+  position:relative;
+}
+#stage .colors button[aria-pressed=true] {box-shadow:0 0 0 2.5px var(--ring)}
+#stage .colors i {
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 38% 18%,#fff5,transparent 58%),var(--shade);
+  box-shadow:inset 0 -3px 4px #5c1e341a,inset 0 0 0 1px #35142412,0 2px 3px #43112a12;
+}
+#editor .colors i svg {width:100%;height:100%;color:#b394a0;stroke-width:1.25}
+.extras {gap:clamp(8px,1vw,17px)}
+.meter {display:grid;grid-template-columns:1fr auto;min-width:0;align-items:baseline;flex:1;gap:var(--item-gap) 5px}
+.meter input {
+  grid-column:1/-1;
+  margin:0;
+  min-width:0;
+  width:100%;
+  appearance:none;
+  height:26px;
+  cursor:pointer;
+  background:linear-gradient(90deg,var(--pink) var(--pct),#f1dae6 var(--pct)) center/100% 7px no-repeat;
+  border-radius:10px;
+}
+.meter input::-webkit-slider-thumb {
+  appearance:none;
+  width:23px;height:23px;
+  border-radius:50%;
+  background:#ff4796;
+  border:3px solid white;
+  box-shadow:0 1px 6px #9b124769;
+}
+.meter input::-moz-range-thumb {background:#ff4796;border:3px solid white;border-radius:50%;box-shadow:0 1px 6px #9b124769}
+#stage :is(#ombre,#brush) {
+  gap:8px;
+  border:1.5px solid #f1d3e2;
+  border-radius:30px;
+  height:45px;
+  padding:0 15px;
+  font-size:14px;
+  font-weight:800;
+}
+#stage #brush svg {width:18px;height:18px}
+#stage :is(#ombre,#brush)[aria-pressed=true] {border-color:var(--ring);color:var(--rose);background:var(--wash)}
+#ombre i,.finishes i {width:20px;height:20px;border-radius:50%;background:linear-gradient(#a74da1,#ff8ec0,#ffdfb6)}
+#stage .finishes button {height:65px;display:flex;flex-direction:row;gap:8px}
+.finishes i {background:radial-gradient(at 25% 25%,#ffaaba,#dd3868)}
+[data-finish=gloss] i {background:radial-gradient(at 41% 20%,white 5%,#ff668d 22%,#bb1648 75%,#fa5881)}
+[data-finish=matte] i {background:#cf3160}
+.sketch {justify-content:center;gap:10px}
+#pad {width:min(80%,30vh);aspect-ratio:3;touch-action:none;cursor:crosshair;border-radius:14px;background:#ffe8f0}
+#editor:has(#pad) {gap:calc(var(--gap)*.48)}
+#editor:has(#pad) .options span {height:min(7vh,65px)}
+#mission,dialog {
+  border:none;
+  color:var(--ink);
+  background:#fffbfd;
+  border-radius:24px;
+  box-shadow:0 8px 35px #8f245339;
+  padding:22px;
+}
+#mission {position:absolute;z-index:4;top:78px;left:max(20px,env(safe-area-inset-left));width:min(254px,75%);max-height:calc(100% - 180px);overflow:auto}
+#goals {display:grid;gap:6px}
+#goals:not(:empty) {margin-top:12px}
+#stage #goals button {justify-content:flex-start;gap:8px;font-size:14px;text-align:left;min-height:32px}
+#goals i {display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;border:1.5px solid #ecc9d9}
+#goals .done i {background:#e02778;border-color:#e02778}
+#stage #goals svg {width:16px;height:16px;color:white;stroke-width:3}
+#stage #reward,dialog button {margin-top:14px;width:100%}
+dialog {width:min(92%,390px);max-height:calc(var(--game-height) - 24px);top:var(--game-bar);font-size:15px}
+dialog::backdrop {background:#36172a70;top:var(--game-bar)}
+dialog input {accent-color:#ed217b}
+@media (hover:hover) {
+  #stage button:hover:not(:disabled) {transform:translateY(-2px)}
+  #editor .options button:hover span,#stage #tabs button:hover {background:#ffe7f1}
+}
+@media (max-height:700px), (max-width:1070px) {
+  #studio {--gap:20px;--gutter:20px;--item-gap:9px;padding-top:20px}
+  .upper,.actions {left:max(12px,env(safe-area-inset-left));right:36px}
+  .upper {top:14px}
+  .actions {bottom:max(16px,env(safe-area-inset-bottom))}
+  #tabs i {width:46px}
+  #stage #tabs button {font-size:12px;padding:6px 0}
+  #editor .options span {height:69px}
+  #stage .float,#stage .hot {height:40px;padding:0 12px;gap:6px}
+}
+@media (min-aspect-ratio:6/5) and (max-width:920px), (max-height:550px) {
+  #stage {grid-template-columns:1fr clamp(296px,46vw,420px)}
+  #studio {--gap:10px;--gutter:14px;--item-gap:6px;padding-block:10px;margin-left:0;border-radius:20px 0 0 20px}
+  .upper,.actions {right:12px}
+  #stage h1 {font-size:17px}
+  #stage #studio .history button {height:30px;width:30px}
+  #tabs i {width:30px}
+  #stage #tabs button {font-size:10px;gap:1px;padding:3px 0;border-radius:12px}
+  #stage .options button {font-size:10px;gap:3px}
+  #editor .options span {height:47px;border-radius:12px}
+  #editor h2,.meter {font-size:13px}
+  .actions {gap:9px}
+  #stage .actions button {height:40px;width:40px}
+  #stage :is(#start,#stop) {width:109px;height:42px;font-size:15px;gap:5px}
+  #stage .upper button {height:32px;font-size:11px;padding:0 9px}
+  #stage .upper svg,#stage .actions svg,.history svg {width:18px;height:18px}
+  #stage .colors button {padding:3px;max-width:39px}
+  #stage :is(#ombre,#brush) {font-size:11px;height:32px;padding:0 7px;gap:4px}
+  #stage #brush svg,#ombre i {width:14px;height:14px}
+  #stage .finishes button {height:40px;gap:3px}
+  #message,#hint {bottom:66px;font-size:12px;padding:8px 10px}
+  #mission {top:50px;left:10px;max-height:calc(100% - 115px);padding:10px}
+  #mission #goals {gap:0;margin-top:3px}
+  #mission h2 {font-size:14px}
+  #stage #goals button {font-size:12px;min-height:26px}
+  #stage #reward {font-size:12px;margin:6px 0 4px;height:30px}
+  #stage #editor h2 {display:none}
+  #editor:has(#pad) .options span {height:32px}
+  #editor:has(#pad) .meter {display:flex;gap:8px;align-items:center}
+  #editor:has(#pad) output {display:none}
+}
+@media (max-aspect-ratio:6/5) and (min-height:551px), (max-width:540px) {
+  #stage {
+    grid-template-columns:100%;
+    grid-template-rows:minmax(0,1fr) calc(clamp(272px,36vh,378px) + env(safe-area-inset-bottom));
+  }
+  #mirror {overflow:visible}
+  #mirror::after {height:25%}
+  #studio {
+    --gap:clamp(10px,1.8vh,19px);
+    --gutter:max(14px,calc((100vw - 600px)/2));
+    --item-gap:7px;
+    margin:-17px 0 0;
+    border-radius:25px 25px 0 0;
+    padding:11px var(--gutter) max(10px,env(safe-area-inset-bottom));
+    box-shadow:0 -4px 20px #7f29451f;
+    position:static;
+  }
+  .title {display:contents}
+  h1 {display:none}
+  .history {position:absolute;z-index:2;right:13px;top:66px;flex-direction:column;gap:7px}
+  #stage #studio .history button {background:#fffafce6;width:36px;height:36px;color:#672543;box-shadow:0 2px 6px #66163821}
+  #stage .history svg {width:19px;height:19px}
+  #stage .upper button {height:38px;font-size:12px;padding:0 12px}
+  .upper,.actions {left:12px;right:12px}
+  .upper {top:12px}
+  .actions {bottom:32px;gap:14px}
+  #stage .actions button {height:44px;width:44px;box-shadow:0 2px 10px #6c264536}
+  #stage .actions svg {width:22px;height:22px}
+  #stage :is(#start,#stop) {width:134px;height:48px;font-size:17px;gap:8px}
+  #stage #start {box-shadow:inset 0 2px 2px #ffffff57,0 3px 0 #c51c64,0 6px 16px #ad10494a}
+  #tabs {padding:0;border:0;gap:2px}
+  #tabs i {width:clamp(31px,4.8vh,50px)}
+  #stage #tabs button {font-size:clamp(10px,2.9vw,13px);padding:4px 0;gap:2px;border-radius:14px}
+  #editor .styles h2,#stage .palette h2,#editor .finishes h2 {display:none}
+  .options {gap:7px}
+  #editor .options span {height:clamp(45px,7.3vh,75px);border-radius:14px}
+  #editor .options button {font-size:clamp(10px,2.8vw,14px);gap:4px}
+  #stage .finishes button {height:44px;gap:5px}
+  #editor[data-tab=lip],#editor[data-tab=skin],#editor[data-tab=lash] {gap:calc(var(--gap)*1.5);padding-top:6px}
+  #editor[data-tab=skin] .palette h2,#editor[data-tab=lash] .palette h2 {display:flex}
+  #editor h2,.meter {font-size:14px}
+  #stage .colors button {max-width:clamp(33px,5.5vh,50px);padding:3px}
+  .colors {gap:3px}
+  #ombre i,.finishes i {width:16px;height:16px}
+  #stage :is(#ombre,#brush) {height:36px;font-size:12px;padding:0 9px;gap:5px}
+  small,output {font-size:12px}
+  .meter {gap:2px}
+  #message,#hint {font-size:12px;padding:8px 13px;bottom:94px}
+  #mission {top:57px;left:12px;max-height:calc(100% - 148px);padding:14px}
+  #goals:not(:empty) {margin-top:5px}
+  #stage #goals button {font-size:13px;min-height:28px}
+  #stage #reward {height:34px;font-size:13px}
+  #pad {width:min(70%,18vh)}
+  #editor:has(#pad) .meter {display:flex;gap:8px;font-size:12px;align-items:center}
+  #editor:has(#pad) output {display:none}
+  #editor:has(#pad) .options span {height:40px}
+  #editor:has(#pad) .options canvas {height:60%}
+  #editor:has(#pad) .colors button {max-width:38px}
+  #mission {width:calc(100% - 72px);max-width:380px;padding:10px 12px;border-radius:17px}
+  #mission h2 {font-size:14px}
+  #goals {display:flex;flex-wrap:wrap;gap:4px 9px}
+  #stage #goals button {font-size:12px;min-height:24px;gap:4px}
+  #goals i {width:16px;height:16px}
+  #stage #goals svg {width:12px;height:12px}
+  #mission:has(#reward:not([hidden])) #goals {display:none}
+  #stage #reward {margin:8px 0 3px;font-size:13px}
+}
+@media (max-width:540px) and (max-height:710px) {
+  #stage {grid-template-rows:minmax(0,1fr) calc(230px + env(safe-area-inset-bottom))}
+  #studio {--gap:8px;--gutter:10px;padding-block:7px env(safe-area-inset-bottom)}
+  #stage #tabs i {width:28px}
+  #stage #tabs button {font-size:10px}
+  #editor .options span {height:44px}
+  #stage .colors button {max-width:35px}
+  #stage .actions button {height:36px;width:36px}
+  #stage :is(#start,#stop) {height:40px;width:112px;font-size:15px}
+  #stage .upper button {height:30px;font-size:11px}
+  #stage #studio .history button {height:30px;width:30px}
+  .history {top:52px}
+  .upper {top:8px}
+  .actions {bottom:24px}
+  #stage #goals button {min-height:23px}
+  #mission {top:42px;max-height:calc(100% - 112px);padding:10px}
+  #mission #goals {gap:2px 6px}
+  #stage #goals button {font-size:11px}
+  #stage #reward {margin-top:5px}
+  #stage #pad {width:125px}
+  #stage #editor:has(#pad) .options span {height:33px}
+  #stage #editor:has(#pad) .colors button {max-width:31px}
+}
+@media (min-width:541px) and (max-height:365px) {
+  #studio {--gap:6px;--item-gap:3px;padding-block:5px}
+  #stage #studio .history button {width:27px;height:27px}
+  #stage #tabs button {padding:1px}
+  #editor .options span {height:40px}
+  #stage #editor .meter {display:flex;align-items:center}
+  #editor .meter output {display:none}
+  #stage #pad {width:113px}
+  #stage #editor:has(#pad) .options span {display:none}
+  #stage #editor:has(#pad) .options button {min-height:26px}
+  #stage #editor:has(#pad) .options button[aria-pressed=true] {background:var(--wash);border-radius:8px}
+}

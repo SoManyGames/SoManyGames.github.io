@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Глам-студия · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script defer src="../../games.js?v=22"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="glam" aria-label="Меню игр">
+    <button id="help" aria-label="Как играть" title="Как играть">?</button>
+  </nav>
+  <main id="stage" data-state="model">
+    <section id="mirror" aria-label="Зеркало">
+      <video id="feed" muted playsinline hidden></video>
+      <img src="model.webp" id="model" hidden alt="">
+      <canvas id="view" aria-label="Примерка образа"></canvas>
+      <div class="doodles" aria-hidden="true">
+        <svg viewBox="0 0 100 100" class="heart"><path d="M56 81C33 62 3 55 11 31C17 14 35 23 43 34C44 12 60 4 72 14C88 29 60 62 56 81Z"/><path d="M79 55l9-8m-7 18 13-1"/></svg>
+        <svg viewBox="0 0 100 100" class="shine"><path d="M38 5Q39 42 70 45Q39 47 38 86Q35 48 6 45Q36 42 38 5Z"/><path d="M77 62Q78 77 91 78Q78 80 77 95Q76 80 63 78Q76 77 77 62Z"/></svg>
+      </div>
+      <div class="upper">
+        <button id="quests" class="float" aria-expanded="false" aria-controls="mission">
+          <svg viewBox="0 0 24 24" class="prize"><path d="M6 5H2v1c0 4 2 6 6 6m10-7h4v1c0 4-2 6-6 6M12 15v4m-5 2h10"/><path d="M6 3h12v5c0 5-3 8-6 8S6 13 6 8V3Z"/></svg>
+          Задания <span id="score">0/5</span>
+        </button>
+        <button id="before" class="float" aria-label="До и после" title="До и после" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M12 2v20M8 5H5q-2 0-2 2v10q0 2 2 2h3M16 5h3q2 0 2 2v10q0 2-2 2h-3M8 9l-3 3 3 3m8-6 3 3-3 3"/></svg>
+          <span>До / после</span>
+        </button>
+      </div>
+      <section id="mission" hidden aria-label="Задание стилиста">
+        <h2 id="theme"></h2>
+        <div id="goals"></div>
+        <button class="hot" id="reward" hidden></button>
+      </section>
+      <div id="message" hidden role="status"></div>
+      <div id="hint" hidden>Выбери цвет и проведи по волосам</div>
+      <div class="actions">
+        <button class="float" id="random" title="Случайный образ" aria-label="Случайный образ">
+          <svg viewBox="0 0 24 24"><path d="m3 17 11-11 4 4L7 21zM11 9l4 4M6 3v5M3.5 5.5h5m10-4v4M16.5 3.5h4M19 15v6m-3-3h6"/></svg>
+        </button>
+        <button id="start" data-game-start class="hot" aria-label="Старт — примерить на себе через камеру" title="Примерить на себе через камеру">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="13.5" height="14" rx="3"/><path d="m15.5 10 6-4v12l-6-4"/></svg>
+          Старт
+        </button>
+        <button id="stop" class="float" hidden aria-label="Выключить камеру и вернуться к модели" title="Выключить камеру">
+          <svg viewBox="0 0 24 24"><path d="m2 2 20 20M6 5H4q-2 0-2 2v10q0 2 2 2h10q2 0 2-2M11 5h3q2 0 2 2v3l6-4v11"/></svg>
+          Стоп
+        </button>
+        <button id="snap" class="float" title="Сохранить фото" aria-label="Сохранить фото">
+          <svg viewBox="0 0 24 24"><path d="m6 6 2-3h8l2 3h2q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z"/><circle cx="12" cy="12.5" r="4"/></svg>
+        </button>
+      </div>
+    </section>
+    <section id="studio" aria-label="Настройки образа">
+      <div class="title">
+        <h1>Мой образ<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M15 5Q16 18 29 19Q16 20 15 34Q14 20 1 19Q14 18 15 5ZM29 0Q29 7 36 7Q29 8 29 15Q28 8 21 7Q28 7 29 0"/></svg></h1>
+        <div class="history">
+          <button id="undo" aria-label="Отменить действие" title="Отменить действие" disabled>
+            <svg viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 0 1 0 12h-2M9 5l-5 5 5 5" transform="translate(0 -1.5)"/></svg>
+          </button>
+          <button id="reset" aria-label="Снять парик и макияж" title="Снять парик и макияж">
+            <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="tabs" role="group" aria-label="Инструменты"></div>
+      <div id="editor"></div>
+    </section>
+    <dialog id="guide">
+      <h2>Как играть</h2>
+      <p>Меняй образ модели или нажми «Старт», чтобы примерить его через камеру. Держи лицо в центре и оставь место над головой.</p>
+      <p>Выбери причёску и цвет. Нажми «Пряди» и проведи по волосам. В разделе «Брови» рисуй карандашом по шаблону.</p>
+      <p>В «Заданиях» собери пять образов по подсказкам. Волшебная палочка создаёт случайный образ. Фотоаппарат сохраняет снимок.</p>
+      <label><input id="smooth" type="checkbox" checked> Сглаживать движения</label>
+      <form method="dialog"><button class="hot">Понятно</button></form>
+    </dialog>
+  </main>
+</body>
+</html>
