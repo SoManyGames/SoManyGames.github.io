@@ -94,6 +94,23 @@ export function makeAudio(button) {
         layer('sine', 72, 152, .93, .12, .23);
         layer('wind', 2200, 320, .78, .14, .085, .32);
         break;
+      case 'ink':
+        layer('wind', 1300, 3400, .28, .105, .055);
+        layer('sine', 860, 1170, .21, .033, .02);
+        break;
+      case 'fire':
+        layer('wind', 130, 3200, .26, .24, .085);
+        layer('wind', 2700, 120, .72, .4, .024,.09);
+        layer('triangle', 137, 40, .46, .14);
+        break;
+      case 'bolt':
+        for(const offset of [0,.031,.13,.19]){
+          layer('wind', 6700, 420, .145, .43, .002,offset);
+          layer('sawtooth', 410, 59, .07, .047, .002,offset);
+        }
+        layer('wind', 310, 87, .65, .31, .035,.15);
+        layer('sine', 109, 43, .4, .17, .01,.18);
+        break;
       case 'charge':
         layer('wind', 290, 2300, .72, .18, .5);
         layer('triangle', 98, 260, .72, .058, .5);

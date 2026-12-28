@@ -1,6 +1,7 @@
-import {makeScene} from './scene.js?v=2';
-import {Duel} from './duel.js?v=2';
-import {makeAudio} from './audio.js?v=2';
+import {Pen} from './pen.js?v=1';
+import {makeScene} from './scene.js?v=3';
+import {Duel} from './duel.js?v=3';
+import {makeAudio} from './audio.js?v=3';
 import {createHands} from './hands.js?v=2';
 import {profile,saveKey,stats} from './campaign.js?v=1';
 import {makeCamp,fork} from './camp.js?v=1';
@@ -12,6 +13,22 @@ const audio=makeAudio($('sound'));
 let camera=true,mode='lobby',generation=0,raf,previous,hero,tracker,pendingTracker,scene,duel;
 let lastHand,finishAt,plannedLesson,run,prize,pan,lines,cut,returnMode,helpPaused;
 const held=new Map();
+const spells={fire:'Огненный шар',bolt:'Молния',ward:'Щит · 3 секунды'};
+let feedbackUntil=0,feedback,offerBolt=false;
+const pen=new Pen((rune,center,small)=>{
+  feedbackUntil=duel.time+1.12;
+  feedback=rune?spells[rune]:small?'Нарисуй чуть крупнее':'Попробуй снова одним штрихом';
+  arena.dataset.rune=rune||'miss';
+  if(rune){
+    duel.inscribe(rune,center);
+    if(rune==='bolt')offerBolt=false;
+  }
+},()=>{
+  duel.putDown();
+  feedbackUntil=0;
+  delete arena.dataset.rune;
+  audio.play('ink');
+});
 try{
   hero=profile(JSON.parse(localStorage.getItem(saveKey)));
   camera=localStorage.getItem('rift-input')!=='manual';
@@ -33,9 +50,12 @@ function select(useCamera){
   $('camera').setAttribute('aria-pressed',String(camera));
   $('manual').setAttribute('aria-pressed',String(!camera));
   $('subtitle').textContent=hero.intro?'Рен  ·  Уровень '+stats(hero).level+'  ·  Вернуться в лагерь':
-    camera?'Колдуй одной рукой перед камерой':'Колдуй мышью, клавишами или касанием';
+    camera?'Сомкни пальцы и начерти руну':'Нарисуй руну мышью или пальцем';
+  $('drawTips').textContent=camera?
+    'Соедини большой и указательный пальцы. Нарисуй знак одним движением и разомкни пальцы.':
+    'Зажми левую кнопку мыши или коснись экрана. Нарисуй знак одним движением и отпусти.';
   const tips=camera?[
-    'Оставь руку в удобном месте. Сожми кулак и дождись полного заряда.',
+    'Сожми кулак и дождись полного заряда.',
     'Раскрой ладонь. Заклинание само найдёт цель.',
     'Подними большой палец, когда шар летит к тебе. Своевременный щит вернёт удар. Ранний щит отобьёт его в сторону.'
   ]:[
@@ -51,7 +71,7 @@ $('manual').onclick=()=>select(false);
 select(camera);
 function size(){
   const {width,height}=$('stage').getBoundingClientRect();
-  if(width&&height)scene?.size(width,height);
+  if(width&&height){pen.size(width,height);scene?.size(width,height)}
 }
 new ResizeObserver(size).observe($('stage'));
 function release(){
@@ -62,7 +82,7 @@ function release(){
     for(const track of video.srcObject.getTracks())track.stop();
     video.srcObject=null;
   }
-  held.clear();
+  held.clear();pen.reset();
 }
 function menu(next){
   release();audio.stop();camp.close();
@@ -146,6 +166,9 @@ async function start(){
     if(token!==generation)return;
   }catch(error){if(token===generation)fail(error,true);return}
   prize=null;finishAt=Infinity;
+  feedbackUntil=0;offerBolt=false;
+  delete arena.dataset.rune;
+  arena.classList.remove('protected','drawing');
   $('feedBox').hidden=!camera;
   $('block').hidden=camera;
   $('pose').textContent='Рука вне кадра';$('dot').hidden=true;
@@ -184,14 +207,14 @@ function notice(text,kind){
   $('notice').append(n);
 }
 function onEvent(type,point){
-  audio.play(type);
+  audio.play(type==='cast'&&point.rune?point.rune:type);
   scene.event(type,point,duel);
   if(type==='hit')notice('−'+point.damage,point.reflected?'reflected':'damage');
   if(type==='hurt')notice('−'+point.damage,'pain');
   if(type==='parry')notice('Отражение','success');
   if(type==='block')notice('Блок','success');
   if(type==='break')notice('Броня разбита','success');
-  if(type==='learned'){hero.learned=true;save()}
+  if(type==='learned'){hero.learned=true;offerBolt=true;save()}
   if(type==='lose'||type==='win'){
     finishAt=duel.time+1.16;
     if(type==='win'){
@@ -233,7 +256,7 @@ function pause(){
   if(!['playing','story'].includes(mode)||duel.ended)return;
   returnMode=mode;
   cancelAnimationFrame(raf);
-  audio.pause(true);held.clear();
+  audio.pause(true);held.clear();pen.reset();
   tracker?.reset();duel.resetHands();
   const effects=run.gifts.map(id=>gifts[id].name).join(' · ');
   const warning=run.bag?' При отступлении останется половина золота.':'';
@@ -263,16 +286,35 @@ document.addEventListener('keydown',e=>{
   }
 });
 document.addEventListener('keyup',e=>held.delete(e.code));
-window.addEventListener('blur',()=>held.clear());
+window.addEventListener('blur',()=>{
+  held.clear();pen.reset();
+  if(mode==='playing')duel.putDown();
+});
+function localPoint(e){
+  const r=arena.getBoundingClientRect();
+  return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
 arena.onpointerdown=e=>{
   if(camera||mode!=='playing')return;
   const target=e.target.closest('button');
   if(target&&target!==$('block'))return;
   if(![0,2].includes(e.button))return;
   e.preventDefault();arena.setPointerCapture(e.pointerId);
-  held.set(e.pointerId,e.button===2||target?'thumb':'fist');
+  const shield=e.button===2||!!target;
+  held.set(e.pointerId,shield?'thumb':'fist');
+  if(!shield)pen.down(localPoint(e),e.pointerId);
 };
-arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=e=>held.delete(e.pointerId);
+arena.onpointermove=e=>{
+  if(pen.touch?.id!==e.pointerId)return;
+  for(const sample of e.getCoalescedEvents?.()||[])pen.drag(localPoint(sample),e.pointerId);
+  pen.drag(localPoint(e),e.pointerId);
+};
+arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=e=>{
+  if(!held.delete(e.pointerId))return;
+  const cancel=e.type!=='pointerup';
+  if(cancel)duel.putDown();
+  pen.up(localPoint(e),e.pointerId,cancel);
+};
 arena.oncontextmenu=e=>e.preventDefault();
 
 function cue(icon,text,label=''){
@@ -298,27 +340,40 @@ function hud(){
   $('power').style.setProperty('--hp',100*duel.power+'%');
   arena.style.setProperty('--hurt',duel.hurt);
   if(camera){
-    const label=duel.time-lastHand>.42?'Рука вне кадра':({fist:'Кулак',open:'Ладонь',thumb:'Щит'})[duel.pose]||'Покажи жест';
+    const label=pen.current?'Рисую':duel.time-lastHand>.42?'Рука вне кадра':({fist:'Кулак',open:'Ладонь',thumb:'Щит'})[duel.pose]||'Покажи жест';
     if($('pose').textContent!==label)$('pose').textContent=label;
   }
+  arena.classList.toggle('drawing',!!pen.current);
+  arena.classList.toggle('protected',duel.wardLeft>0);
+  if(duel.time>=feedbackUntil&&arena.dataset.rune)delete arena.dataset.rune;
   const lesson=duel.lesson;
   $('skipLesson').hidden=!lesson||duel.ended;
   if(duel.ended)return cue();
   const touch=matchMedia('(pointer:coarse)').matches;
+  const triangle=camera?'Сомкни большой и указательный пальцы. Нарисуй треугольник':'Нарисуй треугольник одним штрихом';
+  const circle=camera?'Нарисуй круг или подними большой палец':'Нарисуй круг или удерживай «Щит»';
   const hold=camera?'Сожми кулак и удерживай':touch?'Удерживай палец на поле':'Зажми пробел или кнопку мыши';
   const open=camera?'Раскрой ладонь':'Отпусти для выстрела';
-  const defend=camera?'Подними большой палец':touch?'Удерживай «Щит»':'Удерживай Shift или «Щит»';
-  if(lesson==='charge')return cue('fist',hold,'1 / 3  ·  Заряд');
-  if(lesson==='release')return cue('palm',open,'2 / 3  ·  Выстрел');
-  if(lesson==='guard')return cue('thumb',duel.shield?'Держи щит до удара':defend,'3 / 3  ·  Отражение');
+  if(pen.current){
+    const target=lesson==='charge'?'Треугольник':lesson==='guard'?'Круг':offerBolt?'Зигзаг':'Рисование';
+    return cue('star',camera?'Разомкни пальцы для заклинания':'Отпусти для заклинания',target);
+  }
+  if(duel.time<feedbackUntil)return cue(spells[arena.dataset.rune]?arena.dataset.rune:'star',feedback);
+  if(lesson==='charge')return duel.held>.06?cue('fist',hold,'Заряд посоха'):cue('fire',triangle,'1 / 3  ·  Огонь');
+  if(lesson==='release')return cue('palm',open,'Выстрел посоха');
+  if(lesson==='guard')return cue('ward',duel.wardLeft>0?'Щит отражает удар':duel.shield?'Держи щит до удара':circle,'2 / 3  ·  Защита');
   if(lesson==='return')return cue('shield','Шар летит обратно!');
   if(camera&&duel.time-lastHand>.68)return cue('palm','Покажи руку в кадре');
   if(duel.progress>.01){
     const ready=duel.incoming.duration*(1-duel.progress)<duel.parryWindow;
-    if(duel.shield)return cue('shield','Держи щит');
-    if(ready)return cue('thumb',defend);
+    if(duel.shield)return cue('shield',duel.wardLeft>0?'Щит активен':'Держи щит');
+    if(ready)return cue('ward',circle);
   }
-  if(!duel.casts)return cue(duel.power>.8?'palm':'fist',duel.power>.8?open:hold);
+  if(offerBolt&&duel.casts<=1)return cue('bolt','Нарисуй зигзаг из трёх линий','3 / 3  ·  Молния');
+  if(!duel.casts){
+    if(duel.held>.06)return cue(duel.power>.8?'palm':'fist',duel.power>.8?open:hold);
+    return cue('fire',camera?'Сомкни пальцы и нарисуй руну':touch?'Нарисуй руну пальцем':'Нарисуй руну или зажми пробел');
+  }
   return cue();
 }
 function loop(now){
@@ -332,22 +387,31 @@ function loop(now){
     scene.render(duel,dt,1-p*p*(3-2*p));
     if(p===1)play();
   }else if(mode==='playing'){
+    pen.tick(dt);
     let hands;
     if(!duel.ended){
       if(camera){
         try{hands=tracker.scan(now,video.videoWidth,video.videoHeight)}
         catch(error){fail(error);return}
         if(hands?.length)lastHand=duel.time;
+        pen.scan(hands,now,video.videoWidth,video.videoHeight,filter.checked);
         if(hands){
           const dot=$('dot');
           dot.hidden=!hands.length;
-          if(hands.length){dot.style.left=hands[0].x*100+'%';dot.style.top=hands[0].y*100+'%'}
+          const writer=hands.find(h=>h.id===pen.current?.id);
+          const hand=writer??hands[0];
+          if(hand){
+            const x=writer?(hand.points[4].x+hand.points[8].x)/2:hand.x;
+            const y=writer?(hand.points[4].y+hand.points[8].y)/2:hand.y;
+            dot.style.left=x*100+'%';dot.style.top=y*100+'%';
+          }
         }
         if(duel.casts&&duel.time-lastHand>2.5){pause();return}
       }else hands=held.size?[...held.values()].map(pose=>({pose})):[{pose:'open'}];
     }
-    duel.update(dt,hands);
-    scene.render(duel,dt);hud();
+    const busy=pen.suppress(now);
+    duel.update(dt,busy?[]:hands,!!pen.current);
+    scene.render(duel,dt,0,pen);hud();
     if(duel.time>=finishAt){finish();return}
   }else return;
   raf=requestAnimationFrame(loop);

@@ -15,6 +15,8 @@ export class Duel {
     this.time=this.elapsed=this.casts=this.saves=this.blocks=this.attack=0;
     this.cast=this.hit=this.hurt=this.dead=this.recoil=this.flash=0;
     this.next=.8;
+    this.wardLeft=0;
+    this.drawingTime=0;
     this.resetHands();
   }
   get ended(){return !this.hp||!this.life}
@@ -26,11 +28,34 @@ export class Duel {
     this.pose='other';
     this.held=this.guard=0;
     this.lastFist=this.seen=this.lastThumb=-1;
-    this.shield=false;
+    this.shield=this.wardLeft>0;
+    this.guard=this.shield?1:0;
   }
   skipLesson(){
     this.lesson='';
     if(this.incoming)this.incoming.training=false;
+  }
+  putDown(){
+    this.pose='other';
+    this.lastFist=this.seen=this.lastThumb=-1;
+    this.held=0;
+    if(this.lesson==='release')this.lesson='charge';
+  }
+  inscribe(rune,center){
+    if(this.ended||!['fire','bolt','ward'].includes(rune))return;
+    this.putDown();
+    if(rune==='ward'){
+      this.wardLeft=3;
+      this.raisedAt=this.time;
+      this.shield=true;
+      this.emit('shield',{rune,center});
+    }else{
+      this.shoot(1,false,rune,center);
+      if(this.lesson==='charge'){
+        this.lesson='guard';
+        this.next=.32;
+      }
+    }
   }
   read(hands,dt){
     if(hands!==undefined) {
@@ -42,9 +67,9 @@ export class Duel {
     if(this.pose==='thumb')this.lastThumb=this.time;
     const raised=this.time-this.lastThumb<.13;
     if(raised&&!this.shield){this.raisedAt=this.time;this.emit('shield')}
-    this.shield=raised;
-    this.guard=Math.max(0,Math.min(1,this.guard+dt*(raised?10:-7)));
-    if(this.lesson==='guard'||this.lesson==='return'||this.shield){
+    this.shield=raised||this.wardLeft>0;
+    this.guard=Math.max(0,Math.min(1,this.guard+dt*(this.shield?10:-7)));
+    if(this.lesson==='guard'||this.lesson==='return'||raised){
       this.held=0;
       return;
     }
@@ -63,8 +88,9 @@ export class Duel {
       if(this.lesson==='release')this.lesson='charge';
     }
   }
-  shoot(power,reflected){
-    const s={progress:0,power,reflected,duration:reflected?.47:this.hero.spell.id===14?.24:.42};
+  shoot(power,reflected,rune,center){
+    const duration=reflected?.47:rune==='bolt'?.19:rune==='fire'?.49:this.hero.spell.id===14?.24:.42;
+    const s={progress:0,power,reflected,rune,center,duration};
     this.shots.push(s);
     if(reflected){this.saves++;this.flash=1}
     else {this.casts++;this.recoil=1}
@@ -76,6 +102,8 @@ export class Duel {
     if(s.reflected){
       amount=damage*1.65*(this.hero.reflect??1)*(ring===9?1.5:1);
       if(ring===7)this.hp=Math.min(this.hero.hp,this.hp+6);
+    }else if(s.rune){
+      amount=damage*(s.rune==='fire'?1.85:1.15);
     }else{
       amount=damage*(.14+.86*s.power**1.45)*(spell.id===14?1.2:1);
       if(spell.id===15)amount*=1+s.power;
@@ -83,13 +111,13 @@ export class Duel {
     if(this.armor){
       this.armor=s.reflected?0:Math.max(0,this.armor-s.power);
       if(this.armor<.01){this.armor=0;this.emit('break')}
-      else if(spell.id!==14||s.reflected)amount*=.23;
+      else if(s.rune?s.rune!=='bolt':spell.id!==14)amount*=.23;
     }
     amount=Math.max(1,Math.round(amount));
     this.life=Math.max(0,this.life-amount);
     if(this.hero.drain)this.hp=Math.min(this.hero.hp,this.hp+this.hero.drain);
     this.hit=1;
-    this.emit('hit',{damage:amount,reflected:s.reflected});
+    this.emit('hit',{damage:amount,reflected:s.reflected,rune:s.rune});
     if(this.life>0 && this.life<=this.enemy.hp*.5 && !this.rage && this.enemy.index>0){
       this.rage=true;
       if(this.enemy.index>=3){this.armor=3;this.emit('armor')}
@@ -120,7 +148,7 @@ export class Duel {
     }
     if(this.shield){
       const timing=b.duration*(1-b.progress)+this.time-this.raisedAt;
-      if(b.training||timing<this.parryWindow){
+      if(b.training||this.wardLeft>0||timing<this.parryWindow){
         this.shoot(1,true);
         if(b.training)this.lesson='return';
       }else{
@@ -135,7 +163,7 @@ export class Duel {
     this.attack++;
     this.next=this.elapsed+this.enemy.wait*(this.rage?.64:1);
   }
-  update(dt,hands){
+  update(dt,hands,drawing=false){
     this.time+=dt;
     for(const [key,duration] of [['hit',.35],['cast',.4],['hurt',.49],['recoil',.36],['flash',.48]]){
       this[key]=Math.max(0,this[key]-dt/duration);
@@ -144,9 +172,14 @@ export class Duel {
       if(!this.life)this.dead=Math.min(1,this.dead+dt);
       return;
     }
-    this.read(hands,dt);
+    this.wardLeft=Math.max(0,this.wardLeft-dt);
+    this.drawingTime=drawing?this.drawingTime+dt:0;
+    if(drawing)this.putDown();
+    this.read(drawing?[]:hands,dt);
     if(!this.casts)return;
-    this.elapsed+=dt;
+    // Give the hand time to trace a sign. A stationary pinch cannot freeze an attack.
+    const enemyStep=drawing&&this.drawingTime<2.2?dt*.35:dt;
+    this.elapsed+=enemyStep;
     for(const shot of this.shots){
       shot.progress+=dt/shot.duration;
       if(shot.progress>=1&&this.life){
@@ -155,7 +188,7 @@ export class Duel {
       }
     }
     this.shots=this.shots.filter(s=>s.progress<1);
-    if(this.life)this.defend(dt);
+    if(this.life)this.defend(enemyStep);
     if(this.ended){
       this.incoming=null;this.shots.length=0;this.resetHands();
       this.emit(this.life?'lose':'win');

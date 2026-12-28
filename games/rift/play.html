@@ -6,13 +6,13 @@
   <title>Страж разлома · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=2">
+  <link rel="stylesheet" href="game.css?v=3">
   <link rel="preload" as="image" href="woods.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="bark.webp" crossorigin="anonymous">
   <link rel="preload" as="image" href="forest-floor.webp" crossorigin="anonymous">
   <script defer src="../../games.js?v=26"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=2"></script>
+  <script type="module" src="game.js?v=3"></script>
 </head>
 <body>
   <nav class="game-nav" data-game-nav="rift" aria-label="Меню игр">
@@ -23,6 +23,9 @@
   </nav>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
+      <g id="fire"><path d="M12 2 23 21H1L12 2Z"/></g>
+      <g id="bolt"><path d="M17 1 5 13l14-3L7 23"/></g>
+      <g id="ward"><circle cx="12" cy="12" r="9.7"/></g>
       <g id="eye"><path d="M2 5l4 14 6 3 6-3 4-14-6 4-4-4-4 4zM6 12l4 2m4 0 4-2M12 16v3"/></g>
       <g id="star"><path d="M12 1l3 8 7 3-7 3-3 8-3-8-7-3 7-3z"/><path d="M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
       <g id="cameraIcon"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></g>
@@ -39,9 +42,9 @@
         <h1>Страж<span>разлома</span></h1>
         <p id="subtitle"></p>
         <button id="guide" title="Как играть" aria-haspopup="dialog">
-          <span><svg viewBox="0 0 24 24"><use href="#fist"/></svg>Заряд</span>
-          <span><svg viewBox="0 0 24 24"><use href="#palm"/></svg>Выстрел</span>
-          <span><svg viewBox="0 0 24 24"><use href="#thumb"/></svg>Щит</span>
+          <span class="fire"><svg viewBox="0 0 24 24"><use href="#fire"/></svg>Огонь</span>
+          <span class="bolt"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg>Молния</span>
+          <span class="ward"><svg viewBox="0 0 24 24"><use href="#ward"/></svg>Щит</span>
         </button>
         <div class="modes" role="group" aria-label="Управление">
           <button id="camera" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#cameraIcon"/></svg>Камера</button>
@@ -61,6 +64,11 @@
       <div id="combat" hidden>
         <div class="life" id="enemy"><b></b><i></i><span></span></div>
         <div id="location"></div>
+        <div id="runes" aria-label="Руны">
+          <span class="fire"><svg viewBox="0 0 24 24"><use href="#fire"/></svg>Огонь</span>
+          <span class="bolt"><svg viewBox="0 0 24 24"><use href="#bolt"/></svg>Молния</span>
+          <span class="ward"><svg viewBox="0 0 24 24"><use href="#ward"/></svg>Щит</span>
+        </div>
         <button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
         <div id="feedBox"><video id="feed" autoplay playsinline muted disablepictureinpicture></video><i id="dot" hidden></i><small id="pose"></small></div>
         <div class="life" id="player"><b></b><span></span><i></i><i id="power"></i></div>
@@ -95,13 +103,20 @@
     <dialog aria-labelledby="tips">
       <div class="sheet">
         <h2 id="tips">Как играть</h2>
+        <p id="drawTips"></p>
+        <ol>
+          <li><svg class="fire" viewBox="0 0 24 24"><use href="#fire"/></svg>Треугольник выпускает огненный шар.</li>
+          <li><svg class="bolt" viewBox="0 0 24 24"><use href="#bolt"/></svg>Зигзаг из трёх линий бьёт молнией сквозь броню.</li>
+          <li><svg class="ward" viewBox="0 0 24 24"><use href="#ward"/></svg>Круг отражает атаки в течение 3 секунд.</li>
+        </ol>
+        <small>Быстрые жесты и посох</small>
         <ol>
           <li><svg viewBox="0 0 24 24"><use href="#fist"/></svg><span></span></li>
           <li><svg viewBox="0 0 24 24"><use href="#palm"/></svg><span></span></li>
           <li><svg viewBox="0 0 24 24"><use href="#thumb"/></svg><span></span></li>
         </ol>
         <p>Пройди пять залов и одолей Вейра. Между боями выбери дар или вернись за снаряжением. Опыт и находки сохраняются даже при гибели.</p>
-        <label><input id="smooth" type="checkbox" checked> Сглаживание метки руки</label>
+        <label><input id="smooth" type="checkbox" checked> Сглаживание движения кисти</label>
         <button class="primary" id="ok">Понятно</button>
       </div>
     </dialog>

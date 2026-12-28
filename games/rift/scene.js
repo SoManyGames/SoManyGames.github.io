@@ -6,11 +6,14 @@ import {makeStaff} from './staff.js?v=1';
 import {makeWarden} from './warden.js?v=2';
 import {makeBeast} from './beasts.js?v=1';
 import {makeBarrier,makeSparks,makeOrb,radial} from './effects.js?v=2';
-import {nearShield,RADIUS,flightZ,EYE_Z,WARD_Z,contact as eyeContact} from './duel.js?v=2';
+import {nearShield,RADIUS,flightZ,EYE_Z,WARD_Z,contact as eyeContact} from './duel.js?v=3';
+import {makeLightning} from './lightning.js?v=1';
+import {makeInk} from './ink.js?v=1';
 import {makeGrade} from './grade.js?v=1';
 
 const {sin,cos,min,max,PI}=Math;
 const cold=0x5feaff,fire=0xff270a;
+const colors={bolt:0xb385ff,fire:0xff600d};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const eye=vec(0,1.52,EYE_Z),ward=vec(0,1.49,WARD_Z);
 const up=vec(0,1,0);
@@ -49,6 +52,7 @@ export function makeScene(canvas){
   const grade=makeGrade(renderer);
   const camera=new T.PerspectiveCamera(49,1,.002,55);
   const world=new T.Group();
+  const ink=makeInk(world),lightning=makeLightning(world);
   const staff=makeStaff(),guard=makeBarrier(camera),armor=makeBarrier(world,true);
   const sparks=makeSparks(world),ball=projectile(world),spells=[],charged=makeOrb(world);
   const hot=new T.PointLight(fire,0,6),blue=new T.PointLight(cold,0,6);
@@ -106,17 +110,24 @@ export function makeScene(canvas){
     armor.wall.position.set(0,hpTarget,1.23);
     armor.wall.scale.set(1.38,1.53,.39);
     sparks.reset();ricochet=null;
+    ink.reset();lightning.reset();
     hitLight.intensity=0;
     strike.set(0,hpTarget,1.04);
     return location.ready;
   }
+  // A point on the drawing plane, in front of the camera and behind the shield.
+  function fromScreen(uv){
+    const y=1.28*Math.tan(camera.fov*PI/360);
+    return camera.localToWorld(vec((uv.x*2-1)*y*camera.aspect,(1-uv.y*2)*y,-1.28));
+  }
   function event(type,shot,d){
-    const color=d.hero.spell.color;
+    const color=colors[shot?.rune]??d.hero.spell.color;
     if(type==='shield')sparks.burst(ward,cold,950,'ward');
     if(type==='incoming')sparks.burst(hand,fire,230);
     if(type==='cast'){
-      shot.from=tip.clone();
-      sparks.burst(tip,color,95,'block');
+      shot.from=shot.center?fromScreen(shot.center):tip.clone();
+      if(shot.rune==='bolt')lightning.strike(shot.from,strike);
+      sparks.burst(shot.from,color,shot.rune?380:95,'block');
     }
     if(type==='parry'||type==='block'){
       const b=d.incoming;
@@ -134,7 +145,7 @@ export function makeScene(canvas){
       hitLight.position.copy(strike);hitLight.color.setHex(hit);hitLight.intensity=5;
     }
   }
-  function render(d,dt,intro=0){
+  function render(d,dt,intro=0,pen){
     t+=dt;
     // Keep gestures responsive when fragment shaders compete with hand tracking.
     if(frames++>16&&dt>.046)slowTime+=dt;
@@ -180,11 +191,21 @@ export function makeScene(canvas){
       charged.show(tip,.052*power*s,color,t);
       sparks.trail(tip,color,-.24,dt*365*power,.39);
     }
+    lightning.tick(dt);
+    ink.render(dt,pen,renderer.getPixelRatio());
+    if(pen?.current){
+      const p=fromScreen({x:pen.tip.x/width,y:pen.tip.y/height});
+      blue.position.copy(p);blue.color.setHex(0xffad43);blue.intensity=2.2;
+    }
     for(const obj of spells)obj.hide();
     d.shots.forEach((shot,i)=>{
-      const obj=spells[i]??=projectile(world);
       const f=shot.progress,a=shot.from;
-      const tint=shot.reflected?0xff5115:color;
+      const tint=shot.reflected?0xff5115:colors[shot.rune]??color;
+      if(shot.rune==='bolt'){
+        blue.position.lerpVectors(a,strike,f);blue.color.setHex(tint);blue.intensity=14;
+        return;
+      }
+      const obj=spells[i]??=projectile(world);
       const point=u=>{
         const p=vec().lerpVectors(a,strike,u);
         p.y+=sin(PI*u)*.27;
@@ -192,7 +213,8 @@ export function makeScene(canvas){
         return p;
       };
       const p=point(f);
-      obj.show(p,shot.reflected?RADIUS:.062+shot.power*.064,tint,t,point(max(0,f-.32)),hero.spell.id===13);
+      const r=shot.reflected?RADIUS:shot.rune==='fire'?.195:.062+shot.power*.064;
+      obj.show(p,r,tint,t,point(max(0,f-.32)),!shot.rune&&hero.spell.id===13);
       sparks.trail(p,tint,1.45,dt*1280,.92);
       blue.position.copy(p);blue.color.setHex(tint);blue.intensity=3+shot.power*3;
     });
