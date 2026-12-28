@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Страж разлома · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=1">
+  <script defer src="../../games.js?v=24"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+  <nav class="game-nav" data-game-nav="rift" aria-label="Меню игр">
+    <button id="sound" title="Звук" aria-label="Звук"></button>
+    <button id="help" title="Как играть" aria-label="Как играть" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01"/></svg>
+    </button>
+  </nav>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <g id="eye"><path d="M2 5l4 14 6 3 6-3 4-14-6 4-4-4-4 4zM6 12l4 2m4 0 4-2M12 16v3"/></g>
+      <g id="star"><path d="M12 1l3 8 7 3-7 3-3 8-3-8-7-3 7-3z"/><path d="M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
+      <g id="cameraIcon"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4z"/></g>
+      <g id="cursor"><path d="M4 3l17 9-7.5 1.5L11 21zM14 14l6 6"/></g>
+      <g id="fist"><path d="M6 21v-2l-3.5-5v-4h3V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v6l-3 6v2H6ZM9.5 6v4m4-5v5m4-3v4m-12-1h5a2 2 0 0 1 0 4H8l1 2"/></g>
+      <g id="palm"><path d="M7 21l-5-8q0-3 2-2l3 3-2-9q1-3 3-1l2 6-1-8q2-2 3 0l1 8 1-8q2-2 3 1l-1 8 3-6q2-1 2 1l-1 10-2 5Z"/></g>
+      <g id="shield"><path d="M12 2q-4 3-9 3 0 13 9 17 9-4 9-17-5 0-9-3Z"/><path d="m8 12 4-5 4 5-4 5z"/></g>
+    </defs>
+  </svg>
+  <main id="stage">
+    <section id="lobby">
+      <div class="intro">
+        <div class="crest" aria-hidden="true">
+          <svg viewBox="0 0 152 44">
+            <path d="M1 22h48l12-6 15-15 15 15 12 6h48M31 26h20l10 3 15 13 15-13 10-3h20"/>
+            <path d="M50 8l16 9 10-8 10 8 16-9-17 20-9 6-9-6zM64 20l9 4m15-4-9 4m-3-6v10" stroke-width="2"/>
+          </svg>
+        </div>
+        <h1>Страж<span>разлома</span></h1>
+        <p id="subtitle">Магическая дуэль в твоей комнате</p>
+        <button id="guide" title="Как играть" aria-haspopup="dialog">
+          <span><svg viewBox="0 0 24 24"><use href="#fist"/></svg><b>Заряди</b></span>
+          <span><svg viewBox="0 0 24 24"><use href="#palm"/></svg><b>Выпусти</b></span>
+          <span><svg viewBox="0 0 24 24"><use href="#shield"/></svg><b>Отрази</b></span>
+        </button>
+        <div class="modes" role="group" aria-label="Управление">
+          <button id="camera" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#cameraIcon"/></svg>Камера</button>
+          <button id="manual" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#cursor"/></svg>Без камеры</button>
+        </div>
+        <button class="primary" data-game-start id="start"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9Z" fill="currentColor"/></svg>Старт</button>
+      </div>
+    </section>
+    <div id="arena" hidden>
+      <video id="feed" autoplay playsinline muted disablepictureinpicture hidden></video>
+      <div class="shade"></div>
+      <canvas id="world" aria-label="Дуэль со Стражем"></canvas>
+      <canvas id="fx"></canvas>
+      <div id="hud">
+        <div class="life" id="player">
+          <svg viewBox="0 0 24 24"><use href="#star"/></svg>
+          <div><b>Ты</b><span></span><i></i></div>
+        </div>
+        <button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+        <div class="life" id="enemy">
+          <svg viewBox="0 0 24 24"><use href="#eye"/></svg>
+          <div><b>Страж</b><span></span><i></i></div>
+        </div>
+      </div>
+      <div id="cue"><svg viewBox="0 0 24 24"><use href="#fist"/></svg><span></span></div>
+    </div>
+    <section id="panel" class="veil" hidden>
+      <div class="sheet">
+        <svg class="sigil" viewBox="0 0 24 24"><use href="#star"/></svg>
+        <h2 id="heading" aria-live="polite"></h2>
+        <p id="message"></p>
+        <dl id="results" hidden>
+          <div><dt>Время</dt><dd id="time"></dd></div>
+          <div><dt>Заклинания</dt><dd id="casts"></dd></div>
+          <div><dt>Отражения</dt><dd id="saves"></dd></div>
+        </dl>
+        <button id="again" class="primary"></button>
+        <button id="back" class="link">К выбору режима</button>
+      </div>
+    </section>
+    <dialog aria-labelledby="tips">
+      <div class="sheet">
+        <h2 id="tips">Как играть</h2>
+        <ol>
+          <li><svg viewBox="0 0 24 24"><use href="#fist"/></svg><span></span></li>
+          <li><svg viewBox="0 0 24 24"><use href="#palm"/></svg><span></span></li>
+          <li><svg viewBox="0 0 24 24"><use href="#shield"/></svg><span></span></li>
+        </ol>
+        <label><input id="smooth" type="checkbox" checked> Сглаживание движений</label>
+        <button class="primary" id="ok">Понятно</button>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>
