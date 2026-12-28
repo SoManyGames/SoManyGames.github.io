@@ -107,7 +107,14 @@ export function makeAudio(button) {
         layer('wind', 180, 1250, .66, .32, .19);
         layer('triangle', 135, 57, .51, .1, .038);
         break;
+      case 'shield':
+        layer('wind', 120, 3100, .34, .18, .07);
+        layer('sine', 264, 396, .43, .06);
+        break;
+      case 'block':
       case 'parry':
+        layer('sine', 132, 45, .35, .22);
+        shards(10);
         layer('wind', 730, 3900, .38, .19, .035);
         layer('sine', 660, 694, .75, .088);
         layer('sine', 1520, 1490, .6, .042);

@@ -1,270 +1,230 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
-import {makeWarden} from './warden.js?v=1';
+import {makeForest} from './forest.js?v=1';
+import {makeAbbey} from './abbey.js?v=1';
+import {makeCrypt} from './crypt.js?v=1';
+import {makeStaff} from './staff.js?v=1';
+import {makeWarden} from './warden.js?v=2';
+import {makeBeast} from './beasts.js?v=1';
+import {makeBarrier,makeSparks,makeOrb,radial} from './effects.js?v=2';
+import {nearShield,RADIUS,flightZ,EYE_Z,WARD_Z,contact as eyeContact} from './duel.js?v=2';
+import {makeGrade} from './grade.js?v=1';
 
-const {sin,cos,PI} = Math, tau = 2*PI;
-const cyan = 0x4cefff, fire = 0xff7629;
-function mesh(parent, geometry, material) {
-  const part = new T.Mesh(geometry,material);
-  parent.add(part);
-  return part;
-}
-function basic(color,opacity=1) {
-  return new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,side:T.DoubleSide});
-}
-function disk(parent, radius, stops) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
-  const c = canvas.getContext('2d');
-  const g = c.createRadialGradient(128,128,0,128,128,128);
-  for (const [at,color] of stops) g.addColorStop(at,color);
-  c.fillStyle = g;
-  c.fillRect(0,0,256,256);
-  const texture = new T.CanvasTexture(canvas);
-  texture.colorSpace = T.SRGBColorSpace;
-  const mat = basic(0xffffff,.99);
-  mat.map = texture;
-  return mesh(parent,new T.PlaneGeometry(radius*2,radius*2),mat);
-}
+const {sin,cos,min,max,PI}=Math;
+const cold=0x5feaff,fire=0xff270a;
+const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const eye=vec(0,1.52,EYE_Z),ward=vec(0,1.49,WARD_Z);
+const up=vec(0,1,0);
 
-function portal(scene) {
-  const gate = new T.Group();
-  scene.add(gate);
-  gate.position.set(0,1.08,-.62);
-  const stone = new T.MeshPhongMaterial({color:0x34304a,flatShading:true,shininess:22});
-  const gold = new T.MeshPhongMaterial({color:0xf9bd57,emissive:0x6e370c});
-  const crystal = basic(0x88fcff);
-  const mist = disk(gate,1.48,[[0,'#000f2199'],[.56,'#03193587'],[.66,'#0795b7ba'],[.69,'#8effffea'],[.77,'#00abc55e'],[1,'#0cacbf00']]);
-  mist.position.z = -.1;
-  const ring = new T.Group();
-  gate.add(ring);
-  mesh(ring,new T.TorusGeometry(1.015,.009,5,96),crystal);
-  mesh(ring,new T.TorusGeometry(.975,.004,4,96),crystal);
-  const pieces = [];
-  // Broken basalt arch. Every piece floats independently around a common axis.
-  for (let i=0;i<14;i++) {
-    const a = i*tau/14, arc = (.11+.08*(.5+.5*sin(i*7.7)));
-    const block = new T.Group();
-    ring.add(block);
-    const shape = new T.Shape();
-    shape.absarc(0,0,1.175,-arc,arc,false);
-    shape.absarc(0,0,1.048,arc-.025,-arc+.015,true);
-    shape.closePath();
-    const rock = mesh(block,new T.ExtrudeGeometry(shape,{depth:.115,bevelSegments:1,bevelThickness:.018,bevelSize:.014,curveSegments:26}),stone);
-    rock.position.z = -.06;
-    const seam = mesh(block,new T.TorusGeometry(1.097,.009,5,10,2*arc-.03),gold);
-    seam.rotation.z = -arc+.015;
-    seam.position.z = .077;
-    const rune = mesh(block,new T.OctahedronGeometry(.057),i%2 ? gold : crystal);
-    rune.position.set(1.117,0,.087);
-    rune.scale.set(1.3,.7,.5);
-    block.rotation.z = a;
-    pieces.push(block);
+function projectile(parent){
+  const orb=makeOrb(parent);
+  const trail=new T.Group();
+  parent.add(trail);
+  const shell=new T.ConeGeometry(1,1,18,1,true).translate(0,.5,0);
+  const axis=vec();
+  for(let i=0;i<4;i++){
+    const layer=new T.Mesh(shell,new T.MeshBasicMaterial({transparent:true,
+      depthWrite:false,blending:T.AdditiveBlending,opacity:[.88,.48,.21,.08][i]}));
+    const r=[.16,.41,.8,1.38][i];
+    layer.scale.set(r,1-i*.11,r);
+    trail.add(layer);
   }
-  const flakes = new T.InstancedMesh(new T.IcosahedronGeometry(1), stone, 48);
-  const dummy = new T.Object3D();
-  gate.add(flakes);
-  return (t,scale,rage)=>{
-    gate.scale.setScalar(Math.max(scale,.0001));
-    crystal.color.setHex(rage ? 0xffbc53 : 0x94ffff);
-    mist.material.color.setHex(rage ? 0xffa4ac : 0xffffff);
-    ring.rotation.z = .065*t;
-    pieces.forEach((b,i)=>{
-      const s = .038*sin(1.45*t+i*1.6)+.031;
-      b.position.set(s*cos(b.rotation.z),s*sin(b.rotation.z),.14*cos(t+i));
-      b.rotation.y = .075*sin(t+i);
-    });
-    for (let i=0;i<flakes.count;i++){
-      const a=i*2.39-t*.095, r=1.28+.137*sin(42*i+t);
-      dummy.position.set(r*cos(a),r*sin(a),.2*cos(i*24+t));
-      dummy.rotation.set(t+i,a,t*.4);
-      dummy.scale.setScalar(.012+.031*(.5+.5*cos(i*21.79)));
-      dummy.updateMatrix();
-      flakes.setMatrixAt(i,dummy.matrix);
+  return {
+    hide(){orb.root.visible=trail.visible=false},
+    show(p,r,tint,t,tail,lance){
+      orb.show(p,r,tint,t,lance);
+      if(!tail)return;
+      axis.subVectors(tail,p);
+      const length=axis.length();
+      if(length<.002)return;
+      trail.visible=true;trail.position.copy(p);
+      trail.quaternion.setFromUnitVectors(up,axis.normalize());
+      trail.scale.set(r,length,r);
+      trail.children.forEach((v,i)=>v.material.color.setHex(i?tint:0xfff0ce));
     }
-    flakes.instanceMatrix.needsUpdate = true;
   };
 }
 
-function barrier(scene,color) {
-  const group = new T.Group();
-  scene.add(group);
-  const geo = new T.IcosahedronGeometry(1,1);
-  const shell = mesh(group,geo,new T.MeshPhongMaterial({color,flatShading:true,transparent:true,opacity:.22,
-    emissive:color,emissiveIntensity:.23,shininess:17,depthWrite:false}));
-  group.add(new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color,opacity:.53,transparent:true,depthWrite:false})));
-  mesh(group,new T.TorusGeometry(.99,.012,6,64),basic(color,.85));
-  return {group,shell};
-}
-
-// Reveal the mirrored video through a soft, landmark-based hand silhouette.
-// Only the opponent and portal are cut out. Wards and spells stay in front.
-function makeOcclusion(scene) {
-  const mask=document.createElement('canvas'), c=mask.getContext('2d');
-  const texture=new T.CanvasTexture(mask);
-  texture.generateMipmaps=false;
-  texture.minFilter=T.LinearFilter;
-  const erase=mesh(scene,new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{silhouette:{value:texture}},
-    vertexShader:'varying vec2 v; void main(){v=uv; gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:'varying vec2 v; uniform sampler2D silhouette; void main(){gl_FragColor=texture2D(silhouette,v);}',
-    depthWrite:false,depthTest:false,transparent:true,blending:T.CustomBlending,
-    blendSrc:T.ZeroFactor,blendDst:T.OneMinusSrcAlphaFactor
-  }));
-  erase.frustumCulled=false;
-  erase.renderOrder=10;
-  let lastFrame;
-  return (hands,w,h)=>{
-    const active=[...hands.values()].filter(p=>p.points);
-    erase.visible=!!active.length;
-    if (!active.length || active[0].points===lastFrame) return;
-    lastFrame=active[0].points;
-    const scale=420/Math.max(w,h);
-    const width=Math.round(w*scale),height=Math.round(h*scale);
-    if(mask.width!==width||mask.height!==height){mask.width=width;mask.height=height}
-    c.clearRect(0,0,width,height);
-    c.lineJoin=c.lineCap='round';
-    c.fillStyle=c.strokeStyle='#fff';
-    for (const {points,size} of active) {
-      const p=points.map(a=>[a.x*width,a.y*height]);
-      const span=Math.max(size*scale,.78*Math.hypot(p[9][0]-p[0][0],p[9][1]-p[0][1]));
-      const stroke=(coords,r,fill=false)=>{
-        c.lineWidth=r*span;
-        c.beginPath();c.moveTo(...coords[0]);
-        for(let i=1;i<coords.length;i++)c.lineTo(...coords[i]);
-        if(fill){c.closePath();c.fill()}
-        c.stroke();
-      };
-      c.filter='blur('+Math.max(1,span*.048)+'px)';
-      stroke([p[0],p[1],p[5],p[9],p[13],p[17]],.4,true);
-      for (let i=1;i<=17;i+=4) stroke(p.slice(i,i+4),i===1?.37:.29);
-      const [x,y]=p[0];
-      c.filter='blur('+Math.max(2,span*.14)+'px)';
-      stroke([p[0],[x+.8*(x-p[9][0]),y+.95*span],[x+1.25*(x-p[9][0]),y+2.6*span]],.88);
-    }
-    texture.needsUpdate=true;
-  };
-}
-
-export function makeScene(canvas) {
-  const renderer = new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  const scene = new T.Scene();
-  const camera = new T.PerspectiveCamera(38,1,.05,30);
-  const warden = makeWarden();
-  scene.add(warden.root);
-  const animateGate = portal(scene);
-  camera.position.set(0,1.1,4.7);
-  const main = new T.DirectionalLight(0xffefdb,2.25);
-  main.position.set(-4,7,5);
-  const back = new T.DirectionalLight(0x75edff,3.8);
-  back.position.set(3,3,-4);
-  const flame = new T.PointLight(fire,0,2);
-  scene.add(main,back,new T.HemisphereLight(0xfffaff,0xd5b7c8,1.42),flame);
-
-  const shadow = disk(scene,1.19,[[0,'#050411ce'],[.47,'#10051a75'],[1,'#0b061100']]);
-  shadow.rotation.x = -PI/2;
-  shadow.scale.y = .63;
-  shadow.position.set(.03,-.01,-.05);
-  const armor = barrier(scene,0xffbd5b);
-  armor.group.position.set(0,1,0);
-  const occlude=makeOcclusion(scene);
-  const wards = [barrier(scene,cyan),barrier(scene,cyan)];
-  wards.forEach(ward=>ward.group.renderOrder=20);
-  const balls = [];
-  const sphere = new T.IcosahedronGeometry(1,2);
-  const loop = new T.TorusGeometry(1.05,.05,4,40);
-  let w,h,unit,count,center;
-  function size(width,height) {
-    w=width; h=height;
-    unit=Math.min(h,w/.72);
-    renderer.setPixelRatio(Math.min(1.55,devicePixelRatio,1900/Math.max(w,h)));
-    renderer.setSize(w,h,false);
-    // Offset the frustum, rather than turning the camera towards the player.
-    center=.5+Math.min(.185,Math.max(0,(w/h-.67)*.32));
-    camera.fov=2*Math.atan((1.60*h/unit)/camera.position.z)*180/PI;
-    camera.setViewOffset(w,h,(.5-center)*w,-.006*h,w,h);
+export function makeScene(canvas){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+  const grade=makeGrade(renderer);
+  const camera=new T.PerspectiveCamera(49,1,.002,55);
+  const world=new T.Group();
+  const staff=makeStaff(),guard=makeBarrier(camera),armor=makeBarrier(world,true);
+  const sparks=makeSparks(world),ball=projectile(world),spells=[],charged=makeOrb(world);
+  const hot=new T.PointLight(fire,0,6),blue=new T.PointLight(cold,0,6);
+  const strike=vec(),hand=vec(),tip=vec(),hitLight=new T.PointLight(cold,0,5);
+  const shadow=new T.Mesh(new T.PlaneGeometry(4.5,2.7),new T.MeshBasicMaterial({
+    map:radial([[0,1],[.27,.94],[.56,.53],[1,0]]),color:0x010407,transparent:true,opacity:.94,depthWrite:false}));
+  shadow.rotation.x=-PI/2;shadow.position.y=.018;
+  guard.wall.position.z=WARD_Z-EYE_Z;
+  world.add(hot,blue,hitLight,shadow,camera);
+  camera.add(staff.root);
+  const rooms=new Map(),foes=new Map();
+  let scene,location,enemy,ricochet,t=0,hpTarget,scale=1,width,height;
+  let frames=0,slowTime=0;
+  // The collision and the return flight must share the very same point in space.
+  function path(b,u){
+    if(!b.origin)return hand;
+    const z=flightZ(b.z0,u);
+    const arc=sin(PI*u);
+    const p=vec().lerpVectors(b.origin,eye,u);
+    p.x+=arc*b.bend;
+    p.y+=arc*.29;
+    const aim=T.MathUtils.smoothstep(u,.42,1);
+    p.x*=1-aim*.74;
+    p.y+=aim*(eye.y-(EYE_Z-z)/12-p.y);
+    p.z=z;
+    return p;
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function size(w,h){
+    width=w;height=h;
+    camera.aspect=w/h;
+    camera.fov=camera.aspect<.74?min(65,49*.74/camera.aspect):49;
     camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();
+    renderer.setPixelRatio(min(devicePixelRatio,2,Math.sqrt(2450000/(w*h)))*scale);
+    renderer.setSize(w,h,false);
   }
-  function project(v) {
-    const p=v.clone().project(camera);
-    return {x:(1+p.x)/2,y:(1-p.y)/2};
-  }
-  function at(p,z) {
-    const k=3.2*(camera.position.z-z)/camera.position.z;
-    return new T.Vector3((p.x-center)*w/unit*k,1.1+(.506-p.y)*h/unit*k,z);
-  }
-  function projectile(p,radius,hot,turn) {
-    let ball=balls[count++];
-    if (!ball) {
-      ball=new T.Group();
-      scene.add(ball);
-      ball.renderOrder=30;
-      mesh(ball,sphere,basic(0xfff9d1));
-      mesh(ball,loop,basic(cyan));
-      mesh(ball,loop,basic(cyan)).rotation.y=PI/2;
-      ball.children.forEach(part=>part.material.transparent=true);
-      balls.push(ball);
+  function prepare(d){
+    const type=d.enemy.kind,elite=d.enemy.elite;
+    const build=d.enemy.place==='crypt'?makeCrypt:d.enemy.place==='forest'?makeForest:makeAbbey;
+    if(!rooms.has(build)){
+      const s=new T.Scene();
+      rooms.set(build,{scene:s,location:build(s)});
     }
-    ball.visible=true;
-    ball.position.copy(p);
-    ball.scale.setScalar(radius);
-    ball.rotation.set(turn,turn*.69,turn*.3);
-    const [core,rim,halo]=ball.children;
-    core.scale.setScalar(.75);
-    core.material.color.setHex(hot?0xffef93:0xdeffff);
-    rim.material.color.setHex(hot?fire:cyan);
-    halo.material.color.copy(rim.material.color);
-    return {...project(p), r:radius*unit/3.2*camera.position.z/(camera.position.z-p.z),hot};
+    ({scene,location}=rooms.get(build));
+    scene.add(world);
+    if(enemy)world.remove(enemy.root);
+    if(!foes.has(d.enemy.index)){
+      const foe=type==='warden'?makeWarden():makeBeast(type,elite);
+      foe.root.scale.setScalar(type==='warden'?1.28:type==='rat'?(elite?1.27:1.13):1.08);
+      foes.set(d.enemy.index,foe);
+    }
+    enemy=foes.get(d.enemy.index);
+    world.add(enemy.root);
+    hpTarget=type==='rat'?.88:1.39;
+    armor.wall.position.set(0,hpTarget,1.23);
+    armor.wall.scale.set(1.38,1.53,.39);
+    sparks.reset();ricochet=null;
+    hitLight.intensity=0;
+    strike.set(0,hpTarget,1.04);
+    return location.ready;
   }
-  function render(d) {
-    const t=d.time, orbs=[];
-    count=0;
-    const appear=1-(1-Math.min(1,t/.65))**3;
-    warden.root.scale.setScalar(Math.max(.001,appear));
-    warden.animate(t,d);
-    animateGate(t,appear*(1-d.dead*d.dead),d.rage);
-    shadow.material.opacity=.98*(1-d.dead)*appear;
-    armor.group.visible=!!d.armor && !d.ended;
-    armor.group.rotation.z=t*.22;
-    armor.group.scale.set(.93,1.05,.84);
-    armor.shell.material.opacity=.12+.05*sin(t*4);
-    flame.intensity=0;
-    occlude(d.hands,w,h);
-    for (const {group} of wards) group.visible=false;
-    for (const hand of d.hands.values()) {
-      if (hand.pose==='open') {
-        const {group}=wards[hand.id];
-        group.visible=true;
-        group.position.copy(at(hand,3.48));
-        group.rotation.set(.05*sin(t),.1*cos(t),t*.24);
-        const scale=.114*(1+.024*sin(t*5));
-        group.scale.set(scale,scale,scale*.35);
-      } else if (hand.power>0) {
-        orbs.push(projectile(at(hand,3.48),.013+.044*hand.power,false,t*6));
-      }
+  function event(type,shot,d){
+    const color=d.hero.spell.color;
+    if(type==='shield')sparks.burst(ward,cold,950,'ward');
+    if(type==='incoming')sparks.burst(hand,fire,230);
+    if(type==='cast'){
+      shot.from=tip.clone();
+      sparks.burst(tip,color,95,'block');
     }
-    const chest=new T.Vector3(0,1.25,.25);
-    for (const s of d.shots) {
-      const u=s.progress, p=at(s,3.48).lerp(chest,u);
-      p.y+=sin(u*PI)*.21;
-      p.x+=sin(u*PI)*(s.x<.5?-.14:.14);
-      orbs.push({...projectile(p,.04+s.power*.063,false,t*9),id:s,reflected:s.reflected});
-    }
-    if (d.incoming) {
-      const source=warden.hand.getWorldPosition(new T.Vector3());
+    if(type==='parry'||type==='block'){
       const b=d.incoming;
-      // Anchor takeoff to the actual throwing hand, then let the missile travel in depth.
-      if (d.charge>=1 && !b.source) b.source=source;
-      const u=1-(1-Math.min(d.progress,1))**1.4;
-      const p=(b.source || source).clone().lerp(at(d.target(w/h),3.48),u);
-      p.y+=.21*sin(u*PI);
-      flame.position.copy(p);
-      flame.intensity=d.charge*.6;
-      orbs.push({...projectile(p,.024+.102*d.charge-.052*u,true,t*8),id:b});
+      const from=path(b,(nearShield-b.z0)/(eyeContact-b.z0));
+      const surface=from.clone();surface.z=WARD_Z;
+      sparks.burst(surface,fire,1170,'block');
+      sparks.burst(surface,cold,1580,'block');
+      if(type==='block')ricochet={progress:0,sign:Math.sign(from.x)||1,from};
+      else shot.from=from;
     }
-    for (let i=count;i<balls.length;i++) balls[i].visible=false;
-    renderer.render(scene,camera);
-    return {orbs,enemy:project(chest)};
+    if(type==='break')sparks.burst(strike,0xffac3c,940);
+    if(type==='hit'||type==='win'){
+      const hit=shot?.reflected?0xff932d:color;
+      sparks.burst(strike,hit,type==='win'?1600:570);
+      hitLight.position.copy(strike);hitLight.color.setHex(hit);hitLight.intensity=5;
+    }
   }
-  return {size,render};
+  function render(d,dt,intro=0){
+    t+=dt;
+    // Keep gestures responsive when fragment shaders compete with hand tracking.
+    if(frames++>16&&dt>.046)slowTime+=dt;
+    else slowTime=max(0,slowTime-dt*.3);
+    if(slowTime>2.8&&scale===1){scale=.71;size(width,height)}
+    const {hurt,guard:cover,recoil,flash,power,hero}=d;
+    const color=hero.spell.color;
+    const k=reduced?0:intro;
+    const shake=reduced?0:.035*hurt+.014*flash+.004*recoil;
+    camera.position.copy(eye);
+    camera.position.x=sin(t*71)*shake-1.08*k;
+    camera.position.y+=cos(t*82)*shake-.66*k;
+    camera.position.z-=1.85*k;
+    camera.lookAt(0,1.02+k*(hpTarget-.91),0);
+    camera.updateMatrixWorld();
+    location.animate(t);
+    enemy.animate(t,d);
+    enemy.hand.getWorldPosition(hand);
+    shadow.material.opacity=.92*(1-d.dead);
+    const halfH=.78*Math.tan(camera.fov*PI/360);
+    const halfW=halfH*camera.aspect;
+    const s=min(1,halfW/.34);
+    staff.root.scale.setScalar(s);
+    staff.root.position.set(.695*halfW+.009*sin(t*1.6)-.08*s*(power+recoil),
+      -.45*halfH+.007*cos(2*t)+.07*power-.12*cover-.48*k-.14*recoil,-.78-.13*recoil);
+    staff.root.rotation.set(-.06-.7*recoil,.25,.21+.014*cos(1.4*t)+.13*power);
+    staff.animate(t,hero.staff,color,power);
+    staff.root.localToWorld(tip.set(0,.135,-.012));
+    const radius=.37*halfH/.78*min(1.5,.87*camera.aspect)*(.68+.32*cover);
+    guard.wall.scale.set(radius,radius,.089);
+    guard.animate(t,max(cover,flash)*.85,flash);
+    if(cover>.2)sparks.burst(ward,cold,dt*920*cover,'ward');
+    armor.animate(t,d.armor&&!d.ended?.52:0,d.hit);
+    blue.position.copy(tip);blue.color.setHex(color);
+    blue.intensity=.12+.85*power;
+    if(cover||flash){
+      blue.position.copy(ward);
+      blue.color.setHex(cold);blue.intensity=1.5*cover+4*flash;
+    }
+    hitLight.intensity*=Math.exp(-dt*10);
+    charged.root.visible=false;
+    if(power>.08){
+      charged.show(tip,.052*power*s,color,t);
+      sparks.trail(tip,color,-.24,dt*365*power,.39);
+    }
+    for(const obj of spells)obj.hide();
+    d.shots.forEach((shot,i)=>{
+      const obj=spells[i]??=projectile(world);
+      const f=shot.progress,a=shot.from;
+      const tint=shot.reflected?0xff5115:color;
+      const point=u=>{
+        const p=vec().lerpVectors(a,strike,u);
+        p.y+=sin(PI*u)*.27;
+        p.x+=sin(PI*u)*(shot.reflected?-.4:.18);
+        return p;
+      };
+      const p=point(f);
+      obj.show(p,shot.reflected?RADIUS:.062+shot.power*.064,tint,t,point(max(0,f-.32)),hero.spell.id===13);
+      sparks.trail(p,tint,1.45,dt*1280,.92);
+      blue.position.copy(p);blue.color.setHex(tint);blue.intensity=3+shot.power*3;
+    });
+    hot.intensity=0;
+    ball.hide();
+    const b=d.incoming;
+    if(b){
+      if(b.charge===1&&!b.origin){
+        b.origin=hand.clone();b.z0=hand.z;
+        b.bend=(d.attack%2?1:-1)*(camera.aspect<1?.26:.64);
+      }
+      const c=b.charge,f=b.progress;
+      const point=u=>path(b,u);
+      const p=point(f);
+      const tint=b.lance?0xff0422:fire;
+      ball.show(p,RADIUS*(.08+.92*c),tint,t,point(max(0,f-(b.lance?.75:.39))),b.lance);
+      sparks.trail(p,tint,f?-1.5:-.26,dt*(f?1670:540)*c,.83);
+      hot.position.copy(p);hot.position.z+=.22*(1-f);
+      hot.intensity=c*(5+.6*sin(27*t));
+    }else if(ricochet){
+      const f=ricochet.progress;
+      const point=u=>vec(ricochet.sign*u*4.85,u*3.4,-u*9.5).add(ricochet.from);
+      const p=point(f);
+      ball.show(p,RADIUS,fire,t,point(max(0,f-.16)));
+      sparks.trail(p,fire,1.6,dt*1700,1.15);
+      hot.position.copy(p);hot.intensity=5*(1-f);
+      ricochet.progress+=dt/.72;
+      if(ricochet.progress>=1)ricochet=null;
+    }
+    sparks.tick(dt);
+    if(slowTime<6)grade.render(scene,camera);
+    else renderer.render(scene,camera);
+  }
+  return {prepare,render,event,size};
 }

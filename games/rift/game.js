@@ -1,250 +1,354 @@
-import {makeScene} from './scene.js?v=1';
-import {Duel, MAX_LIFE} from './duel.js?v=1';
-import {makeEffects} from './effects.js?v=1';
-import {makeAudio} from './audio.js?v=1';
-import {createHands} from './hands.js?v=1';
+import {makeScene} from './scene.js?v=2';
+import {Duel} from './duel.js?v=2';
+import {makeAudio} from './audio.js?v=2';
+import {createHands} from './hands.js?v=2';
+import {profile,saveKey,stats} from './campaign.js?v=1';
+import {makeCamp,fork} from './camp.js?v=1';
+import {begin,build,opponent,loot,paths,bank,gifts} from './run.js?v=1';
 
-const $ = id => document.getElementById(id);
-const arena=$('arena'), video=$('feed'), stage=$('stage'), panel=$('panel');
-const dialog=document.querySelector('dialog'), filter=$('smooth');
+const $=id=>document.getElementById(id);
+const arena=$('arena'),video=$('feed'),dialog=document.querySelector('dialog'),filter=$('smooth');
 const audio=makeAudio($('sound'));
-let camera=true, mode='lobby', generation=0, raf, previous, w, h;
-let tracker, pendingTracker, scene, fx, duel, pointer, down, lastHand, finishAt;
-let resumeAfterHelp=false;
+let camera=true,mode='lobby',generation=0,raf,previous,hero,tracker,pendingTracker,scene,duel;
+let lastHand,finishAt,plannedLesson,run,prize,pan,lines,cut,returnMode,helpPaused;
+const held=new Map();
+try{
+  hero=profile(JSON.parse(localStorage.getItem(saveKey)));
+  camera=localStorage.getItem('rift-input')!=='manual';
+  filter.checked=localStorage.getItem('rift-filter-v1')!=='classic';
+}catch{hero=profile()}
 
-function select(useCamera) {
+// A closed tab returns the hero to camp. An interrupted fight counts as a retreat.
+function save(){
+  const carried=run?.bag||0;
+  const kept=duel?.life===0?carried:Math.floor(carried/2);
+  try{
+    localStorage.setItem(saveKey,JSON.stringify({...hero,gold:hero.gold+kept}));
+    localStorage.setItem('rift-input',camera?'camera':'manual');
+  }catch{$('noSave').hidden=false}
+}
+const camp=makeCamp(hero,save,embark,select);
+function select(useCamera){
   camera=useCamera;
   $('camera').setAttribute('aria-pressed',String(camera));
   $('manual').setAttribute('aria-pressed',String(!camera));
-  $('subtitle').textContent=camera ? 'Магическая дуэль в твоей комнате' : 'Управляй мышью или касанием';
-  const tips=camera ? [
-    'Покажи кулак в кадре. Подержи его до заполнения кольца для сильного удара.',
-    'Раскрой ладонь. Заряд сам полетит в Стража. Можно колдовать обеими руками.',
-    'Накрой огненную метку открытой ладонью и жди удара. Отражение сразу разбивает броню.'
-  ] : [
-    'Зажми кнопку мыши или коснись экрана. Подожди, пока кольцо заполнится.',
-    'Отпусти для выстрела. Заряд сам полетит в Стража.',
-    'Оставь курсор на огненной метке без нажатия. На телефоне коснись её и отпусти. Щит отразит удар и разобьёт броню.'
+  $('subtitle').textContent=hero.intro?'Рен  ·  Уровень '+stats(hero).level+'  ·  Вернуться в лагерь':
+    camera?'Колдуй одной рукой перед камерой':'Колдуй мышью, клавишами или касанием';
+  const tips=camera?[
+    'Оставь руку в удобном месте. Сожми кулак и дождись полного заряда.',
+    'Раскрой ладонь. Заклинание само найдёт цель.',
+    'Подними большой палец, когда шар летит к тебе. Своевременный щит вернёт удар. Ранний щит отобьёт его в сторону.'
+  ]:[
+    'Удерживай левую кнопку мыши или пробел. На телефоне прижми палец к полю боя.',
+    'Отпусти для выстрела. Целиться не нужно.',
+    'Когда шар летит к тебе, удерживай Shift, правую кнопку мыши или «Щит». Ранний щит отобьёт шар в сторону.'
   ];
   document.querySelectorAll('li span').forEach((el,i)=>el.textContent=tips[i]);
   filter.closest('label').hidden=!camera;
 }
 $('camera').onclick=()=>select(true);
 $('manual').onclick=()=>select(false);
-select(true);
-try { filter.checked=localStorage.getItem('rift-filter-v1')!=='classic' } catch {}
-filter.onchange=()=>{
-  try { localStorage.setItem('rift-filter-v1',filter.checked?'adaptive':'classic') } catch {}
-};
-
+select(camera);
 function size(){
-  const rect=stage.getBoundingClientRect();
-  if (!rect.width || !rect.height) return;
-  w=rect.width;h=rect.height;
-  scene?.size(w,h);fx?.size(w,h);
+  const {width,height}=$('stage').getBoundingClientRect();
+  if(width&&height)scene?.size(width,height);
 }
-new ResizeObserver(size).observe(stage);
+new ResizeObserver(size).observe($('stage'));
 function release(){
   cancelAnimationFrame(raf);
   generation++;
   tracker?.reset();
-  if(video.srcObject) {
-    for(const track of video.srcObject.getTracks()) track.stop();
+  if(video.srcObject){
+    for(const track of video.srcObject.getTracks())track.stop();
     video.srcObject=null;
   }
-  video.hidden=true;
-  down=pointer=null;
+  held.clear();
+}
+function menu(next){
+  release();audio.stop();camp.close();
+  mode=next;
+  for(const id of ['arena','fork','lobby','panel'])$(id).hidden=true;
+  $('notice').replaceChildren();
+}
+function home(message=''){
+  if(run?.bag){
+    const paid=bank(hero,run,!!duel?.life);
+    message='В лагерь доставлено монет · '+paid;
+  }
+  save();menu('camp');
+  run=duel=null;
+  camp.show(camera,message);
 }
 function lobby(){
-  release();
-  audio.stop();
-  mode='lobby';
-  arena.hidden=panel.hidden=true;
+  menu('lobby');
+  run=duel=null;select(camera);
   $('lobby').hidden=false;
-  duel=fx=null;
 }
-function show(next,title,message,action,callback) {
-  mode=next;
-  panel.hidden=false;
+function show(next,title,message,action,callback,back='В лагерь',exit=()=>home()){
+  mode=next;$('panel').hidden=false;
   $('heading').textContent=title;
   $('message').textContent=message;
   $('again').hidden=!action;
   $('again').textContent=action;
   $('again').onclick=callback;
-  $('results').hidden=mode!=='over';
-  $('back').textContent=mode==='loading'?'Отмена':'К выбору режима';
+  $('results').hidden=next!=='over';
+  $('back').textContent=back;
+  $('back').onclick=exit;
 }
-$('back').onclick=lobby;
-function fail(error){
+function fail(error,graphics){
   console.warn('Rift',error);
-  release(); audio.stop();
-  arena.hidden=true;
-  $('lobby').hidden=false;
-  if (!scene) {
-    show('error','Нет WebGL 2','Для трёхмерного боя включи аппаратное ускорение в браузере.','Повторить',start);
+  release();audio.stop();
+  if(graphics){
+    show('error','Ошибка 3D','Для игры нужен WebGL 2. Проверь аппаратное ускорение браузера.','Повторить',start,'К началу',lobby);
     return;
   }
   const msg={
-    NotAllowedError:'Разреши доступ к камере в настройках сайта или попробуй бой без неё.',
-    NotFoundError:'Подключи веб-камеру или попробуй бой без неё.',
+    NotAllowedError:'Дай сайту доступ к камере или выбери управление мышью.',
+    NotFoundError:'Подключи веб-камеру или управляй мышью.',
     NotReadableError:'Проверь, свободна ли камера. Можно сыграть мышью или касанием.'
-  }[error.name] || 'Не удалось запустить распознавание рук. Можно сыграть мышью или касанием.';
-  show('error','Камера недоступна',msg,'Играть без камеры',()=>{select(false);start()});
+  }[error.name]||'Не удалось распознать руку. Можно сыграть мышью или касанием.';
+  show('error','Камера недоступна',msg,'Играть без камеры',()=>{select(false);start()},hero.intro?'В лагерь':'К началу',hero.intro?()=>home():lobby);
 }
+async function connect(token){
+  if(!navigator.mediaDevices?.getUserMedia)throw new DOMException('No camera','NotFoundError');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{
+    facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}
+  },audio:false});
+  if(generation!==token){stream.getTracks().forEach(t=>t.stop());return}
+  video.srcObject=stream;
+  stream.getVideoTracks()[0].onended=()=>{if(token===generation)fail(new DOMException('Ended','NotReadableError'))};
+  $('message').textContent='Настраиваем распознавание рук…';
+  pendingTracker??=createHands(video,filter).catch(e=>{pendingTracker=null;throw e});
+  const [model]=await Promise.all([pendingTracker,video.play()]);
+  if(generation!==token)return;
+  tracker=model;tracker.reset();
+  $('feedBox').style.aspectRatio=video.videoWidth+'/'+video.videoHeight;
+}
+function embark(tutorial=false){
+  run=begin(hero);plannedLesson=tutorial||!hero.learned;
+  start();
+}
+$('start').onclick=()=>hero.intro?home():embark();
 async function start(){
-  release();
+  menu('loading');
   const token=generation;
   audio.activate();
-  $('lobby').hidden=false;arena.hidden=true;
-  show('loading','Открываем разлом',camera?'Разреши камеру и покажи руку в кадре.':'Страж готовится к бою.');
-  try {
-    scene??=makeScene($('world'));
-    if(camera) {
-      if(!navigator.mediaDevices?.getUserMedia) throw new DOMException('No camera','NotFoundError');
-      const stream=await navigator.mediaDevices.getUserMedia({video:{
-        facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}
-      },audio:false});
-      if(generation!==token){stream.getTracks().forEach(t=>t.stop());return}
-      video.srcObject=stream;
-      video.hidden=false;
-      stream.getVideoTracks()[0].onended=()=>{if(token===generation) fail(new DOMException('Ended','NotReadableError'))};
-      $('message').textContent='Настраиваем распознавание рук…';
-      pendingTracker??=createHands(video,filter).catch(e=>{pendingTracker=null;throw e});
-      const [model]=await Promise.all([pendingTracker,video.play()]);
-      if(generation!==token) return;
-      tracker=model;
-      tracker.reset();
-    }
-  } catch(error) {
-    if(generation===token) fail(error);
-    return;
+  show('loading','Открываем разлом',camera?'Разреши камеру и покажи руку в кадре.':'Готовим зал…',null,null,'Отмена',hero.intro?()=>home():lobby);
+  if(camera){
+    try{await connect(token)}catch(error){if(token===generation)fail(error);return}
+    if(token!==generation)return;
   }
-  arena.classList.toggle('live',camera);
-  arena.hidden=false;
-  $('lobby').hidden=panel.hidden=true;
-  mode='playing';
-  fx=makeEffects($('fx'));
-  duel=new Duel(onEvent);
-  finishAt=Infinity;
-  size();
-  lastHand=0;
-  if(!camera) pointer={x:.25,y:.57,id:0,pose:'open'};
+  const enemy=opponent(run);
+  try{
+    scene??=makeScene($('world'));
+    duel=new Duel(onEvent,enemy,build(hero,run),plannedLesson);
+    size();await scene.prepare(duel);
+    if(token!==generation)return;
+  }catch(error){if(token===generation)fail(error,true);return}
+  prize=null;finishAt=Infinity;
+  $('feedBox').hidden=!camera;
+  $('block').hidden=camera;
+  $('pose').textContent='Рука вне кадра';$('dot').hidden=true;
+  $('location').textContent=(enemy.index+1)+' / 5   ·   '+enemy.area+(run.risk?'  ·  Угроза':'');
+  $('player').querySelector('b').textContent='Рен  ·  '+duel.hero.spell.name;
+  $('combat').hidden=true;
+  $('chapter').textContent=enemy.area;
+  const opening=!hero.intro||plannedLesson;
+  lines=opening?[
+    'Ты — Рен, последний маг Дозора. Твой наставник Вейр расколол печать под аббатством.',
+    'Пройди пять залов и закрой разлом. Звери уже вышли из подземелья.'
+  ]:[enemy.story];
+  pan=0;cut=opening?3.7:2.9;
   audio.play('start');
-  previous=performance.now();
-  raf=requestAnimationFrame(loop);
+  arena.hidden=false;
+  mode='story';
+  $('story').hidden=false;
+  $('line').textContent=lines[0];
+  $('panel').hidden=true;
+  previous=performance.now();raf=requestAnimationFrame(loop);
 }
-$('start').onclick=start;
-
+function play(){
+  mode='playing';hero.intro=true;save();
+  $('story').hidden=true;
+  $('combat').hidden=false;
+  lastHand=duel.time;hud();
+}
+$('skipStory').onclick=play;
+$('skipLesson').onclick=()=>{
+  duel.skipLesson();hero.learned=true;save();
+};
+function notice(text,kind){
+  const n=document.createElement('span');
+  n.textContent=text;n.className=kind;
+  n.onanimationend=()=>n.remove();
+  $('notice').append(n);
+}
 function onEvent(type,point){
   audio.play(type);
-  fx.event(type,point);
-  if(type==='lose'||type==='win') finishAt=duel.time+1.23;
+  scene.event(type,point,duel);
+  if(type==='hit')notice('−'+point.damage,point.reflected?'reflected':'damage');
+  if(type==='hurt')notice('−'+point.damage,'pain');
+  if(type==='parry')notice('Отражение','success');
+  if(type==='block')notice('Блок','success');
+  if(type==='break')notice('Броня разбита','success');
+  if(type==='learned'){hero.learned=true;save()}
+  if(type==='lose'||type==='win'){
+    finishAt=duel.time+1.16;
+    if(type==='win'){
+      prize=loot(hero,run,duel);
+      hero.learned=true;
+    }else prize={paid:bank(hero,run,true)};
+    save();
+  }
 }
 function finish(){
   release();
+  $('combat').hidden=true;
   const win=!duel.life;
-  $('time').textContent=Math.round(duel.elapsed)+' с';
-  $('casts').textContent=duel.casts;
-  $('saves').textContent=duel.saves;
-  show('over',win?'Победа':'Поражение',win?'Страж повержен. Разлом закрыт.':'Отражай огонь в Стража, чтобы разбить его броню.', 'Ещё бой',start);
+  if(win&&duel.enemy.index<4){
+    mode='fork';
+    fork(run,paths(run),prize,build(hero,run).current,next=>{
+      plannedLesson=false;
+      run=next;start();
+    },()=>home());
+    return;
+  }
+  const paid=win?bank(hero,run):prize.paid;
+  save();
+  $('results').textContent='Золото  +'+paid+'   ·   Уровень '+stats(hero).level+(prize.drop?'   ·   '+prize.drop.name:'');
+  show('over',win?'Разлом запечатан':'Ты пал',win?
+    'Вейр исчез. У ног Рена гаснет последняя руна. В лагере открыт следующий круг, где враги сильнее.':
+    duel.enemy.tip+' Ты сохранил опыт, находки и половину добычи.',
+    'В лагерь',()=>home(),'Новый поход',()=>embark());
 }
 function resume(){
-  panel.hidden=true;
-  mode='playing';
+  $('panel').hidden=true;
+  mode=returnMode;
   previous=performance.now();
   lastHand=duel.time;
   audio.pause(false);
   raf=requestAnimationFrame(loop);
 }
 function pause(){
-  if(mode!=='playing'||duel.ended) return;
+  if(!['playing','story'].includes(mode)||duel.ended)return;
+  returnMode=mode;
   cancelAnimationFrame(raf);
-  audio.pause(true);
-  down=null;
-  if(pointer) pointer.pose='open';
-  tracker?.reset();
-  duel.resetHands();
-  show('paused','Пауза','Бой приостановлен.','Продолжить',resume);
+  audio.pause(true);held.clear();
+  tracker?.reset();duel.resetHands();
+  const effects=run.gifts.map(id=>gifts[id].name).join(' · ');
+  const warning=run.bag?' При отступлении останется половина золота.':'';
+  show('paused','Пауза',duel.enemy.tip+warning,'Продолжить',resume);
+  $('results').hidden=!effects;
+  $('results').textContent=effects;
 }
 $('pause').onclick=pause;
 $('guide').onclick=$('help').onclick=()=>{
-  if(mode==='loading'||mode==='playing'&&duel.ended) return;
-  resumeAfterHelp=mode==='playing';
-  if(resumeAfterHelp) pause();
+  if(mode==='loading'||mode==='playing'&&duel.ended)return;
+  helpPaused=['playing','story'].includes(mode);
+  if(helpPaused)pause();
   dialog.showModal();
 };
 $('ok').onclick=()=>dialog.close();
-dialog.onclose=()=>{if(resumeAfterHelp && mode==='paused' && !document.hidden) resume()};
-document.addEventListener('keydown',e=>{
-  if(dialog.open || e.repeat || e.code!=='KeyP') return;
-  if(mode==='paused') resume(); else pause();
-});
+dialog.onclose=()=>{if(helpPaused&&mode==='paused'&&!document.hidden)resume()};
 window.addEventListener('pagehide',lobby);
-document.addEventListener('visibilitychange',()=>{if(document.hidden) pause()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
-function move(e){
-  const r=stage.getBoundingClientRect();
-  pointer={id:0,x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height,pose:down===null?'open':'fist'};
-}
+document.addEventListener('keydown',e=>{
+  if(dialog.open||e.repeat)return;
+  if(e.code==='KeyP'){if(mode==='paused')resume();else pause();return}
+  if(mode==='story'&&e.code==='Space'){e.preventDefault();play();return}
+  if(camera||mode!=='playing')return;
+  if(e.code==='Space'||e.key==='Shift'){
+    e.preventDefault();held.set(e.code,e.code==='Space'?'fist':'thumb');
+  }
+});
+document.addEventListener('keyup',e=>held.delete(e.code));
+window.addEventListener('blur',()=>held.clear());
 arena.onpointerdown=e=>{
-  if (camera || mode!=='playing'||e.target.closest('button')||e.button!==0||!e.isPrimary) return;
-  arena.setPointerCapture(e.pointerId);
-  down=e.pointerId;
-  move(e);
+  if(camera||mode!=='playing')return;
+  const target=e.target.closest('button');
+  if(target&&target!==$('block'))return;
+  if(![0,2].includes(e.button))return;
+  e.preventDefault();arena.setPointerCapture(e.pointerId);
+  held.set(e.pointerId,e.button===2||target?'thumb':'fist');
 };
-arena.onpointermove=e=>{
-  if (!camera && mode==='playing' && e.isPrimary) move(e);
-};
-arena.onpointerup=e=>{
-  if (down!==e.pointerId) return;
-  down=null; move(e);
-};
-arena.onpointercancel=()=>{down=null;pointer=null};
+arena.onpointerup=arena.onpointercancel=arena.onlostpointercapture=e=>held.delete(e.pointerId);
 arena.oncontextmenu=e=>e.preventDefault();
 
-function cue(icon,text,alert=false){
+function cue(icon,text,label=''){
   const node=$('cue');
   node.hidden=!text;
-  if(!text || node.lastElementChild.textContent===text) return;
-  node.classList.toggle('alert',alert);
+  if(!text)return;
+  const strong=node.querySelector('strong'),small=node.querySelector('small');
+  if(strong.textContent===text&&small.textContent===label)return;
   node.querySelector('use').setAttribute('href','#'+icon);
-  node.lastElementChild.textContent=text;
+  strong.textContent=text;small.textContent=label;
 }
 function hud(){
-  for(const [id,n,max] of [['enemy',duel.life,MAX_LIFE],['player',duel.hp,100]]) {
-    const node=$(id), label=n+' / '+max;
+  for(const [id,n,max] of [['enemy',duel.life,duel.enemy.hp],['player',duel.hp,duel.hero.hp]]){
+    const node=$(id),label=n+' / '+max;
     if(node.querySelector('span').textContent!==label){
       node.querySelector('span').textContent=label;
-      node.style.setProperty('--hp',(100*n/max)+'%');
+      node.style.setProperty('--hp',100*n/max+'%');
     }
   }
-  const name=duel.armor?'Страж · броня':'Страж';
-  if($('enemy').querySelector('b').textContent!==name) $('enemy').querySelector('b').textContent=name;
-  if(duel.ended) return cue();
-  if(camera && duel.time-lastHand>.65) return cue('palm','Покажи руку в кадре');
-  const held=[...duel.hands.values()].some(p=>p.power>=.16);
-  if(duel.incoming && duel.guard(w/h)) return cue('shield','Держи щит до удара');
-  if(duel.incoming) return cue('shield',camera?'Накрой метку огня ладонью': 'Отпусти и наведи щит на метку',true);
-  if(held) return cue('palm',camera?'Раскрой ладонь для выстрела':'Отпусти для выстрела');
-  if(duel.armor) return cue('shield','Отрази огонь, чтобы разбить броню',true);
-  if(duel.casts<2) return cue('fist',camera?'Сожми кулак и удерживай':'Зажми и удерживай для заряда');
+  const b=$('enemy').querySelector('b');
+  const name=duel.enemy.name+(duel.armor?' · Броня':duel.rage?' · Ярость':'');
+  if(b.textContent!==name)b.textContent=name;
+  $('power').style.setProperty('--hp',100*duel.power+'%');
+  arena.style.setProperty('--hurt',duel.hurt);
+  if(camera){
+    const label=duel.time-lastHand>.42?'Рука вне кадра':({fist:'Кулак',open:'Ладонь',thumb:'Щит'})[duel.pose]||'Покажи жест';
+    if($('pose').textContent!==label)$('pose').textContent=label;
+  }
+  const lesson=duel.lesson;
+  $('skipLesson').hidden=!lesson||duel.ended;
+  if(duel.ended)return cue();
+  const touch=matchMedia('(pointer:coarse)').matches;
+  const hold=camera?'Сожми кулак и удерживай':touch?'Удерживай палец на поле':'Зажми пробел или кнопку мыши';
+  const open=camera?'Раскрой ладонь':'Отпусти для выстрела';
+  const defend=camera?'Подними большой палец':touch?'Удерживай «Щит»':'Удерживай Shift или «Щит»';
+  if(lesson==='charge')return cue('fist',hold,'1 / 3  ·  Заряд');
+  if(lesson==='release')return cue('palm',open,'2 / 3  ·  Выстрел');
+  if(lesson==='guard')return cue('thumb',duel.shield?'Держи щит до удара':defend,'3 / 3  ·  Отражение');
+  if(lesson==='return')return cue('shield','Шар летит обратно!');
+  if(camera&&duel.time-lastHand>.68)return cue('palm','Покажи руку в кадре');
+  if(duel.progress>.01){
+    const ready=duel.incoming.duration*(1-duel.progress)<duel.parryWindow;
+    if(duel.shield)return cue('shield','Держи щит');
+    if(ready)return cue('thumb',defend);
+  }
+  if(!duel.casts)return cue(duel.power>.8?'palm':'fist',duel.power>.8?open:hold);
   return cue();
 }
 function loop(now){
-  if (mode!=='playing') return;
   const dt=Math.max(.001,Math.min(.08,(now-previous)/1000));
   previous=now;
-  let hands;
-  if (!duel.ended) {
-    if(camera){
-      try { hands=tracker.scan(now,w,h) } catch(error) {fail(error);return}
-      if(hands?.length) lastHand=duel.time;
-      if(duel.casts && duel.time-lastHand>2.5){pause();return}
-    } else hands=pointer?[pointer]:[];
-  }
-  duel.update(dt,hands,w/h);
-  fx.draw(duel,scene.render(duel));
-  hud();
-  if(duel.time>=finishAt){finish();return}
+  if(mode==='story'){
+    pan+=dt;
+    const line=lines[Math.min(lines.length-1,Math.floor(pan/cut))];
+    if($('line').textContent!==line)$('line').textContent=line;
+    const p=Math.min(1,pan/(cut*lines.length));
+    scene.render(duel,dt,1-p*p*(3-2*p));
+    if(p===1)play();
+  }else if(mode==='playing'){
+    let hands;
+    if(!duel.ended){
+      if(camera){
+        try{hands=tracker.scan(now,video.videoWidth,video.videoHeight)}
+        catch(error){fail(error);return}
+        if(hands?.length)lastHand=duel.time;
+        if(hands){
+          const dot=$('dot');
+          dot.hidden=!hands.length;
+          if(hands.length){dot.style.left=hands[0].x*100+'%';dot.style.top=hands[0].y*100+'%'}
+        }
+        if(duel.casts&&duel.time-lastHand>2.5){pause();return}
+      }else hands=held.size?[...held.values()].map(pose=>({pose})):[{pose:'open'}];
+    }
+    duel.update(dt,hands);
+    scene.render(duel,dt);hud();
+    if(duel.time>=finishAt){finish();return}
+  }else return;
   raf=requestAnimationFrame(loop);
 }

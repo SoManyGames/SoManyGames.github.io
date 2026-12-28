@@ -19,6 +19,23 @@ function hand(x, raised = 0, side = null) {
   };
 }
 
+// A fist seen from the side. The thumb can point up or fold across the grip.
+function profile({side = 'Right', tilt = 0, x = .5, y = .5, up = true, raised = 0,
+  w = 640, h = 480} = {}) {
+  const p = hand(x, raised, side);
+  const sign = side === 'Right' ? 1 : -1;
+  const joints = p.world.map(q => [q.y, sign * q.x, q.z]);
+  joints.splice(1, 4, [1,-1,0], [2,-2,0],
+    ...(up ? [[2,-3.3,0], [1.85,-4.7,0]] : [[3,-1.7,.5], [4,-1,1]]));
+  const k = .052 * Math.min(w, h);
+  p.world = joints.map(([u, v, z]) => ({
+    x:sign * (u * Math.cos(tilt) - v * Math.sin(tilt)),
+    y:u * Math.sin(tilt) + v * Math.cos(tilt), z
+  }));
+  p.image = p.world.map(q => ({x:x + q.x*k/w, y:y + q.y*k/h, z:q.z*k/w}));
+  return p;
+}
+
 async function setup(t) {
   let result, time = 0;
   const video = {readyState:2, currentTime:0, videoWidth:1280, videoHeight:720};
@@ -50,7 +67,7 @@ async function setup(t) {
     };
     return scanner.scan(time, w, h);
   };
-  return {frame, scanner, ctx, checkbox, storage};
+  return {frame, scanner, ctx, checkbox, storage, video};
 }
 
 test('Зеркальное видео обрезается по центру. Ширина ладони измеряется в CSS-пикселях', async t => {
@@ -71,6 +88,57 @@ test('Одиночный шум не стреляет. Раскрытие и к�
   assert.deepEqual([0, 0, 4, 0, 2, 4, 4].map(pose),
     ['other', 'fist', 'fist', 'fist', 'fist', 'fist', 'open']);
   assert.deepEqual([2, 2, 2, 1, 1].map(pose), ['open', 'open', 'other', 'other', 'other']);
+});
+
+test('Лайк работает обеими руками в разных частях полного кадра, при наклоне и смене ориентации', async t => {
+  const {frame, scanner, ctx, video} = await setup(t);
+  for (const [w, h] of [[1280,720], [480,640]]) {
+    video.videoWidth = w;
+    video.videoHeight = h;
+    for (const side of ['Left', 'Right']) for (const tilt of [-.4, 0, .4]) {
+      scanner.reset();
+      const options = {side, tilt, x:side === 'Left' ? .74 : .26, y:tilt < 0 ? .7 : .36, w, h};
+      const pose = (up, raised = 0) => frame([profile({...options, up, raised})], w, h)[0].pose;
+      assert.deepEqual([false,false,true,true,false,false].map(up => pose(up)),
+        ['other', 'fist', 'fist', 'thumb', 'thumb', 'fist']);
+      assert.deepEqual([true,true].map(up => pose(up)), ['fist', 'thumb']);
+      assert.deepEqual([4,4].map(n => pose(true,n)), ['thumb', 'open']);
+      assert.deepEqual(ctx.crop, [0,0,w,h,0,0,Math.min(w,720),w === 1280 ? 405 : h]);
+    }
+  }
+});
+
+test('Поднятый указательный палец, опущенный большой и краткий шум не вызывают лайк', async t => {
+  const {frame} = await setup(t);
+  const pose = opts => frame([profile(opts)])[0].pose;
+  assert.deepEqual([1,1,1].map(raised => pose({raised})), ['other','other','other']);
+  assert.deepEqual([Math.PI, Math.PI, 0, Math.PI].map(tilt => pose({tilt})),
+    ['other','fist','fist','fist']);
+  const thumb = profile();
+  delete thumb.world;
+  frame([thumb]);
+  assert.equal(frame([thumb])[0].pose, 'thumb');
+});
+
+test('Одна рука показывает лайк, другая раскрывает кулак независимо от порядка распознавания', async t => {
+  const {frame} = await setup(t);
+  const left = profile({side:'Left', x:.32});
+  const right = n => profile({x:.68, up:false, raised:n});
+  frame([left, right(0)]);
+  assert.deepEqual(frame([right(0), left]).map(p => p.pose), ['thumb', 'fist']);
+  frame([right(4), left]);
+  assert.deepEqual(frame([left, right(4)]).map(p => p.pose), ['thumb', 'open']);
+});
+
+test('Короткий дубль кисти и смена метки модели не сбрасывают подтверждённый кулак', async t => {
+  const {frame} = await setup(t);
+  const handA = hand(.4, 0, 'Left'), duplicate = hand(.405, 0, 'Right');
+  frame([handA]);
+  frame([handA, duplicate]);
+  frame([handA]);
+  const [p] = frame([duplicate]);
+  assert.equal(p.id, 0);
+  assert.equal(p.pose, 'fist');
 });
 
 test('Перестановка, потеря и возвращение рук сохраняют id без переноса позы с одной руки на другую', async t => {

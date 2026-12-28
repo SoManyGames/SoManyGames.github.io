@@ -4,6 +4,22 @@ import {classify} from '../pautina/gesture.js';
 const valid = points => points?.length === 21 && points.every(p =>
   Number.isFinite(p?.x) && Number.isFinite(p.y) && Number.isFinite(p.z ?? 0));
 
+function thumbUp(p, w, h) {
+  // Measure "up" in screen pixels and reach relative to palm length. The
+  // distance between the outside knuckles shrinks when the hand turns.
+  const rise = (p[2].y - p[4].y) * h;
+  if (rise <= .65 * Math.abs(p[2].x - p[4].x) * w) return false;
+  const wrist = p[0];
+  let length = 0, highest = 1;
+  for (const i of [5, 9, 13, 17]) {
+    length += Math.hypot((p[i].x - wrist.x) * w, (p[i].y - wrist.y) * h,
+      ((p[i].z ?? 0) - (wrist.z ?? 0)) * w) / 4;
+    highest = Math.min(highest, p[i].y);
+  }
+  // A thumb folded across the fist may point upwards but ends at the knuckles.
+  return rise > .32 * length && (highest - p[4].y) * h > .12 * length;
+}
+
 function measure(result, i, w, h) {
   const p = result.landmarks[i];
   if (!valid(p)) return;
@@ -25,7 +41,9 @@ function measure(result, i, w, h) {
   const {fingers} = classify(joints);
   const straight = fingers.filter(f => f === 1).length;
   const bent = fingers.filter(f => f === -1).length;
-  const pose = straight >= 3 ? 'open' : !straight && bent >= 3 ? 'fist' : 'other';
+  let pose = 'other';
+  if (straight >= 3) pose = 'open';
+  else if (!straight && bent >= 3) pose = thumbUp(p, w, h) ? 'thumb' : 'fist';
   const label = (result.handednesses ?? result.handedness)?.[i]?.[0];
   return {x, y, size, pose, points:p, side:label?.score > .75 ? label.categoryName : null};
 }
@@ -37,6 +55,7 @@ class Hand {
     this.filter.reset();
     this.pose = this.pending = 'other';
     this.dx = this.dy = 0;
+    this.missing = true;
   }
   // A short prediction resolves crossings. Handedness is only a hint, since
   // the model can change its label when a fist turns towards the lens.
@@ -45,7 +64,9 @@ class Hand {
     if (!this.last || now - this.time > 320) return .65;
     const dt = Math.min(now - this.time, 55);
     const distance = Math.hypot(p.x - this.last.x - this.dx*dt, p.y - this.last.y - this.dy*dt);
-    return distance + (p.side && this.last.side && p.side !== this.last.side ? .16 : 0);
+    // A flickering duplicate detection must not steal an active hand's pose.
+    const sideChange = p.side && this.last.side && p.side !== this.last.side;
+    return distance + (sideChange ? .16 : 0) + (this.missing ? .18 : 0);
   }
   sample(p, now, smooth) {
     if (!p) {
@@ -61,6 +82,7 @@ class Hand {
     }
     this.last = p;
     this.time = now;
+    this.missing = false;
 
     // Two matching raw frames confirm a cast. Brief ambiguous poses between
     // a closed fist and a shield should neither fire nor cancel a charge.
@@ -95,7 +117,8 @@ export async function createHands(video, filterCheckbox) {
       return frames.scan(now, () => {
         const vw = video.videoWidth, vh = video.videoHeight;
         if (!(vw && vh && w > 0 && h > 0)) return;
-        // Match the visible, mirrored object-fit: cover rectangle before inference.
+        // The preview passes the full video dimensions, so its frame is kept
+        // intact. A different target aspect still supports a centered crop.
         const crop = Math.min(vw/w, vh/h);
         const scale = Math.min(crop, 720/Math.max(w,h));
         const cw = Math.round(w*scale), ch = Math.round(h*scale);

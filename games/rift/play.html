@@ -6,10 +6,13 @@
   <title>Страж разлома · SoManyGames</title>
   <link rel="stylesheet" href="../../assets/fonts.css">
   <link rel="stylesheet" href="../nav.css?v=bar1">
-  <link rel="stylesheet" href="game.css?v=1">
-  <script defer src="../../games.js?v=24"></script>
+  <link rel="stylesheet" href="game.css?v=2">
+  <link rel="preload" as="image" href="woods.webp" crossorigin="anonymous">
+  <link rel="preload" as="image" href="bark.webp" crossorigin="anonymous">
+  <link rel="preload" as="image" href="forest-floor.webp" crossorigin="anonymous">
+  <script defer src="../../games.js?v=25"></script>
   <script defer src="../nav.js?v=play1"></script>
-  <script type="module" src="game.js?v=1"></script>
+  <script type="module" src="game.js?v=2"></script>
 </head>
 <body>
   <nav class="game-nav" data-game-nav="rift" aria-label="Меню игр">
@@ -26,62 +29,67 @@
       <g id="cursor"><path d="M4 3l17 9-7.5 1.5L11 21zM14 14l6 6"/></g>
       <g id="fist"><path d="M6 21v-2l-3.5-5v-4h3V6a2 2 0 0 1 4 0V4a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v6l-3 6v2H6ZM9.5 6v4m4-5v5m4-3v4m-12-1h5a2 2 0 0 1 0 4H8l1 2"/></g>
       <g id="palm"><path d="M7 21l-5-8q0-3 2-2l3 3-2-9q1-3 3-1l2 6-1-8q2-2 3 0l1 8 1-8q2-2 3 1l-1 8 3-6q2-1 2 1l-1 10-2 5Z"/></g>
-      <g id="shield"><path d="M12 2q-4 3-9 3 0 13 9 17 9-4 9-17-5 0-9-3Z"/><path d="m8 12 4-5 4 5-4 5z"/></g>
+      <g id="thumb"><path d="M3 10h4v11H3zM7 11c4-3 5-6 5-9 3 0 4 2 3 7h4q3 0 2 4l-1 5q0 3-3 3H7m14-8h-4m3 4h-3"/></g><g id="shield"><path d="M12 2q-4 3-9 3 0 13 9 17 9-4 9-17-5 0-9-3Z"/><path d="m8 12 4-5 4 5-4 5z"/></g>
     </defs>
   </svg>
   <main id="stage">
     <section id="lobby">
       <div class="intro">
-        <div class="crest" aria-hidden="true">
-          <svg viewBox="0 0 152 44">
-            <path d="M1 22h48l12-6 15-15 15 15 12 6h48M31 26h20l10 3 15 13 15-13 10-3h20"/>
-            <path d="M50 8l16 9 10-8 10 8 16-9-17 20-9 6-9-6zM64 20l9 4m15-4-9 4m-3-6v10" stroke-width="2"/>
-          </svg>
-        </div>
+        <div class="flourish"><svg viewBox="0 0 24 24"><use href="#star"/></svg></div>
         <h1>Страж<span>разлома</span></h1>
-        <p id="subtitle">Магическая дуэль в твоей комнате</p>
+        <p id="subtitle"></p>
         <button id="guide" title="Как играть" aria-haspopup="dialog">
-          <span><svg viewBox="0 0 24 24"><use href="#fist"/></svg><b>Заряди</b></span>
-          <span><svg viewBox="0 0 24 24"><use href="#palm"/></svg><b>Выпусти</b></span>
-          <span><svg viewBox="0 0 24 24"><use href="#shield"/></svg><b>Отрази</b></span>
+          <span><svg viewBox="0 0 24 24"><use href="#fist"/></svg>Заряд</span>
+          <span><svg viewBox="0 0 24 24"><use href="#palm"/></svg>Выстрел</span>
+          <span><svg viewBox="0 0 24 24"><use href="#thumb"/></svg>Щит</span>
         </button>
         <div class="modes" role="group" aria-label="Управление">
           <button id="camera" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#cameraIcon"/></svg>Камера</button>
           <button id="manual" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#cursor"/></svg>Без камеры</button>
         </div>
-        <button class="primary" data-game-start id="start"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9Z" fill="currentColor"/></svg>Старт</button>
+        <button class="primary" data-game-start id="start">Старт</button>
       </div>
     </section>
+    <section id="camp" hidden></section>
     <div id="arena" hidden>
-      <video id="feed" autoplay playsinline muted disablepictureinpicture hidden></video>
+      <canvas id="world" aria-label="Магическая дуэль от первого лица"></canvas>
       <div class="shade"></div>
-      <canvas id="world" aria-label="Дуэль со Стражем"></canvas>
-      <canvas id="fx"></canvas>
-      <div id="hud">
-        <div class="life" id="player">
-          <svg viewBox="0 0 24 24"><use href="#star"/></svg>
-          <div><b>Ты</b><span></span><i></i></div>
-        </div>
-        <button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
-        <div class="life" id="enemy">
-          <svg viewBox="0 0 24 24"><use href="#eye"/></svg>
-          <div><b>Страж</b><span></span><i></i></div>
-        </div>
+      <div id="story" hidden>
+        <button id="skipStory">Пропустить »</button>
+        <div><small id="chapter"></small><p id="line"></p></div>
       </div>
-      <div id="cue"><svg viewBox="0 0 24 24"><use href="#fist"/></svg><span></span></div>
+      <div id="combat" hidden>
+        <div class="life" id="enemy"><b></b><i></i><span></span></div>
+        <div id="location"></div>
+        <button id="pause" title="Пауза" aria-label="Пауза"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg></button>
+        <div id="feedBox"><video id="feed" autoplay playsinline muted disablepictureinpicture></video><i id="dot" hidden></i><small id="pose"></small></div>
+        <div class="life" id="player"><b></b><span></span><i></i><i id="power"></i></div>
+        <div id="cue"><svg viewBox="0 0 24 24"><use href="#fist"/></svg><div><small></small><strong></strong></div></div>
+        <button id="skipLesson">Пропустить урок</button>
+        <button id="block"><svg viewBox="0 0 24 24"><use href="#shield"/></svg>Щит</button>
+        <div id="notice"></div>
+      </div>
     </div>
+    <section id="fork" class="veil" hidden>
+      <div>
+        <small id="floor"></small>
+        <div class="flourish"><svg viewBox="0 0 24 24"><use href="#star"/></svg></div>
+        <h2>Развилка</h2>
+        <div id="purse"></div>
+        <p>Выбери дар и путь до следующего зала</p>
+        <div id="paths"></div>
+        <button id="leave" class="primary"></button>
+        <p>При гибели останется половина золота. Дары действуют до конца похода.</p>
+      </div>
+    </section>
     <section id="panel" class="veil" hidden>
       <div class="sheet">
-        <svg class="sigil" viewBox="0 0 24 24"><use href="#star"/></svg>
+        <div class="flourish"><svg viewBox="0 0 24 24"><use href="#star"/></svg></div>
         <h2 id="heading" aria-live="polite"></h2>
         <p id="message"></p>
-        <dl id="results" hidden>
-          <div><dt>Время</dt><dd id="time"></dd></div>
-          <div><dt>Заклинания</dt><dd id="casts"></dd></div>
-          <div><dt>Отражения</dt><dd id="saves"></dd></div>
-        </dl>
+        <div id="results"></div>
         <button id="again" class="primary"></button>
-        <button id="back" class="link">К выбору режима</button>
+        <button id="back" class="link"></button>
       </div>
     </section>
     <dialog aria-labelledby="tips">
@@ -90,12 +98,14 @@
         <ol>
           <li><svg viewBox="0 0 24 24"><use href="#fist"/></svg><span></span></li>
           <li><svg viewBox="0 0 24 24"><use href="#palm"/></svg><span></span></li>
-          <li><svg viewBox="0 0 24 24"><use href="#shield"/></svg><span></span></li>
+          <li><svg viewBox="0 0 24 24"><use href="#thumb"/></svg><span></span></li>
         </ol>
-        <label><input id="smooth" type="checkbox" checked> Сглаживание движений</label>
+        <p>Пройди пять залов и одолей Вейра. Между боями выбери дар или вернись за снаряжением. Опыт и находки сохраняются даже при гибели.</p>
+        <label><input id="smooth" type="checkbox" checked> Сглаживание метки руки</label>
         <button class="primary" id="ok">Понятно</button>
       </div>
     </dialog>
+    <aside id="noSave" hidden>Сохранение недоступно. Прогресс останется только до закрытия страницы.</aside>
   </main>
 </body>
 </html>
