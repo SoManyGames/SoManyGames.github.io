@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Пепел короны · SoManyGames</title>
+  <link rel="stylesheet" href="../../assets/fonts.css">
+  <link rel="stylesheet" href="../nav.css?v=bar1">
+  <link rel="stylesheet" href="game.css?v=1">
+  <script defer src="../../games.js?v=28"></script>
+  <script defer src="../nav.js?v=play1"></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+<nav class="game-nav" data-game-nav="crown" aria-label="Меню игр">
+  <button id="sound" title="Выключить звук" aria-label="Выключить звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+  <button id="help" title="Как играть" aria-label="Как играть"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12 12.5 12 13 12 14m0 3h.01"/></svg></button>
+</nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="swords"><path d="m3 3 4 1 11 12-2 2L4 7zm10 17 7-7m-3 4 4 4M14.4 8.5 18 4l3-1-1 4-4.1 3.8M9 14l-3 3m5 3-7-7m3 4-4 4"/></g>
+    <g id="bow"><path d="M3 4q17 0 17 17L3 4M3 21 21 3m-6 0h6v6"/></g>
+    <g id="potion"><path d="M9 3h6m-5 0v6a6.5 6.5 0 1 0 4 0V3m-7 11h10"/></g>
+    <g id="helm"><path d="M4 13V9a8 8 0 1 1 16 0v4l-2 6-4 2v-7l4-3-6 1-6-1 4 3v7l-4-2zm8-11v7"/></g>
+    <g id="shield"><path d="M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z"/></g>
+    <g id="people"><circle cx="9" cy="7" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 4q6 3 0 7m2 3q4 1 4 6"/></g>
+    <g id="crown"><path fill="currentColor" stroke="none" d="M2 12 13 21l3-13 9 11L33 2l8 17 9-11 3 13 11-9-7 22H9zm8 25h46l-1 4H11zM24 25l-4-6-1 8 7 3zm9-11-3 10 3 7 3-7zm9 11-2 5 7-3-1-8z" fill-rule="evenodd"/></g>
+  </defs>
+</svg>
+<main id="stage">
+  <section id="home">
+    <img id="cover" src="../../assets/crown.webp" alt="" fetchpriority="high">
+    <div id="ash"></div>
+    <div class="intro">
+      <div class="crest"><i></i><svg viewBox="0 0 66 44"><use href="#crown"/></svg><i></i></div>
+      <h1>Пепел<span>Короны</span></h1>
+      <div class="kicker">Королевская битва</div>
+      <label id="profile">
+        <svg viewBox="0 0 24 24"><use href="#helm"/></svg>
+        <input id="name" aria-label="Имя рыцаря" maxlength="14" placeholder="Имя рыцаря" autocomplete="off" spellcheck="false">
+        <svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12H4zm10-10 4 4"/></svg>
+      </label>
+      <button class="btn gold" id="start" data-game-start><svg viewBox="0 0 24 24"><use href="#swords"/></svg>Старт</button>
+      <button class="btn" id="friends"><svg viewBox="0 0 24 24"><use href="#people"/></svg>Играть с друзьями</button>
+      <button class="text" id="practice">Тренировка с ботами</button>
+    </div>
+    <div class="corner"><svg viewBox="0 0 24 24"><use href="#helm"/></svg>50 бойцов <i></i> Остров Вейр</div>
+  </section>
+  <section class="veil" id="room" hidden>
+    <div class="panel">
+      <div class="kicker" id="roomTitle">Своя комната</div>
+      <h2 id="roomCode"></h2>
+      <button class="btn" id="copy">Скопировать ссылку</button>
+      <input id="url" aria-label="Ссылка на комнату" readonly hidden>
+      <div class="line"><b id="count"></b><span id="host"></span></div>
+      <div id="list"></div>
+      <select id="mode" aria-label="Режим боя"><option value="free">Каждый за себя</option><option value="team">Вместе против ботов</option><option value="duel">Только игроки</option></select>
+      <small id="fill"></small>
+      <button id="launch" class="btn gold">Начать бой</button>
+      <button class="text leave">Покинуть комнату</button>
+    </div>
+  </section>
+  <section id="landing" hidden>
+    <div class="kicker" id="population"></div>
+    <h2>Выбери место высадки</h2>
+    <canvas id="island" width="900" height="900"></canvas>
+    <p id="landingHint"></p>
+    <button class="text leave">Выйти</button>
+  </section>
+  <section id="play" hidden>
+    <canvas id="game"></canvas><canvas id="labels"></canvas>
+    <div id="vignette"></div>
+    <aside id="tally"><b id="alive"></b><span id="kills"></span></aside>
+    <div id="log"></div>
+    <div id="heading"></div>
+    <canvas id="radar" width="320" height="320"></canvas>
+    <div id="zone"></div>
+    <div id="cross"></div><div id="damage"></div><div id="incoming" hidden></div>
+    <div id="message"></div>
+    <div id="prompt"></div>
+    <div id="bars">
+      <div><svg viewBox="0 0 24 24"><use href="#shield"/></svg><span><i id="armor"></i></span><b id="ap"></b></div>
+      <div><strong>+</strong><span><i id="hp"></i></span><b id="life"></b></div>
+      <div><span><i id="energy"></i></span></div>
+    </div>
+    <div id="belt">
+      <button id="blade"><svg viewBox="0 0 24 24"><use href="#swords"/></svg><b>Меч</b><kbd>1</kbd></button>
+      <button id="arrows"><svg viewBox="0 0 24 24"><use href="#bow"/></svg><b></b><kbd>2</kbd></button>
+      <button id="potionBtn"><svg viewBox="0 0 24 24"><use href="#potion"/></svg><b></b><kbd>F</kbd></button>
+    </div>
+    <div id="tips">WASD · Ходьба　 Shift · Бег　 ЛКМ · Атака　 ПКМ · Блок / Прицел　 Пробел · Рывок　 M · Карта　 P · Меню</div>
+    <button id="pause" aria-label="Меню боя" title="Меню боя">Ⅱ</button>
+    <div id="touch">
+      <div id="stick"><i></i></div>
+      <button id="attack" aria-label="Атаковать"><svg viewBox="0 0 24 24"><use href="#swords"/></svg></button>
+      <button id="guard" aria-label="Блок или прицел"><svg viewBox="0 0 24 24"><use href="#shield"/></svg></button>
+      <button id="dash" aria-label="Рывок"><svg viewBox="0 0 24 24"><path d="m4 4 8 8-8 8m9-16 8 8-8 8"/></svg></button>
+    </div>
+    <div id="spectate" hidden><button id="nextCam">Следующий боец</button><button class="leave">Выйти</button></div>
+  </section>
+  <section id="busy" class="veil" hidden><div class="panel"><h2>Сбор бойцов…</h2><p></p><button class="text leave">Вернуться</button></div></section>
+  <section id="result" class="veil" hidden>
+    <div class="panel">
+      <div class="crest"><i></i><svg viewBox="0 0 66 44"><use href="#crown"/></svg><i></i></div>
+      <h2 id="title"></h2><div class="kicker" id="rank"></div>
+      <p id="score"></p>
+      <button id="again" class="btn gold">Ещё бой</button>
+      <button id="watch" class="btn">Наблюдать</button>
+      <button class="text leave">В главное меню</button>
+    </div>
+  </section>
+  <dialog id="party" class="panel">
+    <button class="x" aria-label="Закрыть">×</button>
+    <h2 id="partyTitle">С друзьями</h2>
+    <p id="partyHint">Создай комнату и отправь друзьям ссылку. Выбери союз или бой друг против друга.</p>
+    <input id="guest" aria-label="Имя для входа" maxlength="14" placeholder="Имя рыцаря" autocomplete="off" hidden>
+    <button class="btn gold" id="create" data-game-start>Создать комнату</button>
+    <div class="line"><input id="code" maxlength="6" aria-label="Код комнаты" placeholder="Код комнаты" autocomplete="off"><button id="join" data-game-start>Войти</button></div>
+    <small id="codeError"></small>
+  </dialog>
+  <dialog id="guide" class="panel">
+    <button class="x" aria-label="Закрыть">×</button>
+    <h2>Как играть</h2>
+    <p>Останься последним в огненном кольце. Выбери точку высадки. Подойди к добыче, чтобы подобрать её. Золотой луч отмечает клинок короля. Пунктир на карте показывает следующий круг.</p>
+    <small id="live" hidden>Матч продолжается, пока меню открыто.</small>
+    <p>В «Старте» свободные места займут боты. Для игры по ссылке открой «Играть с друзьями». В режиме «Только игроки» бой идёт в малом круге без ботов.</p>
+    <div class="desktop">
+      <dl>
+        <dt>WASD / Shift</dt><dd>Идти / бежать</dd>
+        <dt>Мышь / ← →</dt><dd>Осмотреться</dd>
+        <dt>ЛКМ</dt><dd>Ударить или стрелять</dd>
+        <dt>ПКМ</dt><dd>Щит или приближение</dd>
+        <dt>Пробел</dt><dd>Рывок с уклонением</dd>
+        <dt>1 / 2 / Q</dt><dd>Сменить оружие</dd>
+        <dt>F</dt><dd>Выпить зелье</dd>
+        <dt>M / P</dt><dd>Карта / меню</dd>
+      </dl>
+      <p>Щёлкни по полю для захвата мыши. Esc освободит курсор. Лук сам учитывает высоту цели.</p>
+    </div>
+    <p class="mobile">Двигайся левым стиком, поворачивайся пальцем справа. Удерживай скрещённые мечи для атаки. Щит блокирует удары или приближает цель. Нажми на оружие, зелье или карту, чтобы использовать их.</p>
+    <button id="resume" class="btn gold">Понятно</button>
+    <button id="quit" class="text leave" hidden>Покинуть бой</button>
+  </dialog>
+</main>
+</body>
+</html>
