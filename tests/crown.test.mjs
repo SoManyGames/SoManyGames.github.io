@@ -31,6 +31,17 @@ test('Crown · 50 игроков, ограничение скорости и а�
   }
   assert.equal(cleanName('<Игорь>'),'Игорь');
 });
+test('Crown · общая точка высадки разделяет бойцов и оставляет отступ до ботов',()=>{
+  const b=new Battle(390,[{x:58,z:-95},{x:58,z:-95}]);
+  const [a,d,...bots]=b.players;
+  assert.ok(dist(a,d)>=1.8);
+  assert.ok(bots.every(p=>dist(p,a)>=18 && dist(p,d)>=18));
+  b.clock=FALL;
+  Object.assign(a,{x:0,z:1});Object.assign(d,{x:0,z:-1});
+  a.control.z=-1;d.control.z=1;
+  for(let i=0;i<20;i++)b.tick();
+  assert.ok(a.z>d.z && dist(a,d)>=1.47);
+});
 test('Crown · дуэль, щит, лечение и единственный победитель',()=>{
   const b=new Battle(42,duo,'duel'),[a,d]=b.players;
   b.loot=[];b.clock=FALL;

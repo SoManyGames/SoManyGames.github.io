@@ -1,7 +1,7 @@
 import * as T from '../face-racing/vendor/three.module.min.js';
 import {knight,scenery,treasure,Batch} from './models.js?v=1';
 import {ground,dist,wrap,clearShot} from './world.js?v=1';
-import {FALL} from './battle.js?v=1';
+import {FALL} from './battle.js?v=2';
 
 const mix=(a,b,f)=>a+(b-a)*f, up=new T.Vector3(0,1,0);
 function sky(){

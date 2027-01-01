@@ -29,11 +29,19 @@ export function circle(seed,time,duel=false){
   }
   return {x,z,r:0,nx:x,nz:z,radius:0,phase,closing:true,left:0};
 }
-export function steer(world,p,c,dt,falling=false){
+export function steer(world,p,c,dt,falling=false,others=[]){
   const speed=falling?7:p.dash>0?16:p.guard?2.65:c.sprint&&p.energy>0?7.9:5.25;
   const f=speed*dt/Math.max(1,Math.hypot(c.x,c.z));
   const dx=p.dash>0?p.dx*speed*dt:c.x*f, dz=p.dash>0?p.dz*speed*dt:c.z*f;
   move(world,p,dx,dz);
+  if(falling)return;
+  for(const other of others){
+    if(other===p || !other.hp || Math.abs(other.x-p.x)>=1.48 || Math.abs(other.z-p.z)>=1.48)continue;
+    const gap=dist(p,other);
+    if(gap>=1.48)continue;
+    const away=gap?bearing(other,p):p.id*2.4;
+    move(world,p,Math.sin(away)*(1.48-gap),-Math.cos(away)*(1.48-gap));
+  }
 }
 export function useful(p,k){
   return [false,p.ammo<24,p.armor<70,p.pots<4,p.blade===0,p.bow&&p.ammo<30,p.blade!==6][k];
@@ -58,9 +66,17 @@ export class Battle{
     this.clock=0;
     this.alive=mode==='duel'?humans.length:CAP;
     this.ring=circle(seed,0,mode==='duel');
+    const occupied=[];
     this.players=Array.from({length:this.alive},(_,id)=>{
       const human=humans[id], a=id*2.4+seed%10,d=18+127*Math.sqrt(id/CAP);
-      const spot=human?this.world.open(human.x,human.z):this.world.open(Math.cos(a)*d,Math.sin(a)*d);
+      let spot=human?this.world.open(human.x,human.z):this.world.open(Math.cos(a)*d,Math.sin(a)*d);
+      // Separate overlapping markers. Keep bots away from the initial human landing sites.
+      for(let j=1;j<=96 && occupied.some((q,i)=>dist(q,spot)<(human?1.8:i<humans.length?18:12));j++){
+        const angle=a+j*2.4;
+        const r=human?2.36*Math.sqrt(j):d;
+        spot=this.world.open((human?.x??0)+r*Math.sin(angle),(human?.z??0)+r*Math.cos(angle));
+      }
+      occupied.push(spot);
       return {id,...spot,name:human?cleanName(human.name):names[id],bot:!human,
         a:bearing(spot,{x:0,z:0}),hp:100,energy:100,armor:0,kills:0,bow:mode==='duel',ammo:mode==='duel'?12:0,
         weapon:0,blade:0,pots:1,cool:0,dash:0,dashCD:0,heal:0,guard:false,place:0,
@@ -188,7 +204,7 @@ export class Battle{
       p.guard=c.guard && p.energy>=3 && !p.dash && !p.heal;
       const running=c.sprint && !p.guard && (c.x||c.z);
       p.energy=clamp(p.energy+dt*(p.guard?(p.weapon===1?4:-6):running?-11:15),0,100);
-      steer(this.world,p,c,dt);
+      steer(this.world,p,c,dt,false,this.players);
       if(c.heal && p.pots && p.hp<100 && !p.heal)p.heal=1.25;
       c.heal=false;
       if(p.heal){
@@ -200,7 +216,7 @@ export class Battle{
         const l=nearest(this.loot,p,2.25);
         if(l && clearShot(this.world,p,l))this.pick(p,l);
       }
-      if(dist(p,this.ring)>this.ring.r || this.ring.r===0)
+      if(this.alive>1 && (dist(p,this.ring)>this.ring.r || this.ring.r===0))
         this.damage(p,null,dt*(this.ring.r===0?32:2+this.ring.phase*2.35));
     }
     const living=this.players.filter(p=>p.hp);

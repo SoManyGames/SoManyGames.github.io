@@ -1,7 +1,7 @@
-import {Battle,CAP,DT,FALL,circle,cleanName,items,nearest,input} from './battle.js?v=1';
-import {build,clamp,dist,bearing,TAU,wrap,move} from './world.js?v=1';
+import {Battle,CAP,DT,FALL,circle,cleanName,items,nearest,input,steer} from './battle.js?v=2';
+import {build,clamp,dist,bearing,TAU,wrap} from './world.js?v=1';
 import {Chart} from './map.js?v=1';
-import {View} from './view.js?v=1';
+import {View} from './view.js?v=2';
 import {aim,read,unlock,clear} from './controls.js?v=1';
 import * as sound from './audio.js?v=1';
 
@@ -328,10 +328,8 @@ function loop(){
       lastTick+=DT*1000;game.tick();
     }
     events(game.events.splice(0));updateStatus();
-  }else if(me.hp && !game.done){
-    const speed=game.clock<FALL?7:me.guard?2.65:c.sprint&&me.energy>0?7.9:5.25;
-    const f=speed*dt/Math.max(1,Math.hypot(c.x,c.z));
-    move(game.world,me,c.x*f,c.z*f);
+  }else if(me.hp && !me.dash && !game.done){
+    steer(game.world,me,c,dt,game.clock<FALL,game.players);
   }
   if(me.hp && game.clock>FALL && (c.x||c.z) && now-lastStep>(c.sprint?260:390)){
     sound.cue('step');lastStep=now;
